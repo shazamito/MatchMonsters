@@ -2,19 +2,17 @@ name: Deploy (GitHub Pages)
 
 # Alternativa 100% GitHub: publica em https://<usuario>.github.io/MatchMonsters/
 #
-# IMPORTANTE: GitHub Pages em repositório PRIVADO exige plano Pro/Team/Enterprise.
-# Neste repositório a API respondeu 422 ao tentar habilitar Pages (conta sem
-# suporte a Pages privado). Para usar:
-#   1. torne o repositório público (Settings > General > Danger Zone) OU use um
-#      plano com Pages privado;
-#   2. habilite Pages em Settings > Pages > Build and deployment > Source:
-#      "GitHub Actions";
-#   3. execute este workflow manualmente (Actions > Deploy (GitHub Pages) > Run).
+# Roda automaticamente em cada push na `main` e também pode ser disparado
+# manualmente (Actions > Deploy (GitHub Pages) > Run workflow).
 #
-# Mantido como `workflow_dispatch` apenas para não gerar execuções vermelhas
-# enquanto Pages não estiver habilitado.
+# Requisito: GitHub Pages habilitado com Source = "GitHub Actions"
+# (Settings > Pages). Em repositório PRIVADO, Pages exige plano
+# Pro/Team/Enterprise; neste projeto o repositório foi tornado público para
+# usar o Pages gratuito.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

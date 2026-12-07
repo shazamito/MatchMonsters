@@ -17,7 +17,7 @@ máquina do desenvolvedor. Dois workflows estão prontos em `.github/workflows/`
 
 | Workflow | Destino | Quando roda | Pré-requisitos |
 |---|---|---|---|
-| `deploy-github-pages.yml` | `https://<usuario>.github.io/MatchMonsters/` | manual (`workflow_dispatch`) | Pages habilitado no repositório |
+| `deploy-github-pages.yml` | `https://<usuario>.github.io/MatchMonsters/` | push na `main` + manual | Pages habilitado no repositório |
 | `deploy-cloudflare-pages.yml` | `https://ttapps.pages.dev` | push na `main` + manual | 2 segredos da Cloudflare |
 
 ## 1. GitHub Pages (github.io)
@@ -38,7 +38,8 @@ gratuito.
    Neste repositório a varredura não encontrou nenhum segredo (apenas
    `.env.example` com placeholders).
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. **Actions → Deploy (GitHub Pages) → Run workflow**.
+3. A partir daí, **todo push na `main` publica automaticamente**. Para forçar um
+   deploy sem novo commit: **Actions → Deploy (GitHub Pages) → Run workflow**.
 
 ### Como o build lida com a subpasta
 
