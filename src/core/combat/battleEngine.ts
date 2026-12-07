@@ -11,11 +11,13 @@ import {
   ElementType,
   GameAction,
   GemCategory,
+  GemTile,
   MatchRulesConfig,
   MonsterDefinition,
   MonsterDynamicCalculations,
   MonsterInstance,
   PlayerBattleState,
+  ResolutionStep,
   StatusCategory,
   TileRemovalOrigin,
 } from '../rules/types';
@@ -35,9 +37,46 @@ import {
   getBossById,
   getStageById,
 } from '../../content/stages/stagesCatalog';
+import {
+  getMonsterAbilityUnits,
+  syncMonsterAbilityStates,
+} from '../abilities/abilityRegistry';
+import {
+  beginActivation,
+  beginOwnerTurn,
+  beginResolutionChain,
+  canApplyResourceDenial,
+  clampDenialDuration,
+  closeEffect,
+  consumePendingMoveReduction,
+  createPlayerAbilityLedger,
+  ensurePlayerAbilityLedger,
+  evaluateActivation,
+  findAbilityState,
+  markBlocked,
+  planMoveReduction,
+  registerMoveReduction,
+  registerPendingEffect,
+  registerResourceDenial,
+  reservePendingMoveReduction,
+  rollbackNoOpActivation,
+  tickOwnerTurnEnd,
+  trackAppliedStatus,
+} from '../abilities/lifecycleEngine';
+import type {
+  AbilityRuntimeState,
+  AbilityUnitDefinition,
+  LifecycleEvent,
+} from '../abilities/lifecycleTypes';
+import { CROWD_CONTROL_LIMITS } from '../abilities/lifecycleTypes';
+import { secondaryDutyCycle } from '../abilities/uptimeMath';
 
 const MAX_CASCADE_DEPTH = 25;
 const MAX_ABILITY_QUEUE_STEPS = 40;
+/** Versão do motor (sistema universal de cooldown pós-efeito da TTApps). */
+export const ENGINE_VERSION = '3.0.0-cooldown';
+/** Versão do conjunto de regras (documentada em IMPLEMENTATION_STATUS.md). */
+export const RULESET_VERSION = 'ttapps-classic-cooldown-v1';
 
 export interface CreateBattlePlayerInput {
   id: string;
@@ -141,7 +180,7 @@ export function createInitialBattleState(
       };
     });
 
-    return {
+    const playerState: PlayerBattleState = {
       id: p.id,
       name: p.name,
       avatarId: p.avatarId || `avatar_${(idx % 6) + 1}`,
@@ -189,6 +228,13 @@ export function createInitialBattleState(
         combosTriggered: 0,
       },
     };
+
+    // Estado de ciclo de vida de cada habilidade não-primária (§11)
+    playerState.abilityLedger = createPlayerAbilityLedger();
+    for (const monster of playerState.monsters) {
+      ensureMonsterAbilityStates(playerState, monster);
+    }
+    return playerState;
   });
 
   // Se modo cooperativo e não houver boss na lista, adicionar o Boss como jogador final da equipe inimiga
@@ -200,7 +246,7 @@ export function createInitialBattleState(
     players.forEach((p) => {
       p.teamId = 1;
     });
-    players.push({
+    const bossPlayer: PlayerBattleState = {
       id: bossDef.id,
       name: bossDef.name,
       avatarId: 'boss_crown',
@@ -256,7 +302,12 @@ export function createInitialBattleState(
         extraMovesEarned: 0,
         combosTriggered: 0,
       },
-    });
+    };
+    bossPlayer.abilityLedger = createPlayerAbilityLedger();
+    for (const monster of bossPlayer.monsters) {
+      ensureMonsterAbilityStates(bossPlayer, monster);
+    }
+    players.push(bossPlayer);
   }
 
   // Configurar alvo padrão para cada jogador (primeiro inimigo vivo)
@@ -277,7 +328,7 @@ export function createInitialBattleState(
 
   const firstPlayerId = players[0]?.id || 'p1';
 
-  return {
+  const initialState: BattleState = {
     matchId,
     seed,
     rngState: rng.getState(),
@@ -328,7 +379,20 @@ export function createInitialBattleState(
         ? getBossById(rules.bossId || 'boss_pyrothar').phases[0]
             .specialDescription
         : undefined,
+    engineVersion: ENGINE_VERSION,
+    rulesetVersion: RULESET_VERSION,
+    resolutionTrace: [],
   };
+
+  // O primeiro jogador entra no turno próprio #1 (§6 — unidade de cooldown).
+  for (const player of initialState.players) {
+    player.abilityLedger = ensurePlayerAbilityLedger(player.abilityLedger);
+  }
+  const firstPlayer = initialState.players[0];
+  if (firstPlayer?.abilityLedger) {
+    beginOwnerTurn(firstPlayer.abilityLedger);
+  }
+  return initialState;
 }
 
 /**
@@ -353,6 +417,223 @@ export function computeArenaHealShieldEffectivenessPct(
 
 export function cloneBattleState(state: BattleState): BattleState {
   return JSON.parse(JSON.stringify(state)) as BattleState;
+}
+
+// ---------------------------------------------------------------------------
+// Integração com o sistema universal de cooldown (§4, §11, §28)
+// ---------------------------------------------------------------------------
+
+/** Localiza a definição de uma unidade a partir do `unitId` do jogador. */
+function findUnitForPlayer(
+  player: PlayerBattleState,
+  unitId: string
+): { unit: AbilityUnitDefinition; monster: MonsterInstance } | undefined {
+  for (const monster of player.monsters) {
+    const units = getMonsterAbilityUnits(monster.definitionId);
+    const unit = units.units.find((u) => u.unitId === unitId);
+    if (unit) return { unit, monster };
+  }
+  return undefined;
+}
+
+/**
+ * Garante que o monstro tenha estados de runtime para todas as unidades
+ * derivadas (inclusive após evolução ou registro dinâmico de monstros).
+ */
+function ensureMonsterAbilityStates(
+  player: PlayerBattleState,
+  monster: MonsterInstance,
+  options?: { previousDefinitionId?: string }
+): AbilityRuntimeState[] {
+  const units = getMonsterAbilityUnits(monster.definitionId);
+  monster.abilityStates = syncMonsterAbilityStates({
+    states: monster.abilityStates,
+    unitDef: units,
+    ownerPlayerId: player.id,
+    monsterInstanceId: monster.instanceId,
+    monsterDefinitionId: monster.definitionId,
+    previousDefinitionId: options?.previousDefinitionId,
+  });
+  return monster.abilityStates;
+}
+
+/** Contexto determinístico de ativação para o dono. */
+function buildActivationContext(
+  state: BattleState,
+  owner: PlayerBattleState,
+  ledgerOwner: PlayerBattleState = owner,
+  kind: 'secondary' | 'passive' = 'secondary'
+) {
+  const ledger = ensurePlayerAbilityLedger(ledgerOwner.abilityLedger);
+  const multiplier =
+    kind === 'passive'
+      ? state.rules.passiveCooldownMultiplier ?? 1
+      : state.rules.secondaryCooldownMultiplier ?? 1;
+  return {
+    ownerTurnIndex: ledger.ownerTurnIndex,
+    chainId: ledger.currentChainId,
+    silenced: owner.statuses.some((s) => s.type === 'silence' && s.duration !== 0),
+    ownerEliminated: owner.isEliminated,
+    gameFinished: state.status !== 'playing',
+    maxActivationsPerChain: state.rules.maxAbilityActivationsPerChain ?? 1,
+    cooldownMultiplier:
+      state.rules.cooldownSystemEnabled === false ? 1 : multiplier,
+  };
+}
+
+/** Converte eventos de ciclo de vida em entradas auditáveis do log (§28). */
+function logLifecycleEvents(
+  state: BattleState,
+  owner: PlayerBattleState,
+  events: LifecycleEvent[],
+  actionId?: string
+): void {
+  for (const ev of events) {
+    const found = findUnitForPlayer(owner, ev.unitId);
+    const unitName = found?.unit.name ?? ev.unitId;
+    const monsterName = found ? getMonsterById(found.monster.definitionId)?.name ?? '' : '';
+    const base = {
+      actionId,
+      actorId: owner.id,
+      sourcePlayerId: owner.id,
+      actingPlayerId: owner.id,
+      sourceMonsterId: found?.monster.definitionId,
+      monsterId: found?.monster.definitionId,
+      abilityId: ev.abilityId,
+      abilityUnitId: ev.unitId,
+      activationId: ev.activationId,
+    };
+    switch (ev.kind) {
+      case 'activated':
+        pushLog(state, {
+          ...base,
+          type: 'ability_cast',
+          effectRemaining: ev.duration,
+          cooldownTotal: ev.cooldown,
+          message: `${monsterName} ativou [${unitName}]${
+            (ev.duration ?? 0) > 0
+              ? ` — efeito por ${ev.duration} turno(s); recarga de ${ev.cooldown} turno(s) começa APÓS o encerramento`
+              : ` — instantâneo; recarga de ${ev.cooldown} turno(s)`
+          }.`,
+        });
+        break;
+      case 'effect_ended':
+        pushLog(state, {
+          ...base,
+          type: 'effect_ended',
+          effectEndReason: String(ev.reason ?? 'expiration'),
+          cooldownTotal: ev.cooldown,
+          message: `[${unitName}] de ${monsterName} encerrou (${ev.reason ?? 'expiration'}) → recarga integral de ${ev.cooldown} turno(s).`,
+        });
+        break;
+      case 'cooldown_started':
+        pushLog(state, {
+          ...base,
+          type: 'cooldown_started',
+          cooldownRemaining: ev.remaining,
+          cooldownTotal: ev.cooldown,
+          message: `Recarga iniciada: [${unitName}] de ${monsterName} — ${ev.remaining} turno(s) próprios completos.`,
+        });
+        break;
+      case 'cooldown_ended':
+        pushLog(state, {
+          ...base,
+          type: 'cooldown_ended',
+          message: `[${unitName}] de ${monsterName} está disponível novamente.`,
+        });
+        break;
+      case 'blocked':
+        pushLog(state, {
+          ...base,
+          type: 'ability_blocked',
+          cooldownRemaining: ev.remaining,
+          message: `[${unitName}] de ${monsterName} impedida: ${ev.reason}.`,
+        });
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Trajetória de resolução (animações determinísticas, §17/§28)
+// ---------------------------------------------------------------------------
+
+const TRACE_CHAR: Record<GemCategory, string> = {
+  fire: 'f',
+  water: 'w',
+  earth: 't',
+  electric: 'e',
+  psychic: 'p',
+  berry: 'b',
+};
+
+const TRACE_MAX_STEPS = 160;
+
+/** Codifica o tabuleiro em 2 linhas compactas (categorias + decoração). */
+export function encodeBoardForAnimation(board: GemTile[][]): string {
+  const rows = board.length;
+  const cols = board[0]?.length ?? 0;
+  let categories = '';
+  let decor = '';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tile = board[r][c];
+      categories += TRACE_CHAR[tile.category] ?? '?';
+      if (tile.lockedTurns) decor += 'L';
+      else if (tile.frozenTurns) decor += 'F';
+      else if (tile.marker) decor += 'M';
+      else decor += '0';
+    }
+  }
+  return `${categories}|${decor}`;
+}
+
+/** Adiciona um passo à trajetória de resolução da ação corrente. */
+function pushTrace(
+  state: BattleState,
+  step: Omit<ResolutionStep, 'index'>
+): void {
+  if (!state.resolutionTrace) state.resolutionTrace = [];
+  if (state.resolutionTrace.length >= TRACE_MAX_STEPS) return;
+  state.resolutionTrace.push({
+    ...step,
+    index: state.resolutionTrace.length,
+  });
+}
+
+/** Encerra efeitos cujos status rastreados foram removidos (purificação etc.). */function closeEffectsForStatusIds(
+  state: BattleState,
+  removedStatusIds: string[],
+  reason: 'purified' | 'consumed' | 'removed' | 'target_eliminated'
+): void {
+  if (removedStatusIds.length === 0) return;
+  const removed = new Set(removedStatusIds);
+  for (const player of state.players) {
+    for (const monster of player.monsters) {
+      const states = monster.abilityStates;
+      if (!states) continue;
+      for (const rt of states) {
+        if (rt.phase !== 'effect_active') continue;
+        const stillTracked = rt.trackedStatusIds.filter((id) => !removed.has(id));
+        rt.trackedStatusIds = stillTracked;
+        if (stillTracked.length === 0) {
+          const units = getMonsterAbilityUnits(monster.definitionId);
+          const unit = units.units.find((u) => u.unitId === rt.unitId);
+          if (!unit) continue;
+          const ledger = ensurePlayerAbilityLedger(player.abilityLedger);
+          const events = closeEffect({
+            unit,
+            state: rt,
+            ownerTurnIndex: ledger.ownerTurnIndex,
+            reason,
+          });
+          logLifecycleEvents(state, player, events);
+        }
+      }
+    }
+  }
 }
 
 function pushLog(
@@ -568,15 +849,45 @@ function triggerPassiveEffects(
       }
     }
 
-    // Evitar ciclos infinitos de recursos na mesma cascata (§8): passivas on_combo_cascade disparam no máximo 1 vez por turno por monstro
-    if (
-      trigger === 'on_combo_cascade' &&
-      monster.lastPassiveTriggeredTurn === state.turnNumber
-    ) {
-      continue;
+    // ---------------------------------------------------------------------
+    // Sistema universal de cooldown (§2, §4, §13): a passiva só executa se
+    // estiver DISPONÍVEL. Cumprir o gatilho não basta.
+    // ---------------------------------------------------------------------
+    const passiveUnits = getMonsterAbilityUnits(def);
+    const passiveUnit = passiveUnits.passive;
+    if (!passiveUnit) continue;
+    const runtimeStates = ensureMonsterAbilityStates(owner, monster);
+    const passiveRuntime = findAbilityState(runtimeStates, passiveUnit.unitId);
+    if (!passiveRuntime) continue;
+    const ownerLedger = ensurePlayerAbilityLedger(owner.abilityLedger);
+
+    const cooldownEnabled = state.rules.cooldownSystemEnabled !== false;
+    if (cooldownEnabled) {
+      const actx = buildActivationContext(state, owner, owner, 'passive');
+      const check = evaluateActivation({
+        unit: passiveUnit,
+        state: passiveRuntime,
+        ledger: ownerLedger,
+        ctx: actx,
+      });
+      if (!check.allowed) {
+        markBlocked(passiveRuntime, check.reason ?? 'condition_not_met');
+        // §28: bloqueios rotineiros de passivas NÃO poluem o histórico de
+        // combate. Ficam registrados apenas no estado da habilidade
+        // (`blockedActivations`/`lastBlockReason`) para o modo detalhado.
+        continue;
+      }
+      const activationEvents = beginActivation({
+        unit: passiveUnit,
+        state: passiveRuntime,
+        ledger: ownerLedger,
+        ctx: actx,
+      });
+      logLifecycleEvents(state, owner, activationEvents, actionId);
     }
 
     let triggeredAny = false;
+    const appliedStatusIds: string[] = [];
     const primaryEnemy = resolveEnemyTarget(state, owner);
 
     for (const effect of def.passive.effects) {
@@ -711,8 +1022,18 @@ function triggerPassiveEffects(
         case 'apply_status': {
           const target = effect.target === 'self' ? owner : primaryEnemy;
           if (target && !target.isEliminated) {
-            applyStatusToPlayer(state, owner, target, effect, def.id);
-            triggeredAny = true;
+            const appliedId = applyStatusToPlayer(
+              state,
+              owner,
+              target,
+              effect,
+              def.id,
+              passiveRuntime.activationId
+            );
+            if (appliedId) {
+              appliedStatusIds.push(appliedId);
+              triggeredAny = true;
+            }
           }
           break;
         }
@@ -730,7 +1051,25 @@ function triggerPassiveEffects(
     }
 
     if (triggeredAny) {
-      monster.lastPassiveTriggeredTurn = state.turnNumber;
+      if (cooldownEnabled) {
+        if (passiveUnit.effectDurationTurns > 0) {
+          // §4 Estado 3: o efeito fica rastreado enquanto estiver vigente.
+          trackAppliedStatus(passiveRuntime, appliedStatusIds);
+          if (
+            appliedStatusIds.length === 0 &&
+            passiveRuntime.pendingEffectIds.length === 0
+          ) {
+            const closingEvents = closeEffect({
+              unit: passiveUnit,
+              state: passiveRuntime,
+              ownerTurnIndex: ownerLedger.ownerTurnIndex,
+              reason: 'condition_met',
+            });
+            logLifecycleEvents(state, owner, closingEvents, actionId);
+          }
+        }
+        owner.stats.passiveTriggers = (owner.stats.passiveTriggers || 0) + 1;
+      }
       pushLog(state, {
         type: 'passive_triggered',
         actorId: owner.id,
@@ -739,8 +1078,20 @@ function triggerPassiveEffects(
         actingPlayerId: owner.id,
         monsterId: def.id,
         element: def.element,
-        message: `Passiva de ${def.name} [${def.passive.name}]: ${def.passive.description}`,
+        abilityUnitId: passiveUnit.unitId,
+        abilityId: passiveUnit.abilityId,
+        activationId: passiveRuntime.activationId,
+        cooldownTotal: passiveUnit.cooldownTurns,
+        effectRemaining: passiveRuntime.effectRemainingTurns,
+        message: `Passiva de ${def.name} [${def.passive.name}]: ${def.passive.description} (recarga ${passiveUnit.cooldownTurns}t${
+          passiveUnit.effectDurationTurns > 0
+            ? ` após ${passiveUnit.effectDurationTurns}t de efeito`
+            : ''
+        }).`,
       });
+    } else if (cooldownEnabled) {
+      // Nenhum efeito aplicável: devolve a disponibilidade (não cobra recarga).
+      rollbackNoOpActivation(passiveRuntime, passiveUnit, ownerLedger);
     }
   }
 }
@@ -919,6 +1270,16 @@ function applyDamageToPlayer(
     }).`,
   });
 
+  pushTrace(state, {
+    kind: 'impact',
+    actorId: attacker.id,
+    targetId: target.id,
+    amount: dmg,
+    element: sourceElement,
+    label: `-${actualHpLost} PV`,
+    durationMs: 240,
+  });
+
   // Passivas de dano recebido (damage_taken)
   if (allowReflection && actualHpLost > 0 && abilityQueue) {
     triggerPassiveEffects(state, target, 'damage_taken', abilityQueue);
@@ -1005,6 +1366,17 @@ function applyHealToPlayer(
     }).`,
   });
 
+  if (actual > 0) {
+    pushTrace(state, {
+      kind: 'impact',
+      actorId: healer.id,
+      targetId: target.id,
+      amount: actual,
+      label: `+${actual} PV`,
+      durationMs: 220,
+    });
+  }
+
   return actual;
 }
 
@@ -1013,43 +1385,107 @@ function applyStatusToPlayer(
   source: PlayerBattleState,
   target: PlayerBattleState,
   effect: AbilityEffectDef,
-  monsterId?: string
-): void {
-  if (!effect.status || target.isEliminated) return;
+  monsterId?: string,
+  activationId?: string
+): string | null {
+  if (!effect.status || target.isEliminated) return null;
+  const statusType = effect.status;
+
+  // §17: bloqueio de mana e silenciamento têm duração limitada e janelas de
+  // proteção compartilhadas entre TODAS as fontes de negação.
+  let requestedDuration = effect.duration ?? 2;
+  if (statusType === 'mana_block' || statusType === 'silence') {
+    requestedDuration = clampDenialDuration(statusType, requestedDuration);
+    const targetLedger = ensurePlayerAbilityLedger(target.abilityLedger);
+    const denial = canApplyResourceDenial({
+      ledger: targetLedger,
+      ownerTurnIndex: targetLedger.ownerTurnIndex,
+      status: statusType,
+    });
+    if (!denial.allowed) {
+      target.stats.ccPrevented = (target.stats.ccPrevented || 0) + 1;
+      pushLog(state, {
+        type: 'cc_protected',
+        actorId: source.id,
+        sourcePlayerId: source.id,
+        targetId: target.id,
+        recipientPlayerId: target.id,
+        monsterId,
+        message: `Proteção anti-CC de ${target.name} impediu [${statusType.toUpperCase()}]: ${denial.reason}`,
+      });
+      return null;
+    }
+  }
+  if (statusType === 'sleep' || statusType === 'stun') {
+    requestedDuration = Math.max(1, Math.min(1, requestedDuration));
+  }
+
   const maxStacks = effect.maxStacks ?? 3;
   const stackPolicy = effect.stackPolicy ?? 'stack_up_to_cap';
-  const existing = target.statuses.find((s) => s.type === effect.status);
+  const existing = target.statuses.find((s) => s.type === statusType);
 
   if (existing) {
     if (stackPolicy === 'ignore_if_present') {
-      return;
+      return null;
     } else if (stackPolicy === 'replace') {
-      existing.duration = effect.duration ?? 2;
+      existing.duration = requestedDuration;
       existing.value = effect.value ?? 3;
       existing.stacks = 1;
     } else if (stackPolicy === 'extend_duration') {
-      existing.duration += effect.duration ?? 1;
+      // §19: a mesma habilidade nunca renova a própria duração (ela está
+      // indisponível enquanto o efeito vigora). Só fontes distintas prolongam,
+      // e sempre respeitando o teto de duração.
+      existing.duration = Math.min(
+        Math.max(requestedDuration, existing.duration),
+        requestedDuration + 2
+      );
     } else {
       existing.stacks = Math.min(maxStacks, existing.stacks + 1);
-      existing.duration = Math.max(existing.duration, effect.duration ?? 2);
+      existing.duration = Math.min(
+        Math.max(existing.duration, requestedDuration),
+        requestedDuration + 2
+      );
       existing.value = Math.max(existing.value, effect.value ?? 3);
     }
-  } else {
-    const newStatus: ActiveStatus = {
-      id: `st_${target.id}_${effect.status}`,
-      type: effect.status,
-      category: getStatusCategory(effect.status),
-      duration: effect.duration ?? 2,
-      durationUnit: effect.durationUnit ?? 'owner_turns',
-      stackPolicy,
-      dispellable: effect.dispellable ?? true,
-      value: effect.value ?? 3,
-      stacks: 1,
-      maxStacks,
+    existing.sourcePlayerId = source.id;
+    existing.sourceMonsterId = monsterId;
+    pushLog(state, {
+      type: 'status_applied',
+      actorId: source.id,
       sourcePlayerId: source.id,
+      targetId: target.id,
+      recipientPlayerId: target.id,
+      monsterId,
       sourceMonsterId: monsterId,
-    };
-    target.statuses.push(newStatus);
+      message: `${target.name} teve [${statusType.toUpperCase()}] reforçado (${existing.stacks}/${maxStacks} acúmulos, ${existing.duration} turno(s)).`,
+    });
+    return existing.id;
+  }
+
+  const occurrence = target.statuses.filter((s) => s.type === statusType).length;
+  const newStatus: ActiveStatus = {
+    id: `st_${target.id}_${statusType}_${activationId ?? 'na'}_${occurrence}`,
+    type: statusType,
+    category: getStatusCategory(statusType),
+    duration: requestedDuration,
+    durationUnit: effect.durationUnit ?? 'owner_turns',
+    stackPolicy,
+    dispellable: effect.dispellable ?? true,
+    value: effect.value ?? 3,
+    stacks: 1,
+    maxStacks,
+    sourcePlayerId: source.id,
+    sourceMonsterId: monsterId,
+  };
+  target.statuses.push(newStatus);
+
+  const targetLedger = ensurePlayerAbilityLedger(target.abilityLedger);
+  if (statusType === 'mana_block' || statusType === 'silence') {
+    registerResourceDenial(
+      targetLedger,
+      targetLedger.ownerTurnIndex,
+      statusType
+    );
   }
 
   pushLog(state, {
@@ -1060,10 +1496,12 @@ function applyStatusToPlayer(
     recipientPlayerId: target.id,
     monsterId,
     sourceMonsterId: monsterId,
-    message: `${target.name} recebeu o efeito [${effect.status.toUpperCase()}] por ${
-      effect.duration ?? 2
-    } ${effect.durationUnit === 'valid_moves' ? 'jogada(s)' : 'turno(s)'}.`,
+    effectRemaining: requestedDuration,
+    message: `${target.name} recebeu o efeito [${statusType.toUpperCase()}] por ${requestedDuration} ${
+      effect.durationUnit === 'valid_moves' ? 'jogada(s)' : 'turno(s)'
+    }.`,
   });
+  return newStatus.id;
 }
 
 function addManaToMonster(
@@ -1336,8 +1774,28 @@ function resolveBoardCascades(
     const currentOrigin: TileRemovalOrigin =
       isPlayerSwapInitiated && depth === 1 ? 'natural_match' : 'cascade_match';
 
+    const cols = state.board[0]?.length ?? 0;
+    for (const m of matches) {
+      pushTrace(state, {
+        kind: 'match',
+        cascadeIndex: depth,
+        cells: m.tiles.map((t) => t.row * cols + t.col),
+        length: m.length,
+        shape: m.shape,
+        category: m.category,
+        label: `Combinação de ${m.length} (${m.shape.toUpperCase()})`,
+        durationMs: 220 + Math.min(6, m.length) * 45,
+      });
+    }
+
     if (depth > 1) {
       activePlayer.stats.combosTriggered += 1;
+      pushTrace(state, {
+        kind: 'cascade',
+        cascadeIndex: depth,
+        label: `Cascata ×${depth - 1}`,
+        durationMs: 340,
+      });
       pushLog(state, {
         type: 'cascade',
         actorId: activePlayer.id,
@@ -1507,6 +1965,14 @@ function resolveBoardCascades(
     state.board = nextBoard;
     state.tileCounter = nextTileCounter;
 
+    // Etapa de tabuleiro (queda/recarga) para animação determinística.
+    pushTrace(state, {
+      kind: 'board',
+      cascadeIndex: depth,
+      boardEncoding: encodeBoardForAnimation(nextBoard),
+      durationMs: 260,
+    });
+
     distributeCollectedGems(
       state,
       activePlayer,
@@ -1579,6 +2045,93 @@ function processAbilityQueue(
 
     const primaryEnemy = resolveEnemyTarget(state, casterPlayer);
 
+    // ---------------------------------------------------------------------
+    // Separação primária × secundária (§3, §10).
+    // A primária sempre resolve (recarga por mana). A secundária só resolve se
+    // estiver DISPONÍVEL — e, quando resolve, é bloqueada imediatamente.
+    // ---------------------------------------------------------------------
+    const abilityUnitsDef = getMonsterAbilityUnits(def);
+    const casterStates = ensureMonsterAbilityStates(casterPlayer, monster);
+    const primaryUnit = abilityUnitsDef.primary;
+    const secondaryUnit = abilityUnitsDef.secondary;
+    const primaryRuntime = findAbilityState(casterStates, primaryUnit.unitId);
+    const secondaryRuntime = secondaryUnit
+      ? findAbilityState(casterStates, secondaryUnit.unitId)
+      : undefined;
+    const casterLedger = ensurePlayerAbilityLedger(casterPlayer.abilityLedger);
+    const cooldownEnabled = state.rules.cooldownSystemEnabled !== false;
+
+    const primaryRuntimeCheck = primaryRuntime;
+    if (primaryRuntimeCheck) {
+      const ctx = buildActivationContext(state, casterPlayer);
+      const primaryCheck = evaluateActivation({
+        unit: primaryUnit,
+        state: primaryRuntimeCheck,
+        ledger: casterLedger,
+        ctx,
+      });
+      if (primaryCheck.allowed) {
+        const primaryEvents = beginActivation({
+          unit: primaryUnit,
+          state: primaryRuntimeCheck,
+          ledger: casterLedger,
+          ctx,
+        });
+        logLifecycleEvents(state, casterPlayer, primaryEvents, actionId);
+      }
+    }
+
+    let secondaryActivated = false;
+    if (secondaryUnit && secondaryRuntime && cooldownEnabled) {
+      const ctx = buildActivationContext(state, casterPlayer);
+      const secondaryCheck = evaluateActivation({
+        unit: secondaryUnit,
+        state: secondaryRuntime,
+        ledger: casterLedger,
+        ctx,
+      });
+      if (secondaryCheck.allowed) {
+        const secondaryEvents = beginActivation({
+          unit: secondaryUnit,
+          state: secondaryRuntime,
+          ledger: casterLedger,
+          ctx,
+        });
+        logLifecycleEvents(state, casterPlayer, secondaryEvents, actionId);
+        secondaryActivated = true;
+        casterPlayer.stats.secondaryCasts =
+          (casterPlayer.stats.secondaryCasts || 0) + 1;
+      } else {
+        markBlocked(secondaryRuntime, secondaryCheck.reason ?? 'cooldown');
+        casterPlayer.stats.abilityBlocks =
+          (casterPlayer.stats.abilityBlocks || 0) + 1;
+        pushLog(state, {
+          type: 'ability_blocked',
+          actionId,
+          actorId: casterPlayer.id,
+          sourcePlayerId: casterPlayer.id,
+          actingPlayerId: casterPlayer.id,
+          monsterId: def.id,
+          sourceMonsterId: def.id,
+          abilityId: secondaryUnit.abilityId,
+          abilityUnitId: secondaryUnit.unitId,
+          effectRemaining: secondaryRuntime.effectRemainingTurns,
+          cooldownRemaining: secondaryRuntime.remainingCooldown,
+          cooldownTotal: secondaryUnit.cooldownTurns,
+          message: `[${secondaryUnit.name}] de ${def.name} não ativou: ${
+            secondaryCheck.reason
+          }${secondaryCheck.detail ? ` — ${secondaryCheck.detail}` : ''}. A habilidade primária segue normalmente.`,
+        });
+      }
+    } else if (secondaryUnit && secondaryRuntime && !cooldownEnabled) {
+      secondaryActivated = true;
+    }
+
+    const primaryEffectSet = new Set<AbilityEffectDef>(primaryUnit.effects);
+    const secondaryEffectSet = new Set<AbilityEffectDef>(
+      secondaryUnit?.effects ?? []
+    );
+
     const castLogId = pushLog(state, {
       type: 'ability_cast',
       actorId: casterPlayer.id,
@@ -1589,19 +2142,35 @@ function processAbilityQueue(
       monsterId: def.id,
       sourceMonsterId: def.id,
       element: def.element,
+      activationId: primaryRuntimeCheck?.activationId,
       message: `${def.name} ativou [${def.ability.name}]${
         def.specialMechanic === 'stance_toggle'
           ? ` (Postura: ${activeStance === 'offensive' ? 'Ofensiva' : 'Maré Restauradora'})`
           : ''
-      }!`,
+      }!${secondaryActivated ? '' : ' (efeito secundário indisponível)'}`,
     });
 
     let boardModifiedBySkill = false;
     let castHadOffensiveDamage = false;
+    const appliedStatusIds: string[] = [];
+
+    pushTrace(state, {
+      kind: 'cast',
+      actorId: casterPlayer.id,
+      targetId: primaryEnemy?.id,
+      element: def.element,
+      label: `${def.name} · ${def.ability.name}`,
+      durationMs: 520,
+    });
 
     for (const effect of def.ability.effects) {
       if (effect.stanceOnly && effect.stanceOnly !== activeStance) {
         continue;
+      }
+      // Efeitos secundários só resolvem com a unidade disponível (§2, §10).
+      if (!primaryEffectSet.has(effect)) {
+        if (!secondaryActivated) continue;
+        if (!secondaryEffectSet.has(effect)) continue;
       }
 
       const effTarget = effect.target || def.ability.target;
@@ -2156,12 +2725,22 @@ function processAbilityQueue(
               message: `${def.name} concedeu +${amt} jogada(s) imediata(s) (Jogadas: ${movesBefore} → ${state.movesRemaining})!`,
             });
           } else {
+            // §8: efeito PENDENTE para o próximo turno mantém a habilidade
+            // indisponível até ser efetivamente aplicado e encerrado.
             state.nextTurnBonusMoves[casterPlayer.id] =
               (state.nextTurnBonusMoves[casterPlayer.id] || 0) + amt;
+            if (secondaryUnit && secondaryRuntime && secondaryEffectSet.has(effect)) {
+              registerPendingEffect({
+                state: secondaryRuntime,
+                unit: secondaryUnit,
+                pendingId: `next_turn_moves:${secondaryRuntime.activationId}`,
+                turns: 1,
+              });
+            }
             pushLog(state, {
               type: 'extra_move',
-              actorId: casterPlayer.id,
               actionId,
+              actorId: casterPlayer.id,
               sourcePlayerId: casterPlayer.id,
               actingPlayerId: casterPlayer.id,
               recipientPlayerId: casterPlayer.id,
@@ -2206,13 +2785,17 @@ function processAbilityQueue(
           const statusTarget =
             effTarget === 'self' ? casterPlayer : primaryEnemy;
           if (statusTarget) {
-            applyStatusToPlayer(
+            const appliedId = applyStatusToPlayer(
               state,
               casterPlayer,
               statusTarget,
               effect,
-              def.id
+              def.id,
+              secondaryEffectSet.has(effect)
+                ? secondaryRuntime?.activationId
+                : primaryRuntimeCheck?.activationId
             );
+            if (appliedId) appliedStatusIds.push(appliedId);
           }
           break;
         }
@@ -2230,9 +2813,16 @@ function processAbilityQueue(
             'confusion',
             'anti_heal',
           ]);
+          const removedIds = casterPlayer.statuses
+            .filter(
+              (s) => negativeTypes.has(s.type) && s.dispellable !== false
+            )
+            .map((s) => s.id);
           casterPlayer.statuses = casterPlayer.statuses.filter(
             (s) => !negativeTypes.has(s.type) || s.dispellable === false
           );
+          // §9: purificação encerra o efeito e inicia o cooldown INTEGRAL.
+          closeEffectsForStatusIds(state, removedIds, 'purified');
           break;
         }
 
@@ -2544,6 +3134,24 @@ function processAbilityQueue(
       }
     }
 
+    if (secondaryUnit && secondaryRuntime && secondaryActivated) {
+      if (secondaryUnit.effectDurationTurns > 0) {
+        trackAppliedStatus(secondaryRuntime, appliedStatusIds);
+        if (
+          appliedStatusIds.length === 0 &&
+          secondaryRuntime.pendingEffectIds.length === 0
+        ) {
+          const closingEvents = closeEffect({
+            unit: secondaryUnit,
+            state: secondaryRuntime,
+            ownerTurnIndex: casterLedger.ownerTurnIndex,
+            reason: 'condition_met',
+          });
+          logLifecycleEvents(state, casterPlayer, closingEvents, actionId);
+        }
+      }
+    }
+
     if (castHadOffensiveDamage) {
       casterPlayer.consecutiveDefensiveCasts = 0;
     } else {
@@ -2635,6 +3243,8 @@ export function checkEliminationsAndVictory(state: BattleState): void {
         targetId: player.id,
         message: `${player.name} foi eliminado da batalha!`,
       });
+      // §9: eliminação do alvo encerra efeitos vinculados e inicia recarga.
+      purgeEffectsForEliminatedPlayer(state, player);
     }
   }
 
@@ -2757,6 +3367,86 @@ function resolveMaxRoundsTiebreaker(state: BattleState, nowMs: number): void {
 }
 
 /**
+ * Encerra efeitos pendentes de jogadas agendadas que acabaram de ser aplicados
+ * no início do turno do destinatário (§8).
+ */
+function closeResolvedPendingEffects(
+  state: BattleState,
+  player: PlayerBattleState
+): void {
+  if (state.rules.cooldownSystemEnabled === false) return;
+  const ledger = ensurePlayerAbilityLedger(player.abilityLedger);
+  for (const monster of player.monsters) {
+    const states = monster.abilityStates;
+    if (!states) continue;
+    for (const rt of states) {
+      if (rt.phase !== 'effect_active') continue;
+      const pendingMoves = rt.pendingEffectIds.filter((id) =>
+        id.startsWith('next_turn_moves:')
+      );
+      if (pendingMoves.length === 0) continue;
+      const units = getMonsterAbilityUnits(monster.definitionId);
+      const unit = units.units.find((u) => u.unitId === rt.unitId);
+      if (!unit) continue;
+      rt.pendingEffectIds = rt.pendingEffectIds.filter(
+        (id) => !id.startsWith('next_turn_moves:')
+      );
+      if (rt.trackedStatusIds.length === 0 && rt.pendingEffectIds.length === 0) {
+        const events = closeEffect({
+          unit,
+          state: rt,
+          ownerTurnIndex: ledger.ownerTurnIndex,
+          reason: 'condition_met',
+        });
+        logLifecycleEvents(state, player, events);
+      }
+    }
+  }
+}
+
+/**
+ * Executa o tick de fim de turno próprio para todas as habilidades do jogador.
+ * Ponto ÚNICO de decremento de cooldown no motor (§6) — nunca em resolução de
+ * ação, nunca por cascata, nunca por turno alheio.
+ */
+function tickPlayerAbilityTurnEnd(
+  state: BattleState,
+  player: PlayerBattleState
+): void {
+  if (state.rules.cooldownSystemEnabled === false) return;
+  const ledger = ensurePlayerAbilityLedger(player.abilityLedger);
+  const states: AbilityRuntimeState[] = [];
+  const lookup = new Map<string, AbilityUnitDefinition>();
+  for (const monster of player.monsters) {
+    const units = getMonsterAbilityUnits(monster.definitionId);
+    for (const u of units.units) lookup.set(u.unitId, u);
+    const monsterStates = ensureMonsterAbilityStates(player, monster);
+    states.push(...monsterStates);
+  }
+  const events = tickOwnerTurnEnd({
+    states,
+    unitLookup: (unitId) => lookup.get(unitId),
+    ledger,
+    ownerTurnIndex: ledger.ownerTurnIndex,
+  });
+  logLifecycleEvents(state, player, events);
+  player.stats.cooldownTicks = (player.stats.cooldownTicks || 0) + events.length;
+}
+
+/**
+ * Remove efeitos vinculados a um jogador eliminado e encerra as habilidades
+ * correspondentes (§9: "eliminação do alvo, quando aplicável").
+ */
+function purgeEffectsForEliminatedPlayer(
+  state: BattleState,
+  eliminated: PlayerBattleState
+): void {
+  const removedIds = eliminated.statuses.map((s) => s.id);
+  eliminated.statuses = [];
+  closeEffectsForStatusIds(state, removedIds, 'target_eliminated');
+}
+
+/**
  * Avança para o próximo jogador vivo, processa passivas de fim/início de turno, status, anomalias e Pressão Antistalling da Arena (§16).
  */
 function advanceTurn(
@@ -2775,6 +3465,13 @@ function advanceTurn(
     processAbilityQueue(state, rng, endTurnAbilityQueue);
   }
   if (state.status !== 'playing') return;
+
+  // -------------------------------------------------------------------------
+  // TICK DE FIM DE TURNO PRÓPRIO DO SISTEMA DE COOLDOWN (§6)
+  // Efeitos persistentes encerram; cooldowns só avançam em turnos próprios
+  // completos e nunca no turno em que começaram.
+  // -------------------------------------------------------------------------
+  tickPlayerAbilityTurnEnd(state, endingPlayer);
 
   // Reduzir duração de status baseados em 'opponent_turns' em outros jogadores
   for (const p of state.players) {
@@ -2879,6 +3576,9 @@ function advanceTurn(
   activePlayer.extraMovesFromAbilitiesThisTurn = 0;
   activePlayer.totalActionsExecutedThisTurn = 0;
   activePlayer.blockedMovesThisTurn = 0;
+  // §6: novo turno próprio do jogador — incrementa o relógio de cooldown.
+  const activeLedger = ensurePlayerAbilityLedger(activePlayer.abilityLedger);
+  beginOwnerTurn(activeLedger);
 
   // Decaimento natural de escudo residual no início do turno do dono (20% após a 1ª rodada, §14)
   if (activePlayer.shield > 0 && state.completedRounds >= 1) {
@@ -3047,14 +3747,51 @@ function advanceTurn(
     return;
   }
 
-  // Calcular movimentos do turno (capacidade do jogador + bônus agendado - penalidade de sono/stun, mínimo 1)
+  // Calcular movimentos do turno (capacidade do jogador + bônus agendado −
+  // penalidade de sono/stun), respeitando as PROTEÇÕES COLETIVAS anti-CC (§17):
+  // no máximo 1 jogada básica removida por turno, nunca as duas, e proteção no
+  // turno próprio imediatamente seguinte a uma redução.
   const baseCapacity = activePlayer.maxMovesPerTurn || state.rules.movesPerTurn;
   const bonus = state.nextTurnBonusMoves[activePlayer.id] || 0;
   state.nextTurnBonusMoves[activePlayer.id] = 0;
   const rawMoves = baseCapacity + bonus;
-  const effectiveMoves = Math.max(1, rawMoves - ccBlockedMoves);
+  const reductionPlan = planMoveReduction({
+    ledger: activeLedger,
+    ownerTurnIndex: activeLedger.ownerTurnIndex,
+    requested: ccBlockedMoves,
+    baseMoves: rawMoves,
+  });
+  if (reductionPlan.protectedByGuard) {
+    activePlayer.stats.ccPrevented = (activePlayer.stats.ccPrevented || 0) + 1;
+    pushLog(
+      state,
+      {
+        type: 'cc_protected',
+        targetId: activePlayer.id,
+        recipientPlayerId: activePlayer.id,
+        amount: reductionPlan.requested - reductionPlan.allowed,
+        message: `Proteção coletiva anti-CC: ${activePlayer.name} não pode perder jogadas neste turno${
+          reductionPlan.reason ? ` (${reductionPlan.reason})` : ''
+        }.`,
+      },
+      nowMs
+    );
+  }
+  registerMoveReduction(
+    activeLedger,
+    activeLedger.ownerTurnIndex,
+    reductionPlan.allowed
+  );
+  const effectiveMoves = Math.max(
+    CROWD_CONTROL_LIMITS.minMovesAfterControl,
+    rawMoves - reductionPlan.allowed
+  );
   activePlayer.blockedMovesThisTurn = Math.max(0, rawMoves - effectiveMoves);
   state.movesRemaining = effectiveMoves;
+
+  // §8: a penalidade pendente foi efetivamente aplicada — encerra o vínculo e
+  // só então o cooldown da habilidade correspondente pode começar a correr.
+  closeResolvedPendingEffects(state, activePlayer);
 
   // Abrir nova janela de ação de 25s para a primeira ação do novo turno
   state.actionWindow = createActionWindow(
@@ -3135,6 +3872,11 @@ export function applyBattleAction(
       state: currentState,
     };
   }
+
+  // Nova cadeia de resolução (§13) e trajetória limpa para animações (§28).
+  const actorLedger = ensurePlayerAbilityLedger(actor.abilityLedger);
+  beginResolutionChain(actorLedger, action.actionId);
+  state.resolutionTrace = [];
 
   // Ações que podem ocorrer fora do turno (Desistência ou Seleção de Alvo do próprio jogador)
   if (action.type === 'SURRENDER') {
@@ -3310,10 +4052,18 @@ export function applyBattleAction(
     activePlayer.totalActionsExecutedThisTurn =
       (activePlayer.totalActionsExecutedThisTurn || 0) + 1;
 
+    const previousDefinitionId = monster.definitionId;
     monster.definitionId = evolvedDef.id;
     monster.isEvolved = true;
     monster.evolutionStage = evolvedDef.stage;
     activePlayer.stats.evolutionsPerformed += 1;
+
+    // §23: a evolução NÃO limpa cooldowns, NÃO reinicia efeitos ativos e NÃO
+    // torna disponível uma habilidade bloqueada. A identidade é preservada por
+    // `abilityId` de família; só habilidades realmente novas começam livres.
+    ensureMonsterAbilityStates(activePlayer, monster, {
+      previousDefinitionId,
+    });
 
     if (state.rules.evolutionManaPolicy === 'reset') {
       monster.currentMana = 0;
@@ -3584,6 +4334,17 @@ export function applyBattleAction(
     };
     state.board = nextBoard;
 
+    const swapCols = state.board[0]?.length ?? 0;
+    pushTrace(state, {
+      kind: 'swap',
+      cells: [
+        action.from.row * swapCols + action.from.col,
+        action.to.row * swapCols + action.to.col,
+      ],
+      label: 'Troca',
+      durationMs: 150,
+    });
+
     // Resolver combinações e cascatas
     resolveBoardCascades(
       state,
@@ -3638,54 +4399,81 @@ export function applyBattleAction(
 }
 
 /**
- * Calcula dinamicamente todos os indicadores matemáticos de Nível 3 (Fórmulas, Dano Imediato,
- * Dano Periódico, Potencial Máximo, Dano/Mana, Cura/Mana, Sinergias e Contramedidas)
- * diretamente a partir da definição única (`MonsterDefinition`) sem valores duplicados (§22 e §23).
+ * Acumulador de poder esperado por ciclo de conjuração.
+ * `scale` aplica o duty cycle da habilidade secundária (§25) — poder nominal de
+ * uma habilidade que fica indisponível não pode ser contado como se estivesse
+ * sempre pronta.
  */
-export function computeMonsterCalculations(
-  def: MonsterDefinition,
-  currentCharges = 0,
-  currentCombos = 0
-): MonsterDynamicCalculations {
-  let immediateDamage = 0;
-  let immediateHeal = 0;
-  let immediateShield = 0;
-  let periodicDamagePerTick = 0;
-  let periodicDuration = 0;
-  let periodicTotalDamage = 0;
-  let periodicFormula = 'Sem dano periódico';
-  let maxPotentialDamage = 0;
-  const maxFormulaParts: string[] = [];
-  let chargesFormula = 'Sem acúmulo de cargas';
+interface AbilityPowerAccumulator {
+  damage: number;
+  heal: number;
+  shield: number;
+  periodicTick: number;
+  periodicDuration: number;
+  periodicTotal: number;
+  maxPotential: number;
+  formulaParts: string[];
+  chargesFormula: string;
+  periodicFormula: string;
+}
 
-  for (const eff of def.ability.effects) {
+function emptyAccumulator(): AbilityPowerAccumulator {
+  return {
+    damage: 0,
+    heal: 0,
+    shield: 0,
+    periodicTick: 0,
+    periodicDuration: 0,
+    periodicTotal: 0,
+    maxPotential: 0,
+    formulaParts: [],
+    chargesFormula: 'Sem acúmulo de cargas',
+    periodicFormula: 'Sem dano periódico',
+  };
+}
+
+function accumulateAbilityPower(
+  effects: AbilityEffectDef[],
+  def: MonsterDefinition,
+  currentCharges: number,
+  currentCombos: number,
+  scale: number
+): AbilityPowerAccumulator {
+  const acc = emptyAccumulator();
+
+  const add = (target: 'damage' | 'heal' | 'shield' | 'maxPotential', value: number) => {
+    acc[target] += value * scale;
+  };
+
+  for (const eff of effects) {
     switch (eff.type) {
       case 'damage': {
         const amt = eff.amount ?? 10;
-        if (eff.stanceOnly === 'offensive') {
-          maxPotentialDamage += amt;
-          maxFormulaParts.push(`${amt} (postura ofensiva)`);
-        } else {
-          immediateDamage += amt;
-          maxPotentialDamage += amt;
-          maxFormulaParts.push(`${amt} (direto)`);
-        }
+        add('damage', amt);
+        add('maxPotential', amt);
+        acc.formulaParts.push(
+          eff.stanceOnly === 'offensive'
+            ? `${amt} (postura ofensiva)`
+            : `${amt} (direto)`
+        );
         break;
       }
       case 'multi_hit_damage': {
         const hits = eff.hits ?? 3;
         const perHit = eff.amount ?? 4;
         const total = hits * perHit;
-        immediateDamage += total;
-        maxPotentialDamage += total;
-        maxFormulaParts.push(`${hits} × ${perHit} = ${total} (múltiplos golpes)`);
+        add('damage', total);
+        add('maxPotential', total);
+        acc.formulaParts.push(`${hits} × ${perHit} = ${total} (múltiplos golpes)`);
         break;
       }
       case 'chain_damage': {
         const base = eff.amount ?? 12;
-        immediateDamage += base;
-        maxPotentialDamage += base;
-        maxFormulaParts.push(`${base} (principal) + ${Math.round(base * 0.65)} (secundário em área)`);
+        add('damage', base);
+        add('maxPotential', base);
+        acc.formulaParts.push(
+          `${base} (principal) + ${Math.round(base * 0.65)} (secundário em área)`
+        );
         break;
       }
       case 'damage_per_charge': {
@@ -3695,10 +4483,10 @@ export function computeMonsterCalculations(
         const maxC = Math.max(1, def.maxCharges);
         const imm = base + activeCharges * perCharge;
         const maxD = base + maxC * perCharge;
-        immediateDamage += imm;
-        maxPotentialDamage += maxD;
-        chargesFormula = `Dano = ${base} + (${perCharge} × cargas) [Máx ${maxC} cargas = ${maxD}]`;
-        maxFormulaParts.push(`${base} + (${maxC} × ${perCharge}) = ${maxD}`);
+        add('damage', imm);
+        add('maxPotential', maxD);
+        acc.chargesFormula = `Dano = ${base} + (${perCharge} × cargas) [Máx ${maxC} cargas = ${maxD}]`;
+        acc.formulaParts.push(`${base} + (${maxC} × ${perCharge}) = ${maxD}`);
         break;
       }
       case 'damage_combo_scaled': {
@@ -3706,62 +4494,62 @@ export function computeMonsterCalculations(
         const perCombo = eff.value ?? 3;
         const imm = base + Math.min(3, currentCombos) * perCombo;
         const maxD = base + 3 * perCombo;
-        immediateDamage += imm;
-        maxPotentialDamage += maxD;
-        chargesFormula = `Dano = ${base} + (${perCombo} × cascatas, até 3) [Máx = ${maxD}]`;
-        maxFormulaParts.push(`${base} + (3 × ${perCombo}) = ${maxD}`);
+        add('damage', imm);
+        add('maxPotential', maxD);
+        acc.chargesFormula = `Dano = ${base} + (${perCombo} × cascatas, até 3) [Máx = ${maxD}]`;
+        acc.formulaParts.push(`${base} + (3 × ${perCombo}) = ${maxD}`);
         break;
       }
       case 'bonus_damage_if_shielded': {
         const amt = eff.amount ?? 4;
-        maxPotentialDamage += amt;
-        maxFormulaParts.push(`${amt} (bônus vs escudo)`);
+        add('maxPotential', amt);
+        acc.formulaParts.push(`${amt} (bônus vs escudo)`);
         break;
       }
       case 'shatter_shield': {
         const amt = Math.round((eff.amount ?? 6) * 0.5);
-        maxPotentialDamage += amt;
-        maxFormulaParts.push(`${amt} (quebra de escudo)`);
+        add('maxPotential', amt);
+        acc.formulaParts.push(`${amt} (quebra de escudo)`);
         break;
       }
       case 'bonus_damage_per_status': {
         const perSt = eff.amount ?? 2;
         const maxBonus = perSt * 3;
-        maxPotentialDamage += maxBonus;
-        maxFormulaParts.push(`${maxBonus} (até 3 status)`);
+        add('maxPotential', maxBonus);
+        acc.formulaParts.push(`${maxBonus} (até 3 status)`);
         break;
       }
       case 'consume_markers_for_damage': {
         const perMk = eff.amount ?? 2;
         const maxMk = eff.maxStacks ?? 3;
         const maxBonus = perMk * maxMk;
-        maxPotentialDamage += maxBonus;
-        maxFormulaParts.push(`${maxBonus} (detonação de marcadores)`);
+        add('maxPotential', maxBonus);
+        acc.formulaParts.push(`${maxBonus} (detonação de marcadores)`);
         break;
       }
       case 'sacrifice_berries_for_damage': {
         const berries = eff.amount ?? 2;
         const perB = eff.value ?? 2;
         const maxBonus = berries * perB;
-        maxPotentialDamage += maxBonus;
-        maxFormulaParts.push(`${maxBonus} (sacrifício de frutas)`);
+        add('maxPotential', maxBonus);
+        acc.formulaParts.push(`${maxBonus} (sacrifício de frutas)`);
         break;
       }
       case 'absorb_energy': {
         const dmg = eff.amount ?? 10;
         const heal = eff.value ?? Math.round(dmg * 0.6);
-        immediateDamage += dmg;
-        immediateHeal += heal;
-        maxPotentialDamage += dmg;
-        maxFormulaParts.push(`${dmg} (dreno)`);
+        add('damage', dmg);
+        add('heal', heal);
+        add('maxPotential', dmg);
+        acc.formulaParts.push(`${dmg} (dreno)`);
         break;
       }
       case 'heal': {
-        immediateHeal += eff.amount ?? 10;
+        add('heal', eff.amount ?? 10);
         break;
       }
       case 'add_shield': {
-        immediateShield += eff.amount ?? 10;
+        add('shield', eff.amount ?? 10);
         break;
       }
       case 'apply_status': {
@@ -3773,22 +4561,102 @@ export function computeMonsterCalculations(
           const tick = eff.value ?? 3;
           const dur = eff.duration ?? 2;
           const tot = tick * dur;
-          periodicDamagePerTick += tick;
-          periodicDuration = Math.max(periodicDuration, dur);
-          periodicTotalDamage += tot;
-          const unitLabel =
-            eff.durationUnit === 'valid_moves' ? 'jogadas' : 'turnos';
-          periodicFormula = `${tick} × ${dur} ${unitLabel} = ${tot} (${eff.status.toUpperCase()})`;
-          maxPotentialDamage += tot;
-          maxFormulaParts.push(`${tot} (${eff.status})`);
+          acc.periodicTick += tick * scale;
+          acc.periodicDuration = Math.max(acc.periodicDuration, dur);
+          acc.periodicTotal += tot * scale;
+          acc.maxPotential += tot * scale;
+          const unitLabel = eff.durationUnit === 'valid_moves' ? 'jogadas' : 'turnos';
+          acc.periodicFormula = `${tick} × ${dur} ${unitLabel} = ${tot} (${eff.status.toUpperCase()})`;
+          acc.formulaParts.push(`${tot} (${eff.status})`);
         } else if (eff.status === 'regen') {
           const tick = eff.value ?? 3;
           const dur = eff.duration ?? 2;
-          immediateHeal += tick * dur;
+          add('heal', tick * dur);
         }
         break;
       }
+      default:
+        break;
     }
+  }
+
+  return acc;
+}
+
+/**
+ * Calcula dinamicamente todos os indicadores matemáticos de Nível 3 (Fórmulas,
+ * Dano Imediato, Dano Periódico, Potencial Máximo, Dano/Mana, Cura/Mana,
+ * Sinergias e Contramedidas) diretamente das definições efetivamente usadas
+ * pelo motor (§22 e §23).
+ *
+ * A partir da versão 3.0 (sistema universal de cooldown), o poder da habilidade
+ * secundária é ponderado pelo seu DUTY CYCLE real (§25): uma habilidade que fica
+ * indisponível após o efeito NÃO conta como se pudesse ser usada a cada
+ * conjuração.
+ */
+export function computeMonsterCalculations(
+  def: MonsterDefinition,
+  currentCharges = 0,
+  currentCombos = 0
+): MonsterDynamicCalculations {
+  const units = getMonsterAbilityUnits(def);
+  const secondaryUnit = units.secondary;
+  const turnsPerActivation = Math.max(1.5, def.manaCost / 2.75);
+  const secondaryDuty = secondaryUnit
+    ? secondaryDutyCycle({
+        effectDurationTurns: secondaryUnit.effectDurationTurns,
+        cooldownTurns: secondaryUnit.cooldownTurns,
+        turnsPerActivation,
+      })
+    : 1;
+
+  const primaryAcc = accumulateAbilityPower(
+    units.primary.effects,
+    def,
+    currentCharges,
+    currentCombos,
+    1
+  );
+  const secondaryAcc = secondaryUnit
+    ? accumulateAbilityPower(
+        secondaryUnit.effects,
+        def,
+        currentCharges,
+        currentCombos,
+        secondaryDuty
+      )
+    : emptyAccumulator();
+
+  const immediateDamage = Number(primaryAcc.damage.toFixed(2));
+  const immediateHeal = Number((primaryAcc.heal + secondaryAcc.heal).toFixed(2));
+  const immediateShield = Number(
+    (primaryAcc.shield + secondaryAcc.shield).toFixed(2)
+  );
+  const periodicDamagePerTick = Number(
+    (primaryAcc.periodicTick + secondaryAcc.periodicTick).toFixed(2)
+  );
+  const periodicDuration = Math.max(
+    primaryAcc.periodicDuration,
+    secondaryAcc.periodicDuration
+  );
+  const periodicTotalDamage = Number(
+    (primaryAcc.periodicTotal + secondaryAcc.periodicTotal).toFixed(2)
+  );
+  const maxPotentialDamage = Number(
+    (primaryAcc.maxPotential + secondaryAcc.maxPotential).toFixed(2)
+  );
+  const expectedDamagePerCycle = Number(
+    (primaryAcc.damage + secondaryAcc.damage).toFixed(2)
+  );
+  const expectedHealPerCycle = Number(
+    (primaryAcc.heal + secondaryAcc.heal).toFixed(2)
+  );
+
+  const formulaParts = [...primaryAcc.formulaParts];
+  if (secondaryUnit && secondaryAcc.formulaParts.length > 0) {
+    formulaParts.push(
+      `${secondaryAcc.formulaParts.join(' + ')} (×${secondaryDuty.toFixed(2)} de disponibilidade da secundária)`
+    );
   }
 
   const manaCost = Math.max(1, def.manaCost);
@@ -3797,10 +4665,7 @@ export function computeMonsterCalculations(
     ((immediateHeal + immediateShield) / manaCost).toFixed(2)
   );
   const effectiveManaValue = Number(
-    (
-      (maxPotentialDamage + immediateHeal + immediateShield) /
-      manaCost
-    ).toFixed(2)
+    ((maxPotentialDamage + immediateHeal + immediateShield) / manaCost).toFixed(2)
   );
 
   const synergies: string[] = [];
@@ -3841,6 +4706,12 @@ export function computeMonsterCalculations(
     );
   }
 
+  if (secondaryUnit && secondaryUnit.cooldownTurns > 0) {
+    countermeasures.push(
+      `A janela de vulnerabilidade de ${secondaryUnit.cooldownTurns} turno(s) próprios após o efeito é o melhor momento para atacar.`
+    );
+  }
+
   return {
     immediateDamage,
     immediateHeal,
@@ -3848,24 +4719,34 @@ export function computeMonsterCalculations(
     periodicDamagePerTick,
     periodicDuration,
     periodicTotalDamage,
-    periodicFormula,
+    periodicFormula: primaryAcc.periodicFormula,
     maxPotentialDamage,
     maxPotentialFormula:
-      maxFormulaParts.length > 0
-        ? `${maxFormulaParts.join(' + ')} = ${maxPotentialDamage}`
+      formulaParts.length > 0
+        ? `${formulaParts.join(' + ')} = ${maxPotentialDamage}`
         : '0 (habilidade utilitária/suporte)',
     damagePerMana,
     healPerMana,
     effectiveManaValue,
-    chargesFormula,
+    chargesFormula: primaryAcc.chargesFormula,
     synergies,
     countermeasures,
     assumptions: [
       'Alvo sem Escudo ativo, Imunidade ou Redução de Dano.',
       'Dano periódico calculado assumindo duração completa sem purificação.',
+      'Poder da habilidade secundária ponderado pelo duty cycle (duração e recarga reais).',
     ],
     limitations: [
       'Não inclui cascatas aleatórias geradas pela queda de novas peças.',
+      'O duty cycle usa o ciclo médio de conjuração estimado (mana ÷ 2.75 por turno).',
     ],
+    secondaryCooldownTurns: secondaryUnit ? secondaryUnit.cooldownTurns : 0,
+    secondaryDurationTurns: secondaryUnit ? secondaryUnit.effectDurationTurns : 0,
+    secondaryDutyCycle: secondaryDuty,
+    secondaryUptime: secondaryUnit ? secondaryUnit.theoreticalUptime : 0,
+    primaryDamage: Number(primaryAcc.damage.toFixed(2)),
+    expectedDamagePerCycle,
+    expectedHealPerCycle,
+    turnsPerActivation: Number(turnsPerActivation.toFixed(2)),
   };
 }

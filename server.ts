@@ -10,6 +10,8 @@ import {
   MonsterDefinition,
 } from './src/core/rules/types';
 import {
+  ENGINE_VERSION,
+  RULESET_VERSION,
   applyBattleAction,
   createInitialBattleState,
   getActivePlayer,
@@ -394,6 +396,9 @@ async function startServer() {
             rules: mergedRules,
             participants: [hostParticipant],
             createdAt: Date.now(),
+            schemaVersion: ENGINE_VERSION,
+            engineVersion: ENGINE_VERSION,
+            rulesetVersion: RULESET_VERSION,
           };
 
           rooms.set(roomCode, newRoom);
@@ -719,6 +724,17 @@ async function startServer() {
         case 'GAME_ACTION': {
           const room = rooms.get(msg.roomCode);
           if (!room || !room.battleState) return;
+
+          // §30: o servidor é autoritativo — a ação precisa vir do jogador do socket.
+          const sender = clientRoomMap.get(ws);
+          if (!sender || sender.playerId !== msg.action.playerId) {
+            sendToSocket(ws, {
+              type: 'ACTION_REJECTED',
+              reason: 'Ação rejeitada: jogador do socket não corresponde ao autor da ação.',
+              actionId: msg.action.actionId,
+            });
+            return;
+          }
 
           const res = applyBattleAction(room.battleState, msg.action);
           if (!res.valid) {

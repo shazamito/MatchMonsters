@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Breakpoint extra para celulares estreitos (iPhone SE / Galaxy A). */
+@custom-variant xs (@media (min-width: 400px));
 
 @layer base {
   :root {
@@ -176,3 +178,225 @@
 .high-contrast {
   filter: contrast(1.18) saturate(1.15);
 }
+
+/* ==========================================================================
+   SISTEMA DE ANIMAÇÕES DE RESOLUÇÃO (combinações, cascatas e habilidades)
+   Cada tier de combinação tem uma leitura visual distinta:
+     3 peças  → pop limpo + faísca
+     4 peças  → pop + anel branco (jogada extra)
+     5 peças  → pop + anel prismático (cura)
+     6+ peças → detonação com flash de tabuleiro (dano em área)
+   ========================================================================== */
+
+@keyframes matchPop3 {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.22); filter: brightness(1.7) saturate(1.3); }
+  100% { transform: scale(0.18) rotate(8deg); filter: brightness(2.4); opacity: 0; }
+}
+
+@keyframes matchPop4 {
+  0% { transform: scale(1); filter: brightness(1); }
+  25% { transform: scale(1.3); filter: brightness(1.9) saturate(1.5); }
+  70% { transform: scale(1.05) rotate(-4deg); filter: brightness(2.2); }
+  100% { transform: scale(0.12) rotate(-14deg); filter: brightness(3); opacity: 0; }
+}
+
+@keyframes matchPopEpic {
+  0% { transform: scale(1); filter: brightness(1); }
+  20% { transform: scale(1.45) rotate(3deg); filter: brightness(2.6) saturate(1.8); }
+  55% { transform: scale(1.18) rotate(-6deg); filter: brightness(2.2); }
+  100% { transform: scale(0) rotate(-22deg); filter: brightness(4); opacity: 0; }
+}
+
+@keyframes matchRingOut {
+  0% { transform: scale(0.55); opacity: 0.95; border-width: 3px; }
+  100% { transform: scale(2.15); opacity: 0; border-width: 1px; }
+}
+
+@keyframes matchSparkFly {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 1; }
+  100% { transform: translate(var(--sx, 0px), var(--sy, -26px)) scale(0.2); opacity: 0; }
+}
+
+@keyframes boardDetonateFlash {
+  0% { box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0); }
+  18% { box-shadow: inset 0 0 46px 12px rgba(255, 255, 255, 0.55); }
+  100% { box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+@keyframes cascadeBannerIn {
+  0% { transform: translateY(-10px) scale(0.86); opacity: 0; }
+  18% { transform: translateY(0) scale(1.06); opacity: 1; }
+  70% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-6px) scale(0.96); opacity: 0; }
+}
+
+@keyframes comboLabelFloat {
+  0% { transform: translate(-50%, 8px) scale(0.8); opacity: 0; }
+  22% { transform: translate(-50%, -6px) scale(1.12); opacity: 1; }
+  78% { transform: translate(-50%, -18px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -34px) scale(0.94); opacity: 0; }
+}
+
+@keyframes castAuraPulse {
+  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); }
+  60% { box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+}
+
+@keyframes impactNudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-1.4deg); }
+  55% { transform: translateX(5px) rotate(1.2deg); }
+  80% { transform: translateX(-3px); }
+}
+
+@keyframes cooldownSweep {
+  from { stroke-dashoffset: 0; }
+}
+
+@keyframes readyPop {
+  0% { transform: scale(0.7); opacity: 0; }
+  55% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tileSettle {
+  0% { transform: scale(0.86); opacity: 0.6; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Tier 3 — pop limpo */
+.anim-match-3 {
+  animation: matchPop3 0.34s cubic-bezier(0.3, 0, 0.4, 1) forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+/* Tier 4 — pop encorpado (jogada extra) */
+.anim-match-4 {
+  animation: matchPop4 0.42s cubic-bezier(0.3, 0, 0.4, 1) forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+/* Tier 5 e 6+ — detonação épica */
+.anim-match-epic {
+  animation: matchPopEpic 0.5s cubic-bezier(0.25, 0, 0.3, 1) forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+
+.anim-ring-out {
+  animation: matchRingOut 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+
+.anim-spark {
+  animation: matchSparkFly 0.5s ease-out forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+
+.anim-board-flash {
+  animation: boardDetonateFlash 0.55s ease-out;
+}
+
+.anim-cascade-banner {
+  animation: cascadeBannerIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-combo-label {
+  animation: comboLabelFloat 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-cast-aura {
+  animation: castAuraPulse 0.6s ease-out 2;
+}
+
+.anim-impact-nudge {
+  animation: impactNudge 0.34s ease-in-out;
+}
+
+.anim-ready-pop {
+  animation: readyPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.anim-tile-settle {
+  animation: tileSettle 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--stagger, 0ms);
+}
+
+/* Barra de recarga circular nas fichas de monstro */
+.cooldown-ring-track {
+  stroke: rgba(148, 163, 184, 0.28);
+}
+.cooldown-ring-fill {
+  stroke-linecap: round;
+  transition: stroke-dashoffset 420ms linear;
+}
+
+/* Ajustes de acessibilidade: movimento reduzido desliga staggers e escalas */
+@media (prefers-reduced-motion: reduce) {
+  .anim-match-3,
+  .anim-match-4,
+  .anim-match-epic,
+  .anim-ring-out,
+  .anim-spark,
+  .anim-board-flash,
+  .anim-cascade-banner,
+  .anim-combo-label,
+  .anim-cast-aura,
+  .anim-impact-nudge,
+  .anim-tile-settle {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVIDADE — ÁREA DE BATALHA EM CELULARES
+   O layout usa grid com linhas auto/1fr para que o tabuleiro nunca seja
+   cortado, e o miolo pode rolar em telas muito baixas (landscape pequeno).
+   ========================================================================== */
+.battle-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.battle-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 1024px) {
+  .battle-main {
+    overflow: hidden;
+  }
+}
+
+.battle-board-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.battle-board-frame {
+  /* Encaixa o quadrado no menor eixo disponível sem cortar. */
+  width: min(100%, 100cqh);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.tile-touch {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+

@@ -3,6 +3,8 @@ import {
   MonsterDefinition,
   StrategicRole,
 } from '../rules/types';
+import { getMonsterAbilityUnits } from '../abilities/abilityRegistry';
+import { secondaryDutyCycle } from '../abilities/uptimeMath';
 
 /**
  * ============================================================================
@@ -89,6 +91,18 @@ export const COST_BENEFIT_CURVE_PARAMS = {
 } as const;
 
 /**
+ * Fator médio de disponibilidade do catálogo, usado para converter o orçamento
+ * NOMINAL da curva em orçamento ESPERADO (§25).
+ *
+ * Medido sobre as 60 formas com o sistema universal de cooldown ativo:
+ * razão média entre poder esperado (secundária ponderada pelo duty cycle e
+ * passiva ponderada pela recarga) e poder nominal. Recalibrar sempre que o
+ * catálogo ou as tabelas de `UPTIME_TARGETS` mudarem — a medição é reportada
+ * em `docs/BUFF_UPTIME.md` e em `docs/SIMULATION_REPORT.md`.
+ */
+export const CATALOG_MEAN_FREQUENCY_FACTOR = 0.795;
+
+/**
  * Calcula o fator acumulado de um efeito periódico (DoT / HoT) com desconto temporal gamma^t.
  */
 export function computeDiscountedDurationFactor(durationTurns: number): number {
@@ -148,6 +162,21 @@ export interface MonsterMathEvaluation {
   burstRiskFlag: boolean;
   resourceLoopRiskFlag: boolean;
   outlierFlag: boolean;
+  /** §25 — métricas de frequência e uptime (sistema universal de cooldown). */
+  nominalAbilityPower: number;
+  secondaryPowerAtNominalFrequency: number;
+  secondaryCooldownTurns: number;
+  secondaryEffectDurationTurns: number;
+  secondaryDutyCycle: number;
+  secondaryUptime: number;
+  passiveCooldownTurns: number;
+  abilityFrequencyDiscount: number;
+  allowedExpectedPowerBudget: number;
+  expectedCurveDeviationPct: number;
+  frequencyOutlierFlag: boolean;
+  /** §25 — poder esperado (ponderado por disponibilidade) por ciclo. */
+  expectedTotalPowerExpected: number;
+  expectedTotalDamageWeighted: number;
 }
 
 export interface EvolutionPairMathAudit {
@@ -565,9 +594,41 @@ export function evaluateMonsterMathBalance(
   let expectedSelfManaRefundPerCast = 0;
 
   let estimatedAbilityPower = 0;
+  let expectedAbilityPower = 0;
+  let nominalAbilityPower = 0;
+  let secondaryPowerAtNominalFrequency = 0;
+  let expectedDirectDamageWeighted = 0;
+  let expectedPeriodicDamageWeighted = 0;
+  let expectedHealWeighted = 0;
+  let expectedShieldWeighted = 0;
+
+  // ---------------------------------------------------------------------
+  // §25: o poder da habilidade SECUNDÁRIA é ponderado pelo duty cycle real
+  // (duração do efeito + recarga pós-efeito). Poder nominal de uma habilidade
+  // que fica indisponível não pode ser contado como se estivesse sempre pronta.
+  // ---------------------------------------------------------------------
+  const abilityUnits = getMonsterAbilityUnits(def);
+  const secondaryUnit = abilityUnits.secondary;
+  const turnsPerActivation = Math.max(1.5, def.manaCost / 2.75);
+  const secondaryDuty = secondaryUnit
+    ? secondaryDutyCycle({
+        effectDurationTurns: secondaryUnit.effectDurationTurns,
+        cooldownTurns: secondaryUnit.cooldownTurns,
+        turnsPerActivation,
+      })
+    : 1;
+  const secondaryEffectSet = new Set(secondaryUnit?.effects ?? []);
+
   for (const eff of def.ability.effects) {
     const res = evaluateEffectPrimitive(eff, false, 1.0);
+    const isSecondary = secondaryEffectSet.has(eff);
+    const duty = isSecondary ? secondaryDuty : 1;
+    nominalAbilityPower += res.totalUP;
+    if (isSecondary) secondaryPowerAtNominalFrequency += res.totalUP;
+    // Poder NOMINAL do kit (curva de custo-benefício, §3) — a disponibilidade
+    // é avaliada em eixo separado (`expectedAbilityPower`, §25).
     estimatedAbilityPower += res.totalUP;
+    expectedAbilityPower += res.totalUP * duty;
     offensivePowerUP += res.offensiveUP;
     defensivePowerUP += res.defensiveUP;
     utilityAndControlPowerUP += res.utilityUP;
@@ -577,14 +638,28 @@ export function evaluateMonsterMathBalance(
     expectedHeal += res.healVal;
     expectedShield += res.shieldVal;
     expectedSelfManaRefundPerCast += res.selfManaRefund;
+    expectedDirectDamageWeighted += res.directDmg * duty;
+    expectedPeriodicDamageWeighted += res.periodicDmg * duty;
+    expectedHealWeighted += res.healVal * duty;
+    expectedShieldWeighted += res.shieldVal * duty;
   }
 
   let estimatedPassivePowerPerCycle = 0;
   if (def.passive) {
-    const freq = estimatePassiveFrequencyPerCastCycle(
+    const passiveUnit = abilityUnits.passive;
+    const rawFreq = estimatePassiveFrequencyPerCastCycle(
       def.passive.trigger,
       def.manaCost
     );
+    // §22: passivas recorrentes agora têm recarga própria — o poder esperado
+    // por ciclo é ponderado pela disponibilidade real da passiva.
+    const passiveDuty = passiveUnit
+      ? 1 /
+        (1 +
+          Math.max(0, passiveUnit.cooldownTurns) *
+            Math.max(0.5, 1 / Math.max(0.2, rawFreq)))
+      : 1;
+    const freq = rawFreq * passiveDuty;
     for (const pEff of def.passive.effects) {
       const res = evaluateEffectPrimitive(pEff, true, freq);
       estimatedPassivePowerPerCycle += res.totalUP;
@@ -636,6 +711,10 @@ export function evaluateMonsterMathBalance(
   const expectedTotalDamage = Number(
     (expectedDirectDamage + expectedPeriodicDamage).toFixed(1)
   );
+  // §25: dano esperado por turno considera a frequência real de ativação.
+  const expectedTotalDamageWeighted = Number(
+    (expectedDirectDamageWeighted + expectedPeriodicDamageWeighted).toFixed(1)
+  );
   const relativeDamageToMaxHp = Number(
     (expectedTotalDamage / BASELINE_MAX_HP).toFixed(3)
   );
@@ -651,7 +730,7 @@ export function evaluateMonsterMathBalance(
     Math.max(1.2, effectiveManaCost / 2.4).toFixed(2)
   );
   const expectedDamagePerAction = Number(
-    (expectedTotalDamage / expectedActionsToActivate).toFixed(2)
+    (expectedTotalDamageWeighted / expectedActionsToActivate).toFixed(2)
   );
   const expectedDamagePerTurn = Number(
     (expectedDamagePerAction * 2).toFixed(2)
@@ -665,6 +744,33 @@ export function evaluateMonsterMathBalance(
   const outlierFlag =
     Math.abs(curveDeviationPct) >
     COST_BENEFIT_CURVE_PARAMS.maxAcceptableCurveDeviationPct;
+
+  // ---------------------------------------------------------------------
+  // §25: avaliação por PODER ESPERADO (nominal × frequência efetiva).
+  // O orçamento esperado desconta o orçamento nominal pelo fator médio de
+  // disponibilidade do catálogo (medido, documentado em BUFF_UPTIME.md).
+  // ---------------------------------------------------------------------
+  const abilityFrequencyDiscount =
+    estimatedAbilityPower > 0
+      ? Number((expectedAbilityPower / estimatedAbilityPower).toFixed(4))
+      : 1;
+  const expectedTotalPowerExpected = Number(
+    (expectedAbilityPower + estimatedPassivePowerPerCycle).toFixed(2)
+  );
+  const allowedExpectedPowerBudget = Number(
+    (allowedTotalPowerBudget * CATALOG_MEAN_FREQUENCY_FACTOR).toFixed(2)
+  );
+  const expectedCurveDeviationPct =
+    allowedExpectedPowerBudget > 0
+      ? Number(
+          (
+            ((expectedTotalPowerExpected - allowedExpectedPowerBudget) /
+              allowedExpectedPowerBudget) *
+            100
+          ).toFixed(1)
+        )
+      : 0;
+  const frequencyOutlierFlag = Math.abs(expectedCurveDeviationPct) > 30;
 
   return {
     monsterId: def.id,
@@ -705,6 +811,21 @@ export function evaluateMonsterMathBalance(
     burstRiskFlag,
     resourceLoopRiskFlag,
     outlierFlag,
+    nominalAbilityPower: Number(nominalAbilityPower.toFixed(2)),
+    secondaryPowerAtNominalFrequency: Number(
+      secondaryPowerAtNominalFrequency.toFixed(2)
+    ),
+    secondaryCooldownTurns: secondaryUnit?.cooldownTurns ?? 0,
+    secondaryEffectDurationTurns: secondaryUnit?.effectDurationTurns ?? 0,
+    secondaryDutyCycle: secondaryDuty,
+    secondaryUptime: secondaryUnit?.theoreticalUptime ?? 0,
+    passiveCooldownTurns: abilityUnits.passive?.cooldownTurns ?? 0,
+    abilityFrequencyDiscount,
+    allowedExpectedPowerBudget,
+    expectedCurveDeviationPct,
+    frequencyOutlierFlag,
+    expectedTotalPowerExpected,
+    expectedTotalDamageWeighted,
   };
 }
 

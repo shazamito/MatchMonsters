@@ -25,6 +25,10 @@ export interface MonsterSimulationMetrics {
   avgNetPressureContribution: number;
   evolutionsCount: number;
   abilitiesCastCount: number;
+  /** §25/§31 — ativações da habilidade secundária e bloqueios por recarga. */
+  secondaryCastsCount: number;
+  cooldownBlockedCount: number;
+  passiveTriggersCount: number;
   balanceFlag: 'balanced' | 'overpowered' | 'underpowered' | 'low_sample';
 }
 
@@ -60,6 +64,12 @@ export interface SimulationReport {
   avgEvolutionsPerMatch: number;
   avgBoostsPerMatch: number;
   avgManaCollectedPerMatch: number;
+  /** §25/§31 — métricas do sistema universal de cooldown. */
+  avgSecondaryCastsPerMatch: number;
+  avgCooldownBlockedPerMatch: number;
+  avgPassiveTriggersPerMatch: number;
+  secondaryCastRatePct: number;
+  avgCooldownTicksPerMatch: number;
   elementWinDistribution: Record<ElementType, number>;
   monsterMetrics: MonsterSimulationMetrics[];
   topSynergyPairs: {
@@ -78,6 +88,8 @@ export interface SimulationConfig {
   difficulty: AIDifficulty;
   seed: number;
   comboBonusEnabled?: boolean;
+  /** Permite comparar o comportamento legado (sistema de cooldown desligado). */
+  cooldownSystemEnabled?: boolean;
   pairedFairnessMode?: boolean;
   fixedMonsterPool?: string[];
   bot1Archetype?: BotAgentArchetype;
@@ -229,6 +241,9 @@ export function runBalanceSimulation(
       totalNetPressure: number;
       evolutions: number;
       casts: number;
+      secondaryCasts: number;
+      cooldownBlocked: number;
+      passiveTriggers: number;
     }
   >();
 
@@ -241,6 +256,9 @@ export function runBalanceSimulation(
       totalNetPressure: 0,
       evolutions: 0,
       casts: 0,
+      secondaryCasts: 0,
+      cooldownBlocked: 0,
+      passiveTriggers: 0,
     });
   }
 
@@ -275,6 +293,10 @@ export function runBalanceSimulation(
   let totalEvolutions = 0;
   let totalBoosts = 0;
   let totalManaCollected = 0;
+  let totalSecondaryCasts = 0;
+  let totalCooldownBlocked = 0;
+  let totalPassiveTriggers = 0;
+  let totalCooldownTicks = 0;
 
   for (let m = 0; m < config.matchCount; m++) {
     const pairIndex = config.pairedFairnessMode ? Math.floor(m / 2) : m;
@@ -341,6 +363,10 @@ export function runBalanceSimulation(
       {
         mode: config.mode,
         comboBonusEnabled: Boolean(config.comboBonusEnabled),
+        cooldownSystemEnabled:
+          config.cooldownSystemEnabled === undefined
+            ? true
+            : config.cooldownSystemEnabled,
         maxCompletedRounds: 24,
         maxTurnsLimit: 48,
       },
@@ -398,6 +424,10 @@ export function runBalanceSimulation(
       totalEvolutions += pl.stats.evolutionsPerformed;
       totalBoosts += pl.stats.boostsPerformed;
       totalManaCollected += pl.stats.manaCollected;
+      totalSecondaryCasts += pl.stats.secondaryCasts || 0;
+      totalCooldownBlocked += pl.stats.abilityBlocks || 0;
+      totalPassiveTriggers += pl.stats.passiveTriggers || 0;
+      totalCooldownTicks += pl.stats.cooldownTicks || 0;
     }
 
     const recordTeam = (
@@ -423,6 +453,21 @@ export function runBalanceSimulation(
           mStat.totalNetPressure += playerState.stats.netOffensivePressure / 2;
           mStat.evolutions += playerState.monsters[i]?.isEvolved ? 1 : 0;
           mStat.casts += playerState.monsters[i]?.timesCast || 0;
+          const monsterStates = playerState.monsters[i]?.abilityStates || [];
+          let secCasts = 0;
+          let blockedCasts = 0;
+          let passiveCasts = 0;
+          for (const rt of monsterStates) {
+            if (rt.kind === 'secondary') {
+              secCasts += rt.totalActivations;
+              blockedCasts += rt.blockedActivations;
+            } else if (rt.kind === 'passive') {
+              passiveCasts += rt.totalActivations;
+            }
+          }
+          mStat.secondaryCasts += secCasts;
+          mStat.cooldownBlocked += blockedCasts;
+          mStat.passiveTriggers += passiveCasts;
         }
         const def = getMonsterById(baseId);
         if (def && won) {
@@ -469,6 +514,9 @@ export function runBalanceSimulation(
         st.picks > 0 ? Number((st.totalNetPressure / st.picks).toFixed(1)) : 0,
       evolutionsCount: st.evolutions,
       abilitiesCastCount: st.casts,
+      secondaryCastsCount: st.secondaryCasts,
+      cooldownBlockedCount: st.cooldownBlocked,
+      passiveTriggersCount: st.passiveTriggers,
       balanceFlag,
     });
   }
@@ -556,6 +604,21 @@ export function runBalanceSimulation(
     ),
     avgManaCollectedPerMatch: Number(
       (totalManaCollected / Math.max(1, config.matchCount)).toFixed(1)
+    ),
+    avgSecondaryCastsPerMatch: Number(
+      (totalSecondaryCasts / Math.max(1, config.matchCount)).toFixed(2)
+    ),
+    avgCooldownBlockedPerMatch: Number(
+      (totalCooldownBlocked / Math.max(1, config.matchCount)).toFixed(2)
+    ),
+    avgPassiveTriggersPerMatch: Number(
+      (totalPassiveTriggers / Math.max(1, config.matchCount)).toFixed(2)
+    ),
+    secondaryCastRatePct: Number(
+      ( (totalSecondaryCasts / Math.max(1, totalSecondaryCasts + totalCooldownBlocked)) * 100 ).toFixed(1)
+    ),
+    avgCooldownTicksPerMatch: Number(
+      (totalCooldownTicks / Math.max(1, config.matchCount)).toFixed(2)
     ),
     elementWinDistribution: elementWins,
     monsterMetrics,

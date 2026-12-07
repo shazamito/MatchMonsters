@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BoardCoord, GemTile } from '../core/rules/types';
 import { areOrthogonallyAdjacent, isValidSwap } from '../core/board/boardEngine';
 import { ELEMENT_THEME, GemIconSvg } from './MonsterArtwork';
+import type { DecodedBoard } from '../ui/useResolutionPlayback';
 
 interface MatchBoardProps {
   board: GemTile[][];
@@ -10,6 +11,14 @@ interface MatchBoardProps {
   invalidSwapPair: [BoardCoord, BoardCoord] | null;
   hintPair: [BoardCoord, BoardCoord] | null;
   urgencyTier?: 'normal' | 'warning' | 'critical' | 'expired';
+  /** Tabuleiro intermediário da animação (quando a resolução está em curso). */
+  snapshot?: DecodedBoard | null;
+  /** Células destacadas da combinação corrente (índices row*cols+col). */
+  matchedCells?: number[];
+  /** Tier visual: 3, 4, 5 ou 6+ peças. */
+  matchTier?: 3 | 4 | 5 | 6;
+  /** Muda quando o tabuleiro deve piscar (detonação de 6+). */
+  flashKey?: number;
   onSwapAttempt: (from: BoardCoord, to: BoardCoord) => void;
 }
 
@@ -19,6 +28,13 @@ interface SwapAnimationState {
   phase: 'forward' | 'rebound';
 }
 
+const TIER_CLASS: Record<number, string> = {
+  3: 'anim-match-3',
+  4: 'anim-match-4',
+  5: 'anim-match-epic',
+  6: 'anim-match-epic',
+};
+
 export function MatchBoard({
   board,
   isInteractive,
@@ -26,6 +42,10 @@ export function MatchBoard({
   invalidSwapPair,
   hintPair,
   urgencyTier = 'normal',
+  snapshot = null,
+  matchedCells = [],
+  matchTier = 3,
+  flashKey = 0,
   onSwapAttempt,
 }: MatchBoardProps) {
   const [selectedCoord, setSelectedCoord] = useState<BoardCoord | null>(null);
@@ -33,6 +53,7 @@ export function MatchBoard({
     coord: BoardCoord;
     x: number;
     y: number;
+    pointerId: number;
   } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ dx: number; dy: number }>({
     dx: 0,
@@ -40,18 +61,47 @@ export function MatchBoard({
   });
   const [swapAnim, setSwapAnim] = useState<SwapAnimationState | null>(null);
   const gestureLockRef = useRef(false);
+  /** Evita tratar o mesmo toque duas vezes (pointerup + click sintético). */
+  const lastPointerTapRef = useRef<{ key: string; at: number } | null>(null);
+  const [flashTick, setFlashTick] = useState(0);
 
   // Rastreia a linha anterior de cada peça pelo ID persistente para animar a queda por gravidade
   const prevTileRowMapRef = useRef<Map<string, number>>(new Map());
   const dropDistanceMap = new Map<string, number>();
 
-  const rows = board.length;
-  const cols = board[0]?.length || 8;
+  // Tabuleiro exibido: snapshot da animação ou estado autoritativo.
+  const displayBoard = useMemo<GemTile[][]>(() => {
+    if (!snapshot) return board;
+    const rows: GemTile[][] = [];
+    for (let r = 0; r < snapshot.rows; r++) {
+      const row: GemTile[] = [];
+      for (let c = 0; c < snapshot.cols; c++) {
+        const category = snapshot.categories[r * snapshot.cols + c];
+        row.push({
+          id: `snap_${r}_${c}_${category}`,
+          category,
+          row: r,
+          col: c,
+        });
+      }
+      rows.push(row);
+    }
+    return rows;
+  }, [board, snapshot]);
 
-  for (let r = 0; r < rows; r++) {
+  const rows = displayBoard.length;
+  const cols = displayBoard[0]?.length || 8;
+
+  const matchedSet = useMemo(() => new Set(matchedCells), [matchedCells]);
+
+  for (let r = 0; r < displayBoard.length; r++) {
     for (let c = 0; c < cols; c++) {
-      const tile = board[r]?.[c];
+      const tile = displayBoard[r]?.[c];
       if (!tile) continue;
+      // Durante a reprodução de um snapshot, as peças são sintéticas: não
+      // alimentamos o rastreio de queda para evitar animar o tabuleiro inteiro
+      // quando voltamos ao estado autoritativo.
+      if (snapshot) continue;
       const prevRow = prevTileRowMapRef.current.get(tile.id);
       if (prevRow === undefined) {
         if (prevTileRowMapRef.current.size > 0) {
@@ -64,17 +114,20 @@ export function MatchBoard({
   }
 
   useEffect(() => {
+    if (snapshot) return;
     const nextMap = new Map<string, number>();
-    for (let r = 0; r < rows; r++) {
+    for (let r = 0; r < displayBoard.length; r++) {
       for (let c = 0; c < cols; c++) {
-        const tile = board[r]?.[c];
-        if (tile) {
-          nextMap.set(tile.id, r);
-        }
+        const tile = displayBoard[r]?.[c];
+        if (tile) nextMap.set(tile.id, r);
       }
     }
     prevTileRowMapRef.current = nextMap;
-  }, [board, rows, cols]);
+  }, [displayBoard, cols, snapshot]);
+
+  useEffect(() => {
+    if (flashKey > 0) setFlashTick(flashKey);
+  }, [flashKey]);
 
   const triggerAnimatedSwap = (from: BoardCoord, to: BoardCoord) => {
     if (swapAnim || gestureLockRef.current) return;
@@ -88,7 +141,7 @@ export function MatchBoard({
         setSwapAnim(null);
         gestureLockRef.current = false;
         onSwapAttempt(from, to);
-      }, 145);
+      }, 150);
     } else {
       // Movimento inválido: desliza até a posição alvo e retorna suavemente (rebound)
       setSwapAnim({ from, to, phase: 'forward' });
@@ -99,12 +152,14 @@ export function MatchBoard({
         setSwapAnim(null);
         gestureLockRef.current = false;
         onSwapAttempt(from, to);
-      }, 260);
+      }, 265);
     }
   };
 
+  const canInteract = isInteractive && !snapshot;
+
   const handleTileClick = (coord: BoardCoord) => {
-    if (!isInteractive || swapAnim || gestureLockRef.current) return;
+    if (!canInteract || swapAnim || gestureLockRef.current) return;
     const tile = board[coord.row]?.[coord.col];
     if (!tile || tile.frozenTurns || tile.lockedTurns) return;
 
@@ -112,15 +167,10 @@ export function MatchBoard({
       setSelectedCoord(coord);
       return;
     }
-
-    if (
-      selectedCoord.row === coord.row &&
-      selectedCoord.col === coord.col
-    ) {
+    if (selectedCoord.row === coord.row && selectedCoord.col === coord.col) {
       setSelectedCoord(null);
       return;
     }
-
     if (areOrthogonallyAdjacent(selectedCoord, coord)) {
       const from = selectedCoord;
       setSelectedCoord(null);
@@ -130,23 +180,21 @@ export function MatchBoard({
     }
   };
 
-  const handlePointerDown = (
-    e: React.PointerEvent,
-    coord: BoardCoord
-  ) => {
-    if (!isInteractive || swapAnim || gestureLockRef.current) return;
+  const handlePointerDown = (e: React.PointerEvent, coord: BoardCoord) => {
+    if (!canInteract || swapAnim || gestureLockRef.current) return;
     const tile = board[coord.row]?.[coord.col];
     if (!tile || tile.frozenTurns || tile.lockedTurns) return;
-    setDragStart({ coord, x: e.clientX, y: e.clientY });
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    setDragStart({ coord, x: e.clientX, y: e.clientY, pointerId: e.pointerId });
     setDragOffset({ dx: 0, dy: 0 });
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragStart || !isInteractive || swapAnim) return;
+    if (!dragStart || !canInteract || swapAnim) return;
+    if (e.pointerId !== dragStart.pointerId) return;
     const rawDx = e.clientX - dragStart.x;
     const rawDy = e.clientY - dragStart.y;
-    const maxOffset = 32;
-
+    const maxOffset = 26;
     if (Math.abs(rawDx) >= Math.abs(rawDy)) {
       setDragOffset({
         dx: Math.max(-maxOffset, Math.min(maxOffset, rawDx)),
@@ -160,51 +208,58 @@ export function MatchBoard({
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (!dragStart || !isInteractive || swapAnim) {
-      setDragStart(null);
+  const finishDrag = (
+    clientX: number,
+    clientY: number,
+    cancelled: boolean
+  ): void => {
+    if (!dragStart) {
       setDragOffset({ dx: 0, dy: 0 });
       return;
     }
-
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    const threshold = 16;
-
-    if (Math.abs(dx) >= threshold || Math.abs(dy) >= threshold) {
-      let targetRow = dragStart.coord.row;
-      let targetCol = dragStart.coord.col;
-
-      if (Math.abs(dx) > Math.abs(dy)) {
-        targetCol += dx > 0 ? 1 : -1;
-      } else {
-        targetRow += dy > 0 ? 1 : -1;
-      }
-
-      if (
-        targetRow >= 0 &&
-        targetRow < rows &&
-        targetCol >= 0 &&
-        targetCol < cols
-      ) {
-        const fromCoord = dragStart.coord;
-        setSelectedCoord(null);
-        setDragStart(null);
-        setDragOffset({ dx: 0, dy: 0 });
-        triggerAnimatedSwap(fromCoord, { row: targetRow, col: targetCol });
-        return;
-      }
-    }
-
+    const origin = dragStart;
     setDragStart(null);
     setDragOffset({ dx: 0, dy: 0 });
+    if (cancelled || !canInteract) return;
+
+    const dx = clientX - origin.x;
+    const dy = clientY - origin.y;
+    const threshold = 16;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) {
+      // Toque curto: comporta-se como clique de seleção.
+      lastPointerTapRef.current = {
+        key: `${origin.coord.row},${origin.coord.col}`,
+        at: Date.now(),
+      };
+      handleTileClick(origin.coord);
+      return;
+    }
+    let targetRow = origin.coord.row;
+    let targetCol = origin.coord.col;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      targetCol += dx > 0 ? 1 : -1;
+    } else {
+      targetRow += dy > 0 ? 1 : -1;
+    }
+    if (targetRow < 0 || targetRow >= rows || targetCol < 0 || targetCol >= cols) {
+      return;
+    }
+    setSelectedCoord(null);
+    triggerAnimatedSwap(origin.coord, { row: targetRow, col: targetCol });
   };
 
-  const handleKeyDown = (
-    e: React.KeyboardEvent,
-    coord: BoardCoord
-  ) => {
-    if (!isInteractive || swapAnim) return;
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!dragStart || e.pointerId !== dragStart.pointerId) return;
+    finishDrag(e.clientX, e.clientY, false);
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent) => {
+    if (!dragStart || e.pointerId !== dragStart.pointerId) return;
+    finishDrag(e.clientX, e.clientY, true);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, coord: BoardCoord) => {
+    if (!canInteract || swapAnim) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       setSelectedCoord(null);
@@ -215,7 +270,6 @@ export function MatchBoard({
       handleTileClick(coord);
       return;
     }
-
     if (
       selectedCoord &&
       selectedCoord.row === coord.row &&
@@ -246,19 +300,22 @@ export function MatchBoard({
       ? 'border-amber-500/80 shadow-[0_14px_40px_rgba(0,0,0,0.75)]'
       : 'border-emerald-500/40 shadow-[0_14px_40px_rgba(0,0,0,0.75)]';
 
+  const boardGap = 'clamp(2px, 0.9vw, 6px)';
+
   return (
     <div
       data-testid="match-board"
       data-urgency={urgencyTier}
       data-turn-state={isInteractive ? 'my-turn' : 'opponent-turn'}
-      className={`relative w-full max-w-[440px] aspect-square mx-auto p-2 sm:p-2.5 rounded-2xl bg-[#1F4E29] border-2 transition-all duration-300 select-none touch-none ${boardFrameClass} ${
-        isInteractive
+      className={`relative w-full h-full p-1.5 sm:p-2 rounded-2xl bg-[#1F4E29] border-2 transition-all duration-300 select-none tile-touch ${boardFrameClass} ${
+        isInteractive && !snapshot
           ? 'brightness-100 ring-1 ring-emerald-400/30'
           : 'brightness-[0.84]'
-      }`}
+      } ${flashTick > 0 && matchTier >= 6 ? 'anim-board-flash' : ''}`}
+      style={{ ['--board-gap' as string]: boardGap }}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
     >
       {/* Leve escurecimento sutil quando não é o turno do jogador */}
       {!isInteractive && (
@@ -268,14 +325,17 @@ export function MatchBoard({
         />
       )}
       <div
-        className="grid w-full h-full gap-1 sm:gap-1.5"
+        className="relative grid w-full h-full"
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+          gap: boardGap,
         }}
       >
-        {board.map((rowTiles, rIdx) =>
+        {displayBoard.map((rowTiles, rIdx) =>
           rowTiles.map((tile, cIdx) => {
+            const cellIndex = rIdx * cols + cIdx;
+            const isMatched = matchedSet.has(cellIndex);
             const isSelected =
               selectedCoord?.row === rIdx && selectedCoord?.col === cIdx;
             const isDraggingThis =
@@ -298,22 +358,23 @@ export function MatchBoard({
             const isBlocked = Boolean(tile.frozenTurns || tile.lockedTurns);
             const dropCells = dropDistanceMap.get(tile.id) || 0;
 
-            // Calcula deslocamento físico de troca ou retorno suave de movimento inválido
-            let swapTranslateX = 0;
-            let swapTranslateY = 0;
+            // Deslocamento exato de troca considerando o gap da grade
+            let swapTranslateX = '0%';
+            let swapTranslateY = '0%';
             if (swapAnim && swapAnim.phase === 'forward') {
-              if (
-                swapAnim.from.row === rIdx &&
-                swapAnim.from.col === cIdx
-              ) {
-                swapTranslateX = (swapAnim.to.col - swapAnim.from.col) * 108;
-                swapTranslateY = (swapAnim.to.row - swapAnim.from.row) * 108;
+              if (swapAnim.from.row === rIdx && swapAnim.from.col === cIdx) {
+                const dc = swapAnim.to.col - swapAnim.from.col;
+                const dr = swapAnim.to.row - swapAnim.from.row;
+                swapTranslateX = `calc(${dc} * (100% + ${boardGap}))`;
+                swapTranslateY = `calc(${dr} * (100% + ${boardGap}))`;
               } else if (
                 swapAnim.to.row === rIdx &&
                 swapAnim.to.col === cIdx
               ) {
-                swapTranslateX = (swapAnim.from.col - swapAnim.to.col) * 108;
-                swapTranslateY = (swapAnim.from.row - swapAnim.to.row) * 108;
+                const dc = swapAnim.from.col - swapAnim.to.col;
+                const dr = swapAnim.from.row - swapAnim.to.row;
+                swapTranslateX = `calc(${dc} * (100% + ${boardGap}))`;
+                swapTranslateY = `calc(${dr} * (100% + ${boardGap}))`;
               }
             }
 
@@ -322,25 +383,31 @@ export function MatchBoard({
               ((swapAnim.from.row === rIdx && swapAnim.from.col === cIdx) ||
                 (swapAnim.to.row === rIdx && swapAnim.to.col === cIdx));
 
-            const dynamicStyle: React.CSSProperties = {};
+            const matchedOrder = isMatched
+              ? matchedCells.indexOf(cellIndex)
+              : 0;
+            const stagger = `${Math.min(6, Math.max(0, matchedOrder)) * 26}ms`;
+
+            const dynamicStyle: React.CSSProperties = {
+              ['--stagger' as string]: stagger,
+            };
             if (isAnimatingSwap) {
-              dynamicStyle.transform = `translate(${swapTranslateX}%, ${swapTranslateY}%) scale(${
-                swapAnim.phase === 'forward' ? 1.07 : 1
+              dynamicStyle.transform = `translate(${swapTranslateX}, ${swapTranslateY}) scale(${
+                swapAnim.phase === 'forward' ? 1.08 : 1
               })`;
               dynamicStyle.transition =
-                'transform 130ms cubic-bezier(0.22, 1, 0.36, 1)';
+                'transform 135ms cubic-bezier(0.22, 1, 0.36, 1)';
               dynamicStyle.zIndex = 30;
             } else if (
               isDraggingThis &&
               (dragOffset.dx !== 0 || dragOffset.dy !== 0)
             ) {
-              dynamicStyle.transform = `translate(${dragOffset.dx}px, ${dragOffset.dy}px) scale(1.1)`;
+              dynamicStyle.transform = `translate(${dragOffset.dx}px, ${dragOffset.dy}px) scale(1.08)`;
               dynamicStyle.transition = 'none';
               dynamicStyle.zIndex = 30;
             } else if (dropCells > 0) {
-              (dynamicStyle as Record<string, string>)['--drop-start'] = `-${
-                dropCells * 105
-              }%`;
+              (dynamicStyle as Record<string, string>)['--drop-start'] =
+                `calc(${-dropCells} * (100% + ${boardGap}))`;
             }
 
             return (
@@ -350,39 +417,75 @@ export function MatchBoard({
                 style={dynamicStyle}
                 data-gem-category={tile.category}
                 data-gem-shape={theme.shapeName}
-                aria-label={`Gema ${theme.name} (${theme.shapeName}) linha ${rIdx + 1} coluna ${cIdx + 1}${
-                  isBlocked ? ' (Bloqueada)' : ''
+                data-matched={isMatched ? 'true' : 'false'}
+                aria-label={`Gema ${theme.name} (${theme.shapeName}) linha ${
+                  rIdx + 1
+                } coluna ${cIdx + 1}${isBlocked ? ' (Bloqueada)' : ''}${
+                  isMatched ? ' (Combinada)' : ''
                 }`}
-                onClick={() => handleTileClick({ row: rIdx, col: cIdx })}
+                onClick={() => {
+                  const last = lastPointerTapRef.current;
+                  const key = `${rIdx},${cIdx}`;
+                  if (
+                    last &&
+                    last.key === key &&
+                    Date.now() - last.at < 600
+                  ) {
+                    return;
+                  }
+                  handleTileClick({ row: rIdx, col: cIdx });
+                }}
                 onPointerDown={(e) =>
                   handlePointerDown(e, { row: rIdx, col: cIdx })
                 }
                 onKeyDown={(e) => handleKeyDown(e, { row: rIdx, col: cIdx })}
-                className={`relative w-full h-full p-[1px] flex items-center justify-center bg-transparent border-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-white ${
+                className={`relative w-full h-full flex items-center justify-center bg-transparent border-0 focus-visible:outline-2 focus-visible:outline-white transition-transform duration-150 ${
                   dropCells > 0 ? 'animate-tile-drop' : ''
-                } ${
+                } ${isMatched ? TIER_CLASS[matchTier] : ''} ${
                   isSelected
-                    ? 'scale-112 z-20 brightness-115 drop-shadow-[0_0_10px_rgba(255,255,255,0.95)]'
+                    ? 'scale-110 z-20 brightness-115 drop-shadow-[0_0_10px_rgba(255,255,255,0.95)]'
                     : isAdjacentToSelected
                     ? 'scale-[1.05] brightness-108 drop-shadow-[0_0_6px_rgba(255,255,255,0.65)]'
                     : isHinted
-                    ? 'animate-pulse z-10 scale-108 drop-shadow-[0_0_10px_rgba(52,211,153,0.95)]'
-                    : 'hover:scale-105 hover:brightness-110 active:scale-95'
+                    ? 'animate-pulse z-10 scale-105 drop-shadow-[0_0_10px_rgba(52,211,153,0.95)]'
+                    : canInteract
+                    ? 'hover:scale-105 hover:brightness-110 active:scale-95'
+                    : ''
                 } ${
                   isInvalid
                     ? 'animate-shake-hit z-20 drop-shadow-[0_0_10px_rgba(244,63,94,0.95)]'
                     : ''
-                } ${
-                  !isInteractive
-                    ? 'cursor-default'
-                    : 'cursor-pointer'
-                }`}
+                } ${canInteract ? 'cursor-pointer' : 'cursor-default'}`}
               >
                 <GemIconSvg
                   category={tile.category}
                   fillContainer
                   colorblindMode={colorblindMode}
                 />
+
+                {/* Anel de impacto da combinação (intensidade por tier) */}
+                {isMatched && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 rounded-lg anim-ring-out ${
+                      matchTier >= 5
+                        ? 'border-4 border-white/90'
+                        : matchTier === 4
+                        ? 'border-[3px] border-sky-200/90'
+                        : 'border-2 border-white/60'
+                    }`}
+                  />
+                )}
+                {isMatched && matchTier >= 5 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 w-1.5 h-1.5 rounded-full bg-white anim-spark"
+                    style={{
+                      ['--sx' as string]: `${(cIdx % 2 === 0 ? 1 : -1) * 18}px`,
+                      ['--sy' as string]: '-26px',
+                    }}
+                  />
+                )}
 
                 {/* Overlay de Congelamento */}
                 {tile.frozenTurns && tile.frozenTurns > 0 && (
@@ -406,7 +509,7 @@ export function MatchBoard({
                   </span>
                 )}
 
-                {/* Marcadores especiais de tabuleiro com duração e contrajogo (§8, §14) */}
+                {/* Marcadores especiais de tabuleiro com duração e contrajogo */}
                 {tile.marker && (
                   <span
                     title={`Marcador [${tile.marker}] (${
@@ -439,4 +542,9 @@ export function MatchBoard({
       </div>
     </div>
   );
+}
+
+/** Helper pequeno para manter o efeito de rastreio legível. */
+function nextTileRowMap(map: Map<string, number>, id: string, row: number): void {
+  map.set(id, row);
 }

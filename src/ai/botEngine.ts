@@ -227,7 +227,15 @@ export function chooseBotAction(
       for (let i = 0; i < bot.monsters.length; i++) {
         const m = bot.monsters[i];
         const def = getMonsterById(m.definitionId);
-        if (def && m.isEvolved && m.currentMana < def.manaCost) {
+        if (!def || !m.isEvolved) continue;
+        if (m.currentMana >= def.manaCost) continue;
+        // §29: o Boost só compensa quando REALMENTE completa a mana e dispara
+        // a habilidade primária; caso contrário desperdiça uma jogada sem
+        // qualquer efeito (a primária independe de cooldown, mas o Reforço
+        // não pode ser usado para "queimar" ação).
+        const completesMana =
+          m.currentMana + state.rules.boostManaAmount >= def.manaCost;
+        if (completesMana) {
           return {
             type: 'BOOST_MONSTER',
             actionId,
@@ -365,6 +373,12 @@ export function chooseBotAction(
           simBot.stats.berriesCollected - bot.stats.berriesCollected;
         const extraMovesDelta =
           simBot.stats.extraMovesEarned - bot.stats.extraMovesEarned;
+        // §29: valoriza ações que efetivamente ativam a habilidade secundária
+        // (respeitando cooldown) em vez de apenas gerar recursos.
+        const secondaryCastDelta =
+          (simBot.stats.secondaryCasts || 0) - (bot.stats.secondaryCasts || 0);
+        const abilityBlockedDelta =
+          (simBot.stats.abilityBlocks || 0) - (bot.stats.abilityBlocks || 0);
 
         score += hpDamageDelta * wHpDamage;
         score += shieldDamageDelta * wShieldDamage;
@@ -374,6 +388,10 @@ export function chooseBotAction(
         score += manaDelta * wMana;
         score += berryDelta * wBerry;
         score += extraMovesDelta * wExtraMove;
+        score += secondaryCastDelta * 26;
+        // Ativações bloqueadas por recarga não são erro tático: apenas não
+        // somam valor. Um pequeno bônus evita que o bot evite combos úteis.
+        score -= Math.max(0, abilityBlockedDelta) * 0.5;
 
         // Recompensa letal imediato
         const simEnemy = simRes.state.players.find(

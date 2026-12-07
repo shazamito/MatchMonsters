@@ -2,14 +2,63 @@
 
 ## 1. Execução no Ambiente Atual (Node.js / Cloud Run / Contêiner)
 
-1. Instale as dependências: `npm install`
+1. Instale as dependências: `npm install --legacy-peer-deps`
 2. Gere o bundle do cliente: `npm run build`
 3. Inicie o servidor autoritativo (HTTP + WebSocket na porta 3000): `npm start` (ou `npm run dev` em desenvolvimento).
 
-## 2. Integração Futura com TTApps (Cloudflare Pages + Workers + Durable Objects + D1)
+## 2. Publicação estática em `ttapps.pages.dev` (Cloudflare Pages)
 
-Como um servidor Node.js stateful não pode ser publicado diretamente no Cloudflare Pages estático sem adaptação, a arquitetura foi dividida em:
+O jogo é uma SPA 100% client-side quando jogado contra a IA ou em partidas
+locais. O bundle de produção é gerado em `dist/`.
+
+| Configuração do projeto Pages | Valor |
+|---|---|
+| Framework preset | None (Vite) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node version | 20 ou superior |
+
+Passos:
+
+1. `npm install --legacy-peer-deps` (o projeto usa React 19 + Vite 8; o lockfile
+   já resolve as versões, o flag evita conflito de peer de `esbuild`).
+2. `npm run build` gera `dist/` com `index.html`, `assets/` e as imagens de
+   `public/` (incluindo `_redirects`, que garante fallback de SPA).
+3. Publique `dist/` como raiz de um subprojeto do Pages (ou arraste a pasta no
+   dashboard). Nenhuma variável de ambiente é necessária para o modo offline.
+
+> O `_redirects` publicado contém `/* /index.html 200` para que rotas profundas
+> (replays, links diretos) não retornem 404.
+
+## 3. Multiplayer (Workers + Durable Objects + D1)
+
+Como um servidor Node.js stateful não pode ser publicado diretamente no
+Cloudflare Pages estático sem adaptação, a arquitetura é dividida em:
 
 - **Frontend SPA (`dist/`)**: Publicável diretamente no **Cloudflare Pages**.
-- **Motor Determinístico (`src/core/*`)**: Puro TypeScript sem dependências nativas de SO. Pode ser importado diretamente por um **Cloudflare Worker** com **Durable Objects** (um Durable Object por sala `roomCode` gerenciando as conexões WebSocket e o `BattleState`).
-- **Banco de Dados (`src/persistence/*`)**: Substituir o adaptador local/memória por queries SQL no **Cloudflare D1** para perfis, rankings e replays globais.
+- **Motor Determinístico (`src/core/*`)**: Puro TypeScript sem dependências
+  nativas de SO. Pode ser importado diretamente por um **Cloudflare Worker**
+  com **Durable Objects** (um Durable Object por sala `roomCode` gerenciando as
+  conexões WebSocket e o `BattleState`).
+- **Banco de Dados (`src/persistence/*`)**: Substituir o adaptador local/memória
+  por queries SQL no **Cloudflare D1** para perfis, rankings e replays globais.
+
+### Requisitos de estado no multiplayer
+
+O sistema universal de cooldown é **determinístico e serializável**:
+
+- `MonsterInstance.abilityStates` e `PlayerBattleState.abilityLedger` são JSON puro.
+- O relógio de cooldown é o turno próprio do dono (`ownerTurnIndex`), nunca um
+  timestamp — portanto não há dependência de fuso ou latência.
+- `BattleState.engineVersion` e `BattleState.rulesetVersion` permitem detectar
+  clientes/servidores desatualizados (ver `docs/MULTIPLAYER_PROTOCOL.md`).
+
+## 4. Checklist de verificação pós-deploy
+
+1. `npm run lint` e `npm test` verdes.
+2. Abrir a URL publicada em viewport de celular (390×844) e confirmar:
+   - tabuleiro inteiro visível, sem rolagem horizontal;
+   - barra inferior com Dica/Log/Velocidade/Som/Pausa;
+   - toque em duas gemas adjacentes realiza a troca;
+   - faixa de combinação aparece durante a resolução.
+3. `docs/IMPLEMENTATION_STATUS.md` atualizado com o commit publicado.

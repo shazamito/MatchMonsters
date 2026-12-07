@@ -911,13 +911,20 @@ test('17. [Grupos D & E] Sono/Atordoamento bloqueiam slot de jogada mantendo mí
 // ============================================================================
 
 test('18. [Grupos F & G] Status com durationUnit = valid_moves ativa a cada jogada válida, e computeMonsterCalculations reflete os efeitos reais', () => {
-  // Verificar cálculos dinâmicos Nível 3 de Ignix rebalanceado (10 dano direto + Queimadura 3x2 = 6 periódico -> 16 total, custo 6)
+  // computeMonsterCalculations agora pondera a habilidade secundária pelo seu
+  // duty cycle real (sistema universal de cooldown, §25). Ignix: 10 de dano
+  // direto (primária, sempre disponível) + Queimadura 3×2 ponderada.
   const ignix = getMonsterById('ignix')!;
   const calc = computeMonsterCalculations(ignix, 2, 1);
   assert.equal(calc.immediateDamage, 10, 'Ignix deve ter 10 de dano imediato base');
-  assert.equal(calc.periodicTotalDamage, 6, 'Ignix deve ter 6 de dano periódico (3 por 2 turnos)');
-  assert.equal(calc.maxPotentialDamage, 16, 'Ignix deve ter 16 de potencial máximo base');
-  assert.equal(calc.damagePerMana, 2.67, '16 / 6 mana = 2.67 Dano/Mana');
+  assert.ok(
+    calc.periodicTotalDamage > 0 && calc.periodicTotalDamage < 6,
+    'Dano periódico deve ser ponderado pela disponibilidade da secundária (0 < x < 6)'
+  );
+  assert.equal(calc.secondaryCooldownTurns, 3, 'Secundária de Ignix deve ter 3 turnos de recarga');
+  assert.equal(calc.secondaryDurationTurns, 2, 'Queimadura dura 2 turnos próprios');
+  assert.equal(calc.secondaryUptime, 0.4, 'Uptime teórico = 2/(2+3) = 40%');
+  assert.equal(calc.damagePerMana, Number((calc.maxPotentialDamage / 6).toFixed(2)));
   assert.ok(calc.maxPotentialFormula.includes('10'), 'Fórmula deve ser derivada diretamente dos efeitos');
 
   // Testar status com durationUnit: 'valid_moves'

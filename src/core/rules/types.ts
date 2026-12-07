@@ -1,3 +1,8 @@
+import type {
+  AbilityRuntimeState,
+  PlayerAbilityLedger,
+} from '../abilities/lifecycleTypes';
+
 export type ElementType = 'fire' | 'water' | 'earth' | 'electric' | 'psychic';
 export type GemCategory = ElementType | 'berry';
 
@@ -324,6 +329,15 @@ export interface MonsterDynamicCalculations {
   countermeasures: string[];
   assumptions: string[];
   limitations: string[];
+  /** Métricas do sistema universal de cooldown (§25/§26). */
+  secondaryCooldownTurns?: number;
+  secondaryDurationTurns?: number;
+  secondaryDutyCycle?: number;
+  secondaryUptime?: number;
+  primaryDamage?: number;
+  expectedDamagePerCycle?: number;
+  expectedHealPerCycle?: number;
+  turnsPerActivation?: number;
 }
 
 export interface MonsterInstance {
@@ -337,6 +351,11 @@ export interface MonsterInstance {
   skinId?: string;
   lastPassiveTriggeredTurn?: number;
   stance?: 'offensive' | 'support';
+  /**
+   * Estado de ciclo de vida de cada habilidade não-primária deste monstro
+   * (secundária e passiva). Serializável e determinístico (§11).
+   */
+  abilityStates?: AbilityRuntimeState[];
 }
 
 export type SelectionMode =
@@ -417,6 +436,18 @@ export interface MatchRulesConfig {
   animationSpeedMultiplier: number;
   bossId?: string;
   maxBerriesCap?: number;
+  /**
+   * Sistema universal de cooldown pós-efeito (decisão própria da TTApps —
+   * NÃO é regra oficial do Plato). Desligar só é permitido em modos
+   * personalizados explicitamente sinalizados na interface.
+   */
+  cooldownSystemEnabled?: boolean;
+  /** Multiplicador de calibração para recargas secundárias (1 = padrão). */
+  secondaryCooldownMultiplier?: number;
+  /** Multiplicador de calibração para recargas passivas (1 = padrão). */
+  passiveCooldownMultiplier?: number;
+  /** Limite de ativações da mesma habilidade por cadeia de resolução. */
+  maxAbilityActivationsPerChain?: number;
 }
 
 export interface PlayerBattleState {
@@ -443,6 +474,8 @@ export interface PlayerBattleState {
   totalActionsExecutedThisTurn?: number;
   monsters: MonsterInstance[];
   statuses: ActiveStatus[];
+  /** Livro-razão de habilidades (turno próprio, grupos compartilhados, anti-CC). */
+  abilityLedger?: PlayerAbilityLedger;
   isEliminated: boolean;
   isConnected: boolean;
   consecutiveTargetedCount: number;
@@ -468,6 +501,13 @@ export interface PlayerBattleState {
     boostsPerformed: number;
     extraMovesEarned: number;
     combosTriggered: number;
+    /** Telemetria do sistema de cooldown (§25/§31). */
+    abilityBlocks?: number;
+    secondaryCasts?: number;
+    passiveTriggers?: number;
+    cooldownTicks?: number;
+    effectTurns?: number;
+    ccPrevented?: number;
   };
 }
 
@@ -502,6 +542,13 @@ export interface CombatEventLog {
     | 'arena_fatigue'
     | 'marker_interaction'
     | 'elimination'
+    | 'ability_blocked'
+    | 'effect_applied'
+    | 'effect_ended'
+    | 'cooldown_started'
+    | 'cooldown_ended'
+    | 'ability_ready'
+    | 'cc_protected'
     | 'game_over';
   actorId?: string;
   targetId?: string;
@@ -525,6 +572,56 @@ export interface CombatEventLog {
   afterValue?: number;
   movesBefore?: number;
   movesAfter?: number;
+  /** Rastreabilidade do sistema universal de cooldown (§11/§28). */
+  abilityId?: string;
+  abilityUnitId?: string;
+  activationId?: string;
+  effectRemaining?: number;
+  cooldownRemaining?: number;
+  cooldownTotal?: number;
+  effectEndReason?: string;
+}
+
+/**
+ * Passo de resolução para animação determinística no cliente.
+ * O motor grava a trajetória (combinações, quedas e tabuleiro por etapa) e a
+ * interface reproduz com tempo suficiente para o jogador compreender cada
+ * evento — inclusive cascatas encadeadas (§17/§28).
+ */
+export type ResolutionStepKind =
+  | 'swap'
+  | 'match'
+  | 'cascade'
+  | 'board'
+  | 'cast'
+  | 'impact'
+  | 'status'
+  | 'banner';
+
+export interface ResolutionStep {
+  /** Ordem monotônica dentro da ação. */
+  index: number;
+  kind: ResolutionStepKind;
+  /** Índice da cascata (1 = combinação da troca). */
+  cascadeIndex?: number;
+  /** Células afetadas, codificadas como `row * cols + col`. */
+  cells?: number[];
+  length?: number;
+  shape?: MatchShape;
+  category?: GemCategory;
+  /**
+   * Tabuleiro compacto após a etapa: `categories` (1 char por célula) +
+   * separador `|` + `decor` (1 char por célula: 0 = livre, F = congelada,
+   * L = selada, M = marcador).
+   */
+  boardEncoding?: string;
+  label?: string;
+  actorId?: string;
+  targetId?: string;
+  amount?: number;
+  element?: GemCategory;
+  /** Duração sugerida da etapa em ms (respeita multiplicador de velocidade). */
+  durationMs?: number;
 }
 
 export type GameAction =
@@ -612,6 +709,11 @@ export interface BattleState {
   combatLog: CombatEventLog[];
   bossPhase?: number;
   bossNextAttackIntent?: string;
+  /** Versão do motor e do conjunto de regras (replays/multiplayer, §30). */
+  engineVersion?: string;
+  rulesetVersion?: string;
+  /** Trajetória de resolução da última ação, consumida pelas animações. */
+  resolutionTrace?: ResolutionStep[];
 }
 
 export const DEFAULT_CLASSIC_RULES: MatchRulesConfig = {
@@ -654,4 +756,8 @@ export const DEFAULT_CLASSIC_RULES: MatchRulesConfig = {
   maxShieldCap: 24,
   animationSpeedMultiplier: 1,
   maxBerriesCap: 20,
+  cooldownSystemEnabled: true,
+  secondaryCooldownMultiplier: 1,
+  passiveCooldownMultiplier: 1,
+  maxAbilityActivationsPerChain: 1,
 };

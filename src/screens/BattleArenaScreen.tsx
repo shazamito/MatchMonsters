@@ -27,6 +27,8 @@ import {
 } from '../core/balance/mathBalanceEngine';
 import { MatchBoard } from '../components/MatchBoard';
 import { MonsterBattleCard } from '../components/MonsterBattleCard';
+import { AbilityLifecyclePanel } from '../components/AbilityLifecyclePanel';
+import { useResolutionPlayback } from '../ui/useResolutionPlayback';
 import {
   ActionJewelSvg,
   ELEMENT_THEME,
@@ -317,6 +319,16 @@ export function BattleArenaScreen({
     battleState.players[0];
   const isMyTurn =
     battleState.status === 'playing' && activePlayer.id === localPlayer.id;
+
+  // Reprodução temporizada da resolução (combinações, cascatas, habilidades)
+  const playbackSpeed =
+    animSpeed === 'reduced' ? 0 : animSpeed === 'fast' ? 1.6 : 1;
+  const playback = useResolutionPlayback(
+    battleState,
+    localPlayer.id,
+    playbackSpeed,
+    battleState.rules.comboBonusEnabled
+  );
 
   const opponents = battleState.players.filter((p) => p.id !== localPlayer.id);
   const primaryOpponent =
@@ -772,7 +784,7 @@ export function BattleArenaScreen({
 
   return (
     <div
-      className={`relative h-dvh w-full bg-[#090D16] text-slate-100 flex flex-col justify-between overflow-hidden select-none ${speedClass}`}
+      className={`battle-shell relative w-full bg-[#090D16] text-slate-100 select-none ${speedClass}`}
     >
       {/* Fundo Ilustrado do Cenário com Scrim de Contraste */}
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -786,23 +798,23 @@ export function BattleArenaScreen({
       </div>
 
       {/* 1. CABEÇALHO COMPACTO (Arena · Modo Normal/Match Bonus · Turno · Controles — §15) */}
-      <header className="relative z-20 w-full max-w-6xl mx-auto px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 border-b border-slate-800/80 bg-slate-950/85 shrink-0">
-        <div className="flex items-center gap-1.5 shrink-0">
+      <header className="relative z-20 w-full max-w-6xl mx-auto px-1.5 sm:px-4 py-1 flex items-center justify-between gap-1.5 border-b border-slate-800/80 bg-slate-950/85 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
           <button
             type="button"
             onClick={onLeaveMatch}
             aria-label="Sair da Partida"
-            className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Sair</span>
+            <span className="hidden xs:inline">Sair</span>
           </button>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-300 pl-1 whitespace-nowrap">
-            <span className="hidden sm:inline font-semibold text-white">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] text-slate-300 whitespace-nowrap min-w-0">
+            <span className="hidden sm:inline font-semibold text-white truncate max-w-[120px]">
               {stage.name}
             </span>
             <span
-              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+              className={`px-1 sm:px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold border shrink-0 ${
                 battleState.rules.comboBonusEnabled
                   ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
                   : 'bg-sky-500/15 border-sky-400/40 text-sky-300'
@@ -813,26 +825,21 @@ export function BattleArenaScreen({
                   : 'Modo Normal: 4+ peças = +1 Jogada Extra (máx 1 por turno de combinações)'
               }
             >
-              {battleState.rules.comboBonusEnabled
-                ? 'Modo Match Bonus'
-                : 'Modo Normal'}
+              {battleState.rules.comboBonusEnabled ? 'Match Bonus' : 'Normal'}
             </span>
-            <span aria-hidden="true">·</span>
             <span
-              className="font-mono font-bold text-slate-200"
+              className="font-mono font-bold text-slate-200 shrink-0"
               title={`Turno individual #${battleState.turnNumber} · Rodada completa ${(battleState.completedRounds ?? 0) + 1}/${battleState.rules.maxCompletedRounds ?? 24}`}
             >
-              Rodada {(battleState.completedRounds ?? 0) + 1}/
-              {battleState.rules.maxCompletedRounds ?? 24} (T#
-              {battleState.turnNumber})
+              R{(battleState.completedRounds ?? 0) + 1}/
+              {battleState.rules.maxCompletedRounds ?? 24}
             </span>
             {(battleState.arenaHealShieldEffectivenessPct ?? 100) < 100 && (
               <span
-                className="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-[10px] font-bold text-rose-200"
+                className="px-1 py-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-[9px] font-bold text-rose-200 shrink-0"
                 title="Pressão da Arena Antistalling: eficácia de cura e escudo reduzida após a rodada 12"
               >
-                Pressão Arena: Cura/Esc{' '}
-                {battleState.arenaHealShieldEffectivenessPct}%
+                Pressão {battleState.arenaHealShieldEffectivenessPct}%
               </span>
             )}
           </div>
@@ -840,7 +847,7 @@ export function BattleArenaScreen({
 
         {/* Seleção de Alvo quando houver 3 a 6 jogadores */}
         {opponents.length > 1 && (
-          <div className="flex items-center gap-1 overflow-x-auto max-w-[45vw] sm:max-w-none">
+          <div className="flex items-center gap-1 overflow-x-auto max-w-[42vw] sm:max-w-none shrink min-w-0">
             {opponents.map((opp) => {
               const isSelected = primaryOpponent?.id === opp.id;
               const isAlly = opp.teamId === localPlayer.teamId;
@@ -868,8 +875,8 @@ export function BattleArenaScreen({
           </div>
         )}
 
-        {/* Utilitários Direitos (Velocidade, Histórico, Dica, Som, Pausa) */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Utilitários Direitos (Velocidade, Histórico, Dica, Som, Pausa) — desktop */}
+        <div className="hidden lg:flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={cycleAnimSpeed}
@@ -934,8 +941,8 @@ export function BattleArenaScreen({
       </header>
 
       {/* CORPO PRINCIPAL DA ARENA (Equipes Lado a Lado ACIMA do Tabuleiro — §15) */}
-      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-2 sm:px-4 py-1 flex items-center justify-center min-h-0">
-        <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-3 items-center h-full max-h-full">
+      <main className="battle-main relative z-10 w-full max-w-6xl mx-auto px-1.5 sm:px-4 py-1">
+        <div className="w-full flex flex-col xl:grid xl:grid-cols-12 gap-1.5 xl:gap-3 items-stretch h-full min-h-0">
           {/* Painel Lateral Esquerdo (Telas XL: Regras Ativas + Legenda das 6 Formas Geométricas) */}
           <aside className="hidden xl:flex xl:col-span-3 flex-col gap-2.5 self-center">
             <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs space-y-1.5">
@@ -1020,9 +1027,9 @@ export function BattleArenaScreen({
           </aside>
 
           {/* COLUNA CENTRAL DA BATALHA: EQUIPES LADO A LADO NO TOPO + JOIAS DE AÇÃO & BARRA DE TEMPO + TABULEIRO 8x8 ABAIXO */}
-          <section className="xl:col-span-6 flex flex-col justify-between gap-1.5 w-full max-w-[560px] mx-auto h-full max-h-[860px]">
+          <section className="xl:col-span-6 flex flex-col gap-1 sm:gap-1.5 w-full max-w-[560px] md:max-w-[640px] mx-auto flex-1 min-h-0">
             {/* 2. ÁREA SUPERIOR: DUAS EQUIPES LADO A LADO (VOCÊ À ESQUERDA | ADVERSÁRIO À DIREITA) */}
-            <div className="relative grid grid-cols-2 gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="relative grid grid-cols-2 gap-1 sm:gap-2 shrink-0">
               {/* Projétil Visual entre Equipes quando uma habilidade é ativada */}
               {activeProjectile && (
                 <div
@@ -1064,7 +1071,7 @@ export function BattleArenaScreen({
                           : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300/80'
                       }`}
                     >
-                      {isMyTurn ? 'VOCÊ · EM TURNO' : 'VOCÊ'}
+                      {isMyTurn ? 'VOCÊ' : 'VOCÊ'}
                     </span>
                     <span className="text-[11px] sm:text-xs font-bold text-white truncate">
                       {localPlayer.name}
@@ -1421,17 +1428,83 @@ export function BattleArenaScreen({
             </div>
 
             {/* 4. ÁREA INFERIOR: TABULEIRO 8×8 DE MATCH-3 + PARTÍCULAS DE MANA + FEEDBACK FLUTUANTE */}
-            <div className="relative shrink-0 flex items-center justify-center">
-              <div className="w-full max-w-[min(100%,45vh,390px)] sm:max-w-[min(100%,47vh,420px)] mx-auto">
+            <div className="battle-board-area relative">
+              <div className="battle-board-frame relative mx-auto">
                 <MatchBoard
                   board={battleState.board}
-                  isInteractive={isMyTurn}
+                  isInteractive={isMyTurn && !playback.isPlaying}
                   colorblindMode={colorblindMode}
                   invalidSwapPair={invalidSwapPair}
                   hintPair={hintPair}
                   urgencyTier={urgencyTier}
+                  snapshot={playback.frame.snapshot}
+                  matchedCells={playback.frame.matchedCells}
+                  matchTier={playback.frame.matchTier}
+                  flashKey={playback.frame.flashKey}
                   onSwapAttempt={handleSwapAttempt}
                 />
+
+                {/* 4.1 Faixa de combinação: tamanho + cascata, sempre legível */}
+                {playback.frame.banner && (
+                  <div
+                    key={playback.frame.banner.id}
+                    data-testid="combo-banner"
+                    className="pointer-events-none absolute left-1/2 top-2 z-40 -translate-x-1/2 anim-cascade-banner"
+                  >
+                    <div
+                      className={`px-2.5 py-1 rounded-lg border-2 font-display font-extrabold tracking-wide shadow-2xl whitespace-nowrap ${
+                        playback.frame.banner.tone === 'epic'
+                          ? 'bg-fuchsia-600/95 border-white text-white text-sm shadow-[0_0_28px_rgba(217,70,239,0.9)]'
+                          : playback.frame.banner.tone === 'combo'
+                          ? 'bg-sky-500/95 border-sky-100 text-slate-950 text-xs shadow-[0_0_22px_rgba(56,189,248,0.8)]'
+                          : 'bg-white/95 border-slate-200 text-slate-900 text-xs'
+                      }`}
+                    >
+                      {playback.frame.banner.text}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4.2 Contador de cascata persistente durante a resolução */}
+                {playback.frame.cascadeIndex && playback.frame.cascadeIndex > 1 && (
+                  <div
+                    data-testid="cascade-counter"
+                    className="pointer-events-none absolute left-1.5 top-1.5 z-40 px-1.5 py-0.5 rounded-md bg-amber-500/95 text-slate-950 text-[10px] font-black shadow-lg"
+                  >
+                    CASCATA ×{playback.frame.cascadeIndex - 1}
+                  </div>
+                )}
+
+                {/* 4.3 Destaque de conjuração de habilidade */}
+                {playback.frame.cast && (
+                  <div
+                    key={playback.frame.cast.id}
+                    data-testid="cast-banner"
+                    className={`pointer-events-none absolute inset-x-0 z-40 flex justify-center ${
+                      playback.frame.cast.side === 'left'
+                        ? 'bottom-2'
+                        : 'bottom-2'
+                    }`}
+                  >
+                    <div className="px-2 py-0.5 rounded-md bg-amber-400/95 text-slate-950 text-[10px] font-black shadow-lg anim-cast-aura max-w-[92%] truncate">
+                      ⚡ {playback.frame.cast.label}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4.4 Números de impacto por alvo */}
+                {playback.frame.impacts.map((impact) => (
+                  <div
+                    key={impact.id}
+                    className={`pointer-events-none absolute top-1/2 z-40 anim-damage-float font-mono font-black text-sm sm:text-base drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] ${
+                      impact.side === 'left'
+                        ? 'left-3 text-rose-300'
+                        : 'right-3 text-amber-300'
+                    }`}
+                  >
+                    {impact.text}
+                  </div>
+                ))}
               </div>
 
               {/* Partículas de Mana / Frutas voando do tabuleiro para a equipe proprietária (§18) */}
@@ -1452,7 +1525,7 @@ export function BattleArenaScreen({
               )}
 
               {/* Banner / Número Flutuante de Combate */}
-              {floatingFeedback && (
+              {floatingFeedback && !playback.isPlaying && (
                 <div
                   key={floatingFeedback.id}
                   className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center z-30 animate-damage-float"
@@ -1472,6 +1545,31 @@ export function BattleArenaScreen({
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* 5. TICKER DE EVENTOS (celular): última ação legível sem abrir o log */}
+            <div
+              data-testid="battle-ticker"
+              className="lg:hidden shrink-0 h-6 px-2 rounded-lg bg-slate-950/85 border border-slate-800/80 flex items-center gap-1.5 overflow-hidden"
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  battleState.combatLog[battleState.combatLog.length - 1]
+                    ?.type === 'damage'
+                    ? 'bg-rose-400'
+                    : battleState.combatLog[battleState.combatLog.length - 1]
+                        ?.type === 'heal'
+                    ? 'bg-emerald-400'
+                    : battleState.combatLog[battleState.combatLog.length - 1]
+                        ?.type === 'ability_cast'
+                    ? 'bg-amber-400'
+                    : 'bg-sky-400'
+                }`}
+              />
+              <span className="text-[10px] text-slate-300 truncate leading-none">
+                {battleState.combatLog[battleState.combatLog.length - 1]
+                  ?.message ?? 'Aguardando a primeira ação…'}
+              </span>
             </div>
           </section>
 
@@ -1570,6 +1668,64 @@ export function BattleArenaScreen({
           </aside>
         </div>
       </main>
+
+      {/* BARRA INFERIOR DE AÇÕES (celular) — botões grandes, sempre visíveis e
+          fora do tabuleiro para não roubar área de jogo. */}
+      <footer className="relative z-20 w-full max-w-6xl mx-auto px-1.5 pb-1 pt-0.5 flex items-center gap-1 shrink-0 lg:hidden">
+        <button
+          type="button"
+          onClick={handleShowHint}
+          disabled={!isMyTurn}
+          className="flex-1 min-w-0 h-9 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 disabled:opacity-40"
+          aria-label="Sugerir movimento"
+        >
+          <Lightbulb className="w-3.5 h-3.5" />
+          Dica
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsHistoryDrawerOpen((prev) => !prev)}
+          className={`flex-1 min-w-0 h-9 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 active:scale-95 ${
+            isHistoryDrawerOpen
+              ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+              : 'bg-slate-900 border-slate-700 text-slate-200'
+          }`}
+          aria-label="Abrir histórico de combate"
+        >
+          <History className="w-3.5 h-3.5" />
+          Log
+        </button>
+        <button
+          type="button"
+          onClick={cycleAnimSpeed}
+          className="h-9 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 text-[11px] font-bold flex items-center gap-1 active:scale-95"
+          aria-label="Velocidade das animações"
+          title="Velocidade das animações (1x → 1.5x → reduzido)"
+        >
+          <FastForward className="w-3.5 h-3.5" />
+          {animSpeed === 'normal' ? '1x' : animSpeed === 'fast' ? '1.5x' : 'Off'}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleMute}
+          className="h-9 w-9 shrink-0 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center active:scale-95"
+          aria-label={muted ? 'Ativar som' : 'Silenciar som'}
+        >
+          {muted ? (
+            <VolumeX className="w-4 h-4 text-rose-400" />
+          ) : (
+            <Volume2 className="w-4 h-4 text-emerald-400" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsPausedModalOpen(true)}
+          className="h-9 w-9 shrink-0 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center active:scale-95"
+          aria-label="Pausar partida"
+        >
+          <Pause className="w-4 h-4 text-slate-200" />
+        </button>
+      </footer>
 
       {/* DRAWER EXPANSÍVEL DE HISTÓRICO DE COMBATE EXPLICÁVEL (§19) */}
       {isHistoryDrawerOpen && (
@@ -1960,6 +2116,12 @@ export function BattleArenaScreen({
                         </p>
                       )}
                     </div>
+
+                    {/* Painel de ciclo de vida das habilidades (§26/§27) */}
+                    <AbilityLifecyclePanel
+                      def={inspectedSheet.def}
+                      instance={inspectedSheet.instance}
+                    />
 
                     {inspectedSheet.def.passive && (
                       <div className="p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/40 space-y-1">

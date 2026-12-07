@@ -32,6 +32,10 @@ export interface RoomState {
   draftStepIndex?: number;
   battleState?: BattleState;
   createdAt: number;
+  /** Versão do schema da sala/motor para detectar clientes desatualizados. */
+  schemaVersion?: string;
+  engineVersion?: string;
+  rulesetVersion?: string;
 }
 
 export interface ReplayRecord {
@@ -41,6 +45,9 @@ export interface ReplayRecord {
   mode: GameMode;
   stageId: string;
   seed: number;
+  /** Versão do motor e do conjunto de regras usado na gravação. */
+  engineVersion?: string;
+  rulesetVersion?: string;
   rules: MatchRulesConfig;
   initialPlayers: {
     id: string;
