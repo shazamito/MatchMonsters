@@ -1,0 +1,75 @@
+name: Deploy (GitHub Pages)
+
+# Alternativa 100% GitHub: publica em https://<usuario>.github.io/MatchMonsters/
+#
+# IMPORTANTE: GitHub Pages em repositório PRIVADO exige plano Pro/Team/Enterprise.
+# Neste repositório a API respondeu 422 ao tentar habilitar Pages (conta sem
+# suporte a Pages privado). Para usar:
+#   1. torne o repositório público (Settings > General > Danger Zone) OU use um
+#      plano com Pages privado;
+#   2. habilite Pages em Settings > Pages > Build and deployment > Source:
+#      "GitHub Actions";
+#   3. execute este workflow manualmente (Actions > Deploy (GitHub Pages) > Run).
+#
+# Mantido como `workflow_dispatch` apenas para não gerar execuções vermelhas
+# enquanto Pages não estiver habilitado.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy-github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build para GitHub Pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: |
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+      - name: Verificar tipos
+        run: npm run lint
+
+      - name: Build com base na subpasta do repositório
+        run: npm run build
+        env:
+          VITE_BASE_PATH: '/${{ github.event.repository.name }}/'
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: false
+
+      - name: Empacotar artefato do Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Publicar no GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

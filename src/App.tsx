@@ -37,6 +37,7 @@ import { AdminAndSimulatorScreen } from './screens/AdminAndSimulatorScreen';
 import { ProfileAndMetaScreen } from './screens/ProfileAndMetaScreen';
 import { MonsterPortraitSvg, GemIconSvg } from './components/MonsterArtwork';
 import { soundEngine } from './audio/soundEngine';
+import { assetUrl } from './core/assets/assetUrl';
 import {
   Award,
   BarChart3,
@@ -461,7 +462,7 @@ export default function App() {
           {/* Key Art Ilustrada com 40% de espaço negativo escuro à esquerda */}
           <div className="fixed inset-0 pointer-events-none z-0">
             <img
-              src="/src/assets/images/title_key_art_1796607822040.jpg"
+              src={assetUrl("/src/assets/images/title_key_art_1796607822040.jpg")}
               alt="Match Monsters Arena Key Art"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-center opacity-45"

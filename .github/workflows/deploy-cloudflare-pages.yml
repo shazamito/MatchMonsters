@@ -1,0 +1,99 @@
+name: Deploy (Cloudflare Pages)
+
+# Publica o jogo em ttapps.pages.dev direto do GitHub:
+#   push na main -> lint + testes -> build -> `wrangler pages deploy`
+#
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN  (token com permissão "Cloudflare Pages: Edit")
+#   CLOUDFLARE_ACCOUNT_ID (ID da conta Cloudflare)
+# Variável opcional:
+#   CF_PAGES_PROJECT      (nome do projeto Pages; padrão: ttapps)
+#
+# Sem os segredos o workflow NÃO falha: ele gera o build e anexa o artefato
+# `dist` para download manual.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build, testar e publicar
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'ttapps' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Detectar credenciais de deploy
+        id: creds
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Credenciais encontradas — o deploy será executado."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN e/ou CLOUDFLARE_ACCOUNT_ID ausentes. O build será gerado e o artefato publicado, mas o deploy no Cloudflare Pages será pulado."
+          fi
+
+      - name: Instalar dependências
+        run: |
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+      - name: Verificar tipos
+        run: npm run lint
+
+      - name: Rodar testes (motor + cooldown)
+        run: npm test
+
+      - name: Build de produção
+        run: npm run build
+        env:
+          VITE_BASE_PATH: '/'
+
+      - name: Anexar build (download manual / fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: match-monsters-dist
+          path: dist
+          retention-days: 14
+
+      - name: Publicar no Cloudflare Pages
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          npx --yes wrangler@4 pages deploy dist \
+            --project-name "$CF_PAGES_PROJECT" \
+            --branch main \
+            --commit-dirty=true
+
+      - name: Resumo
+        run: |
+          {
+            echo "## Match Monsters — build do GitHub Actions"
+            echo ""
+            echo "- Projeto Cloudflare Pages: \`$CF_PAGES_PROJECT\`"
+            if [ "${{ steps.creds.outputs.ready }}" = "true" ]; then
+              echo "- Deploy: **executado** (URL do projeto: https://$CF_PAGES_PROJECT.pages.dev)"
+            else
+              echo "- Deploy: **pulado** (faltam os segredos \`CLOUDFLARE_API_TOKEN\` e \`CLOUDFLARE_ACCOUNT_ID\`)"
+              echo "- O artefato \`match-monsters-dist\` está disponível na aba Actions deste run."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

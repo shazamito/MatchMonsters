@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages publica em subpasta (`/<repo>/`); Cloudflare Pages publica na
+    // raiz. Defina VITE_BASE_PATH no workflow para o alvo correto.
+    base: process.env.VITE_BASE_PATH || '/',
     plugins: [
       react(),
       tailwindcss(),

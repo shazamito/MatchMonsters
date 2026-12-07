@@ -1,5 +1,28 @@
 # Implantação e Migração (`DEPLOYMENT.md`)
 
+## 0. Publicação automática pelo GitHub (recomendado)
+
+Dois workflows prontos em `.github/workflows/`:
+
+| Workflow | URL publicada | Pré-requisito |
+|---|---|---|
+| `deploy-github-pages.yml` | `https://<usuario>.github.io/MatchMonsters/` | repositório público (Pages grátis) ou plano Pro |
+| `deploy-cloudflare-pages.yml` | `https://ttapps.pages.dev` | segredos `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` |
+
+Detalhes e checklist: [`docs/GITHUB_ACTIONS_DEPLOY.md`](./docs/GITHUB_ACTIONS_DEPLOY.md).
+
+> **GitHub Pages em repositório privado** exige plano Pro/Team/Enterprise. A API
+> responde `422` (`Your current plan does not support GitHub Pages for this
+> repository.`) no plano gratuito. Publicar o repositório é o caminho gratuito.
+
+### Base de publicação (subpasta × raiz)
+
+- GitHub Pages de projeto serve em `/<repositorio>/` → o workflow define
+  `VITE_BASE_PATH=/${{ github.event.repository.name }}/`.
+- Cloudflare Pages serve na raiz → `VITE_BASE_PATH=/`.
+- `vite.config.ts` lê `base` dessa variável e todo asset usa `assetUrl()`
+  (`src/core/assets/assetUrl.ts`), então não há caminho absoluto quebrado.
+
 ## 1. Execução no Ambiente Atual (Node.js / Cloud Run / Contêiner)
 
 1. Instale as dependências: `npm install --legacy-peer-deps`

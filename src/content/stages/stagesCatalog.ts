@@ -1,3 +1,4 @@
+import { assetUrl } from '../../core/assets/assetUrl';
 import { ElementType } from '../../core/rules/types';
 
 export interface StageDefinition {
@@ -60,7 +61,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Arena Clássica',
     description: 'Coliseu de cristal equilibrado onde apenas a estratégia dos invocadores define a vitória.',
     ruleSummary: 'Regras neutras competitivas sem modificadores elementais.',
-    backgroundImage: '/src/assets/images/title_key_art_1796607822040.jpg',
+    backgroundImage: assetUrl('/src/assets/images/title_key_art_1796607822040.jpg'),
     ambientTone: 'neutral',
     primaryColor: '#6366F1',
     modifier: {},
@@ -70,7 +71,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Cavernas Vulcânicas',
     description: 'Fendas de magma onde o calor amplifica o poder destrutivo das criaturas ígneas.',
     ruleSummary: 'Habilidades de Fogo causam +20% de dano e combinações de Fogo geram +1 de mana extra.',
-    backgroundImage: '/src/assets/images/arena_volcanic_bg_1796607818584.jpg',
+    backgroundImage: assetUrl('/src/assets/images/arena_volcanic_bg_1796607818584.jpg'),
     ambientTone: 'fire',
     primaryColor: '#EF4444',
     modifier: {
@@ -84,7 +85,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Floresta Ancestral',
     description: 'Bosque bioluminescente rico em frutas mágicas que aceleram o ciclo evolutivo.',
     ruleSummary: 'O custo de Evolução e Boost é reduzido em 1 fruta (mínimo 3 frutas).',
-    backgroundImage: '/src/assets/images/arena_forest_bg_1796607821668.jpg',
+    backgroundImage: assetUrl('/src/assets/images/arena_forest_bg_1796607821668.jpg'),
     ambientTone: 'earth',
     primaryColor: '#10B981',
     modifier: {
@@ -97,7 +98,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Ruínas Submersas',
     description: 'Santuário abissal onde as correntes marinhas fortalecem curas e habilidades aquáticas.',
     ruleSummary: 'Todas as curas são aumentadas em +25% e combinações de Água concedem +1 de mana extra.',
-    backgroundImage: '/src/assets/images/arena_astral_bg_1796607822411.jpg',
+    backgroundImage: assetUrl('/src/assets/images/arena_astral_bg_1796607822411.jpg'),
     ambientTone: 'water',
     primaryColor: '#0EA5E9',
     modifier: {
@@ -111,7 +112,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Templo das Tempestades',
     description: 'Altar elevado entre nuvens carregadas que recompensa grandes combinações com alta voltagem.',
     ruleSummary: 'Habilidades Elétricas causam +15% de dano e combinações Elétricas geram +1 de mana extra.',
-    backgroundImage: '/src/assets/images/title_key_art_1796607822040.jpg',
+    backgroundImage: assetUrl('/src/assets/images/title_key_art_1796607822040.jpg'),
     ambientTone: 'electric',
     primaryColor: '#EAB308',
     modifier: {
@@ -125,7 +126,7 @@ export const STAGES_CATALOG: StageDefinition[] = [
     name: 'Dimensão Astral',
     description: 'Plano cósmico flutuante onde a gravidade e a energia psíquica fluem sem barreiras.',
     ruleSummary: 'Combinações Psíquicas geram +1 de mana extra e habilidades Psíquicas causam +20% de dano.',
-    backgroundImage: '/src/assets/images/arena_astral_bg_1796607822411.jpg',
+    backgroundImage: assetUrl('/src/assets/images/arena_astral_bg_1796607822411.jpg'),
     ambientTone: 'psychic',
     primaryColor: '#A855F7',
     modifier: {
