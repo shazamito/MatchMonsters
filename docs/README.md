@@ -20,6 +20,7 @@ Esta pasta é a **referência canônica** do motor a partir da versão
 | **mexer no servidor/multiplayer** | [MULTIPLAYER_PROTOCOL.md](MULTIPLAYER_PROTOCOL.md) → [EVENT_RESOLUTION.md](EVENT_RESOLUTION.md) §11-§12 |
 | **rodar/estender testes** | [TESTING.md](TESTING.md) → [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
 | **saber o que falta** | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) → [KNOWN_ISSUES.md](KNOWN_ISSUES.md) → [CHANGELOG.md](CHANGELOG.md) |
+| **ver evidências medidas** | [SIMULATION_REPORT.md](SIMULATION_REPORT.md) (1000 partidas + 300 baseline) → [screenshots/](screenshots/README.md) (layout e animações em celular) |
 
 ---
 
