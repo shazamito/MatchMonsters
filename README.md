@@ -1,5 +1,10 @@
 # Match Monsters
 
+[![Deploy (GitHub Pages)](https://github.com/shazamito/MatchMonsters/actions/workflows/deploy-github-pages.yml/badge.svg)](https://github.com/shazamito/MatchMonsters/actions/workflows/deploy-github-pages.yml)
+[![Deploy (Cloudflare Pages)](https://github.com/shazamito/MatchMonsters/actions/workflows/deploy-cloudflare-pages.yml/badge.svg)](https://github.com/shazamito/MatchMonsters/actions/workflows/deploy-cloudflare-pages.yml)
+
+**Jogue agora:** https://shazamito.github.io/MatchMonsters/
+
 **Match Monsters** é um jogo web completo de batalha estratégica Match-3 multiplayer em tempo real, projetado para integração com a suíte **TTApps** e inspirado na dinâmica competitiva clássica de batalhas de monstros por combinações de gemas.
 
 ## Destaques Principais

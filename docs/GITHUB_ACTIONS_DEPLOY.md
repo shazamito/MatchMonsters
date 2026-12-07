@@ -1,5 +1,17 @@
 # Publicação via GitHub (GitHub Pages / Cloudflare Pages)
 
+## Status atual: **publicado**
+
+| Item | Valor |
+|---|---|
+| URL ao vivo | **https://shazamito.github.io/MatchMonsters/** |
+| Repositório | público (Pages gratuito) |
+| Workflow | `.github/workflows/deploy-github-pages.yml` |
+| Fonte do Pages | `build_type: workflow` (Settings → Pages) |
+| Última verificação | carregamento limpo, **0 requisições ≥ 400**, **0 erros de JS**, tabuleiro 378×378 inteiro em 390×844 |
+
+![Batalha no site publicado](screenshots/github-pages-live-battle.png)
+
 Este projeto publica o jogo **direto do GitHub**, sem upload manual e sem CLI na
 máquina do desenvolvedor. Dois workflows estão prontos em `.github/workflows/`:
 

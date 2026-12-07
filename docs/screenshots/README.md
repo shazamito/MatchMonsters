@@ -10,6 +10,8 @@ do layout e das animações; **não** são mockups.
 | `battle-mobile-360x640.png` | Mesmo layout no menor viewport testado (Galaxy/iPhone SE) — sem rolagem horizontal e sem corte do tabuleiro |
 | `battle-combo-animation.png` | Estado após uma troca válida: faixa "COMBINAÇÃO 3", célula combinada destacada e ticker com o ganho de mana |
 | `monster-sheet-lifecycle.png` | Ficha do monstro (Nível 1) com o painel "Ciclo de vida das habilidades": estado (disponível/efeito/recarga), duração, recarga, uptime e grupo compartilhado |
+| `github-pages-live-title.png` | Tela inicial do site publicado em `https://shazamito.github.io/MatchMonsters/` (build de produção no GitHub Pages) |
+| `github-pages-live-battle.png` | Batalha no site publicado: confirma que a subpasta `/MatchMonsters/` serve todos os assets sem 404 |
 
 ## Medições objetivas do layout
 
