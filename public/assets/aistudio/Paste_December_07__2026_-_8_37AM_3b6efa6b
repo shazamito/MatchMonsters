@@ -1,0 +1,2010 @@
+# MATCH MONSTERS — REVISÃO PROFUNDA DO MOTOR, GAME DESIGN, BALANCEAMENTO E EXPERIÊNCIA DE JOGO
+
+## 1. MISSÃO
+
+Realize uma revisão técnica e funcional profunda do projeto Match Monsters já existente, preparando-o para exportação ao GitHub, auditoria independente pelo DeepSeek e posterior integração à suíte TTApps.
+
+Não reconstrua o projeto do zero. Preserve tudo que estiver corretamente implementado.
+
+As prioridades desta revisão são:
+
+1. Correção das regras fundamentais.
+2. Investigação de possíveis vantagens indevidas da IA.
+3. Correção da distribuição de mana e recursos.
+4. Implementação completa das mecânicas especiais dos monstros.
+5. Revisão dos efeitos de status e CC.
+6. Melhoria da profundidade estratégica.
+7. Redesenho geométrico das peças.
+8. Animações fluidas e compreensíveis.
+9. Aprimoramento da seleção de monstros.
+10. Redesenho completo dos indicadores de ações disponíveis.
+11. Implementação correta do cronômetro individual por jogada.
+12. Feedback visual e sonoro de urgência.
+13. Clareza sobre todas as ações que o jogador ainda pode realizar.
+14. Preparação para auditoria independente e testes de regressão.
+
+Utilize integralmente as especificações anteriores, substituindo orientações conflitantes pelas definições desta revisão.
+
+Referências oficiais obrigatórias:
+
+- https://platoapp.com/en/games/match-monsters
+- https://platoapp.com/pt/jogos/match-monsters
+- https://plato-image-assets-prod.platocdn.com/cms/legacy/1ae96600-436b-11ef-bfb7-a598d323cbfc-elements1.webp
+
+Estude as seções Gameplay, Monsterpedia, Stages e Patch Notes.
+
+Utilize as referências como base mecânica, sem copiar personagens, ilustrações, identidade artística ou textos descritivos do jogo original.
+
+Diferencie regras confirmadas pela documentação oficial, decisões próprias do projeto e regras cujo comportamento original ainda não foi confirmado.
+
+## 2. AUDITORIA ANTES DAS MODIFICAÇÕES
+
+Inspecione o código existente, incluindo:
+
+- Motor match-3.
+- Detecção de combinações.
+- Resolução de cascatas.
+- Gerador aleatório.
+- Turnos.
+- Capacidade de jogadas.
+- Jogadas disponíveis.
+- Cronômetros.
+- Reinício do tempo por ação.
+- Distribuição de mana.
+- Distribuição de frutas.
+- Habilidades.
+- Evolução.
+- Boost.
+- Status.
+- Inteligência artificial.
+- Multiplayer.
+- Animações.
+- Catálogo de monstros.
+- Seleção de equipe.
+- Persistência.
+
+Identifique quais funcionalidades realmente existem, quais estão incompletas e quais foram apenas representadas visualmente.
+
+Execute testes de caracterização do comportamento atual antes de alterar regras relevantes.
+
+Não considere a existência de um botão, uma interface ou um tipo TypeScript como comprovação de que determinada mecânica funciona.
+
+Investigue particularmente se o cronômetro atual está sendo contado por turno inteiro em vez de por jogada individual.
+
+## 3. INVESTIGAÇÃO CRÍTICA: DISTRIBUIÇÃO DE MANA
+
+O jogador está desconfiado de que combinações realizadas por ele estejam alimentando os monstros do adversário.
+
+Investigue essa possibilidade prioritariamente.
+
+Toda combinação normal pertence ao jogador responsável pela ação, incluindo as cascatas dela decorrentes.
+
+Uma peça elemental concede mana somente aos monstros elegíveis pertencentes ao jogador responsável, conforme suas afinidades.
+
+Exemplo:
+
+Jogador A:
+
+- Ignix: fogo.
+- Bubblin: água.
+
+Jogador B:
+
+- Coilit: elétrico.
+- Cindrake: fogo.
+
+Sem habilidades especiais, passivas ou modificadores de cenário:
+
+- A combina 3 vermelhas: Ignix recebe 3 mana.
+- A combina 3 azuis: Bubblin recebe 3 mana.
+- A combina 3 amarelas: Coilit não recebe mana.
+- A combina 3 vermelhas: Cindrake não recebe mana.
+- A combina 3 verdes: nenhum monstro recebe mana.
+- A combina 3 roxas: nenhum monstro recebe mana.
+- A combina 3 frutas: apenas A recebe 3 frutas.
+
+A mesma lógica deve funcionar simetricamente para B.
+
+Verifique especificamente se o motor está iterando todos os monstros da partida sem filtrar corretamente sua propriedade.
+
+Cada evento de coleta deve conter:
+
+- actionId.
+- sourcePlayerId.
+- actingPlayerId.
+- recipientPlayerId.
+- sourceMonsterId, quando aplicável.
+- recipientMonsterId, quando aplicável.
+- element.
+- tileCount.
+- resourceType.
+- reason.
+- cascadeIndex.
+- parentEventId.
+
+A distribuição normal nunca deve beneficiar adversários.
+
+Exceções somente poderão ocorrer quando definidas explicitamente por uma habilidade, status, passiva, cenário ou anomalia, com registro da origem e justificativa.
+
+Não remova exceções legítimas ao corrigir a regra geral.
+
+## 4. COMBINAÇÕES DE ELEMENTOS NÃO PERTENCENTES À EQUIPE
+
+Combinar elementos de outras cores deve continuar sendo uma ação válida e estrategicamente relevante.
+
+Essas combinações podem:
+
+- Reorganizar o tabuleiro.
+- Remover oportunidades futuras do adversário.
+- Conceder bônus por tamanho.
+- Ativar passivas.
+- Alterar estados elementais.
+- Acumular cargas especiais.
+- Ativar marcadores.
+- Produzir efeitos de cenário.
+- Preparar combinações futuras.
+- Desencadear cascatas.
+
+Não conceda mana adversária automaticamente.
+
+Não introduza vantagens elementais universais semelhantes às de Pokémon sem que exista uma regra própria explicitamente configurada.
+
+## 5. REVISÃO DO SISTEMA DE COMBINAÇÕES
+
+Implemente corretamente combinações horizontais e verticais de três ou mais peças adjacentes.
+
+Diferencie:
+
+- Linha horizontal.
+- Linha vertical.
+- Interseção.
+- Formato T.
+- Formato L.
+- Cruz.
+- Combinações independentes simultâneas.
+- Cascata.
+- Coleta direta por habilidade.
+- Destruição sem coleta.
+- Conversão de peças.
+
+Uma peça pertencente a duas linhas simultâneas não pode conceder mana duas vezes.
+
+Não some automaticamente combinações independentes ou etapas de cascata para criar artificialmente uma combinação maior.
+
+A regra de bônus para grupos intersectados precisa ser expressamente documentada e testada. Caso a documentação oficial não esclareça o comportamento de T, L e cruz, registre a decisão adotada no projeto.
+
+Diferencie peças coletadas de peças simplesmente destruídas.
+
+Uma habilidade que remove seis peças aleatórias não deve automaticamente receber o mesmo tratamento de uma combinação natural de seis peças.
+
+Cada origem de remoção precisa definir se concede:
+
+- Mana.
+- Frutas.
+- Ativação de passivas.
+- Bônus de combinação.
+- Jogadas extras.
+- Efeitos especiais.
+
+## 6. MODO NORMAL E MATCH BONUS
+
+Implemente dois conjuntos independentes de regras.
+
+### Normal
+
+- Combinação de 3: coleta normal.
+- Combinação em linha ou coluna de 4 ou mais: concede uma jogada extra.
+- Limite de uma jogada extra proveniente de combinações por turno.
+- Habilidades que concedem jogadas são contabilizadas separadamente.
+- Não conceder automaticamente cura e dano dos bônus de 5 e 6 peças.
+
+### Match Bonus
+
+- 3 peças: coleta normal.
+- 4 peças: +1 jogada.
+- 5 peças: +1 jogada e +5 PV.
+- 6 ou mais: +1 jogada, +5 PV e 5 de dano ao oponente.
+
+Os bônus não dependem de a cor combinada corresponder aos monstros da equipe.
+
+O jogador poderá conquistar múltiplas jogadas extras durante o mesmo turno, respeitando sua capacidade atual.
+
+Verifique especificamente a incidência de bônus nas combinações de frutas e nas combinações geradas por habilidades, pois esses detalhes não estão suficientemente explícitos na documentação pública.
+
+Quando não houver confirmação, adote uma regra consistente, configurável, documentada e coberta por testes.
+
+Não anuncie uma decisão própria como regra oficial.
+
+## 7. CAPACIDADE DE JOGADAS E NOVO SISTEMA VISUAL DE AÇÕES
+
+### 7.1. Separação lógica dos atributos
+
+Não confunda:
+
+- Capacidade máxima de jogadas.
+- Jogadas disponíveis.
+- Jogadas consumidas.
+- Jogadas recuperadas.
+- Jogadas concedidas por habilidade.
+- Jogadas perdidas por efeito adversário.
+- Capacidade temporariamente bloqueada.
+- Modificadores do próximo turno.
+- Quantidade total de ações realizadas no turno.
+
+Utilize propriedades distintas no estado do jogador.
+
+Exemplo:
+
+- Capacidade máxima: 2.
+- Jogadas disponíveis: 2.
+
+O jogador realiza uma combinação válida de 4 peças:
+
+1. Consome uma jogada.
+2. Resolve a combinação.
+3. Recebe uma jogada de bônus.
+4. Volta a possuir duas jogadas disponíveis.
+
+No Match Bonus, outra combinação válida de quatro peças poderá repetir esse processo.
+
+A quantidade total de ações executadas durante um turno pode superar dois, sem necessariamente aumentar a capacidade simultânea.
+
+Habilidades que ampliam a capacidade devem modificar o atributo apropriado.
+
+### 7.2. Indicador visual obrigatório
+
+Substitua o indicador exclusivamente textual por um componente visual de joias ou espaços de ação.
+
+Cada espaço deve representar uma unidade da capacidade de jogadas.
+
+Estados visuais:
+
+- Preenchido: jogada disponível.
+- Vazio: jogada consumida.
+- Brilhante: jogada recém-recuperada.
+- Bloqueado: indisponível devido a CC ou outro efeito.
+- Temporário: capacidade adicional com duração limitada.
+- Em processamento: ação já utilizada, mas ainda em resolução.
+
+Exemplos conceituais:
+
+- ◆ ◆ — 2/2 disponíveis.
+- ◆ ◇ — 1/2 disponível.
+- ◇ ◇ — 0/2 disponíveis.
+- ◆ ◆ ◆ — capacidade ampliada para três jogadas.
+- ◆ 🔒 — uma jogada disponível e outra bloqueada.
+
+Utilize ícones ou recursos vetoriais próprios na implementação definitiva.
+
+Exiba também a quantidade numérica para acessibilidade.
+
+### 7.3. Animações das jogadas
+
+Ao consumir uma jogada:
+
+- Anime uma joia preenchida tornando-se vazia.
+- Atualize a quantidade numérica.
+- Associe visualmente o consumo à ação realizada.
+
+Ao ganhar uma jogada extra:
+
+- Exiba brevemente "+1 JOGADA".
+- Anime o preenchimento de um espaço vazio.
+- Reproduza um efeito visual e sonoro específico.
+- Identifique se a origem foi combinação, habilidade ou cenário.
+
+Se uma habilidade aumentar a capacidade:
+
+- Anime o surgimento de um novo espaço.
+- Informe se o aumento é imediato, permanente ou válido apenas no próximo turno.
+
+Se uma habilidade retirar uma jogada:
+
+- Anime o bloqueio ou esvaziamento do espaço.
+- Informe a origem do efeito.
+- Identifique se a penalidade será aplicada agora ou no próximo turno.
+
+Se houver um bônus que exceda a capacidade disponível, registre a quantidade efetivamente concedida e a quantidade perdida por limite.
+
+Nunca represente visualmente uma jogada que o motor não concedeu.
+
+### 7.4. Matriz de consumo de ações
+
+Implemente e documente:
+
+| Ação | Consome jogada? | Reinicia tempo para a próxima ação? |
+|---|---|---|
+| Combinação válida | Sim | Sim |
+| Evolução | Sim | Sim |
+| Boost | Sim | Sim |
+| Combinação inválida | Não | Não |
+| Selecionar gema | Não | Não |
+| Abrir ficha de monstro | Não | Não |
+| Selecionar alvo | Não | Não |
+| Cancelar seleção | Não | Não |
+| Habilidade automática | Não | Não, isoladamente |
+| Passiva automática | Não | Não, isoladamente |
+| Cascata | Não | Não, isoladamente |
+| Receber jogada extra | Não | Não, isoladamente |
+
+O reinício ocorre quando uma ação manual válida termina de ser resolvida e existe uma próxima ação disponível.
+
+Não permita múltiplos reinícios causados por diferentes eventos dentro da mesma ação.
+
+### 7.5. Clareza sobre ações possíveis
+
+O jogador deve compreender imediatamente se ainda pode:
+
+- Combinar peças.
+- Evoluir um dos monstros.
+- Reforçar um monstro evoluído.
+- Utilizar uma ação especial, caso exista.
+- Selecionar ou alterar um alvo.
+
+Mostre junto aos monstros ações contextuais com seus respectivos custos.
+
+Exemplos:
+
+"Evoluir — 4 frutas + 1 jogada"
+
+"Reforçar — 4 frutas + 1 jogada → +4 mana"
+
+Quando uma ação estiver indisponível, permita consultar o motivo:
+
+- Frutas insuficientes.
+- Nenhuma jogada restante.
+- Monstro ainda não evoluído.
+- Monstro já evoluído.
+- Não é seu turno.
+- Ação em resolução.
+- Bloqueado por status.
+
+Não deixe botões desativados sem explicação.
+
+Não crie uma barra de controles excessivamente grande que reduza a área do tabuleiro.
+
+As ações devem estar integradas aos respectivos monstros e ao painel de turno.
+
+## 8. ARQUITETURA COMPLETA DOS MONSTROS
+
+Cada monstro deve possuir uma habilidade principal, ativada automaticamente quando sua mana atingir o custo necessário.
+
+A arquitetura deverá permitir:
+
+- Habilidade principal.
+- Efeitos secundários.
+- Passivas.
+- Reações.
+- Condições especiais.
+- Estados alternativos.
+- Cargas.
+- Marcadores de tabuleiro.
+- Habilidades permanentes.
+- Habilidades temporárias.
+- Habilidades condicionadas por aliados ou adversários.
+- Alterações evolutivas.
+
+Nem todo monstro precisa possuir todas as categorias.
+
+Não force passivas genéricas ou redundantes.
+
+Crie uma identidade estratégica clara para cada criatura.
+
+Todos os efeitos devem ser representados por dados estruturados, evitando condicionais gigantes baseadas nos IDs dos monstros.
+
+O motor deverá suportar centenas de criaturas sem precisar ser reconstruído.
+
+## 9. MECÂNICAS ESPECIAIS E INTERAÇÕES ELEMENTAIS
+
+Utilize a Monsterpedia oficial como referência de diversidade estratégica.
+
+O motor deve suportar, independentemente:
+
+1. Efeitos que mudam conforme a última cor combinada.
+2. Reações à combinação de qualquer jogador.
+3. Reações a combinações do proprietário.
+4. Reações à obtenção de mana pelo aliado.
+5. Reações a habilidades adversárias.
+6. Reações ao recebimento de dano.
+7. Efeitos condicionados à vida atual.
+8. Efeitos condicionados aos status do adversário.
+9. Multiplicadores de dano.
+10. Multiplicadores de geração de mana.
+11. Cargas acumuladas por combinação.
+12. Cargas acumuladas por movimento.
+13. Cargas acumuladas por turno.
+14. Alternância entre formas.
+15. Ataques complementares.
+16. Habilidades sincronizadas.
+17. Roubo de frutas.
+18. Roubo de mana.
+19. Bloqueio de mana.
+20. Aumento do custo de mana adversário.
+21. Retirada de jogadas.
+22. Ganho de capacidade de jogadas.
+23. Manipulação de peças.
+24. Interações com elementos do aliado.
+25. Interações condicionadas aos elementos adversários.
+26. Consumo de cargas.
+27. Penalidades por excesso de cargas.
+28. Efeitos com probabilidades configuráveis.
+
+Essas são capacidades arquiteturais, não regras universais aplicáveis a todos os monstros.
+
+Implemente criaturas originais que explorem diferentes subconjuntos dessas mecânicas.
+
+Revise os 30 monstros e suas evoluções existentes para identificar habilidades excessivamente simples, redundantes ou inconsistentes.
+
+## 10. SISTEMA PROFISSIONAL DE STATUS E CC
+
+Implemente status como objetos independentes e versionáveis.
+
+Cada status deve definir:
+
+- Identificador.
+- Nome.
+- Descrição.
+- Categoria.
+- Proprietário.
+- Origem.
+- Alvo.
+- Quantidade de cargas.
+- Limite de cargas.
+- Duração.
+- Unidade de duração.
+- Gatilho de ativação.
+- Gatilho de consumo.
+- Gatilho de expiração.
+- Política de acumulação.
+- Política de renovação.
+- Prioridade.
+- Compatibilidade com outros efeitos.
+- Possibilidade de purificação.
+- Possibilidade de imunidade.
+- Ícone.
+- Animação.
+
+Diferencie duração medida em:
+
+- Movimentos.
+- Combinações individuais.
+- Cascatas.
+- Turnos do proprietário.
+- Turnos do adversário.
+- Rodadas completas.
+- Ataques recebidos.
+- Ativações.
+- Cargas consumidas.
+
+Não trate todas as durações como número genérico de turnos.
+
+Implemente um registro reutilizável de efeitos que permita:
+
+- Queimadura.
+- Veneno.
+- Regeneração.
+- Escudo.
+- Reflexão.
+- Evasão.
+- Imunidade.
+- Silenciamento de habilidades.
+- Bloqueio de mana.
+- Drenagem de mana.
+- Congelamento.
+- Atordoamento ou perda de jogadas.
+- Confusão.
+- Maldição.
+- Amplificação de dano.
+- Redução de dano.
+- Alteração de custos.
+- Alteração de capacidade de jogadas.
+- Bloqueio e marcação de peças.
+- Mudança de forma.
+
+Defina precisamente o comportamento de cada efeito.
+
+Exemplo:
+
+Uma queimadura que causa 5 PV por movimento durante dois turnos adversários deve produzir dano conforme a quantidade de movimentos efetivamente realizados, e não simplesmente causar 10 PV automaticamente.
+
+Status que modificam jogadas devem atualizar o painel visual imediatamente.
+
+Diferencie uma jogada bloqueada por controle de uma jogada normalmente consumida.
+
+## 11. PROPRIEDADE DOS EVENTOS E RESOLUÇÃO DE COMBATE
+
+Implemente uma fila determinística de eventos.
+
+Diferencie claramente:
+
+- Início do turno.
+- Início da ação.
+- Ação validada.
+- Jogada consumida.
+- Troca válida.
+- Combinação encontrada.
+- Remoção de peças.
+- Distribuição de recursos.
+- Ativação de passivas.
+- Mana completa.
+- Habilidade enfileirada.
+- Habilidade executada.
+- Dano.
+- Cura.
+- Aplicação de status.
+- Queda de peças.
+- Cascata.
+- Concessão de jogada extra.
+- Alteração de capacidade.
+- Final da ação.
+- Disponibilização da próxima ação.
+- Início do novo cronômetro.
+- Final do turno.
+- Eliminação.
+
+A ordem concreta deverá ser definida e documentada, incluindo prioridades e exceções.
+
+Resolva explicitamente situações em que dois monstros alcançam mana máxima na mesma ação.
+
+Implemente proteção contra:
+
+- Ativação duplicada.
+- Consumo duplicado de mana.
+- Consumo duplicado de jogadas.
+- Reinício duplicado de cronômetro.
+- Reflexões infinitas.
+- Recursão infinita de habilidades.
+- Cascatas infinitas.
+- Eventos processados após o término da partida.
+- Alteração prematura do jogador ativo.
+- Efeitos creditados ao jogador errado.
+
+Defina e teste a política de excesso de mana.
+
+Não alegue fidelidade ao original quando a política escolhida não puder ser confirmada.
+
+## 12. REVISÃO DA EVOLUÇÃO E BOOST
+
+Confirme:
+
+- Evolução normalmente custa quatro frutas e uma jogada.
+- Boost normalmente custa quatro frutas e uma jogada.
+- Boost concede quatro unidades de mana ao monstro evoluído.
+- Mana completa desencadeia a habilidade automaticamente.
+- O jogador não perde recursos ao cancelar uma ação antes da confirmação.
+- Evoluções alteram efetivamente habilidades e parâmetros.
+- Skins não alteram atributos.
+
+Defina e documente:
+
+- Limite de armazenamento de frutas.
+- Tratamento de frutas excedentes.
+- Preservação de mana ao evoluir.
+- Interação com alterações de custo.
+- Interação com status ativos.
+- Interação com passivas e cargas.
+
+Mostre uma prévia da evolução antes de sua utilização.
+
+Compare valores atuais e evoluídos na mesma ficha.
+
+Evolução e boost devem integrar o mesmo pipeline de validação, consumo de jogadas, resolução de eventos e cronômetro utilizado pelas combinações.
+
+Se restar outra jogada após a evolução ou boost, disponibilize um novo período completo de 25 segundos no modo padrão.
+
+Não consuma uma segunda jogada quando o boost provocar a ativação automática de uma habilidade.
+
+## 13. REDESENHO GEOMÉTRICO DO TABULEIRO
+
+A implementação atual apresenta seis tipos de peças com contornos excessivamente semelhantes.
+
+Corrija isso.
+
+A célula permanece quadrada, mas o contorno externo real de cada gema deve ser diferente.
+
+Identidade visual proposta:
+
+- Fogo: hexágono vermelho facetado com chama.
+- Água: gota azul facetada.
+- Terra: quadrado verde facetado com folha.
+- Elétrico: octógono amarelo-dourado com raio.
+- Psíquico: losango roxo com olho ou espiral.
+- Frutas: cacho rosa com folhas verdes.
+
+Não utilize seis quadrados arredondados diferenciados apenas pela cor ou pelo símbolo interno.
+
+Utilize SVGs ou sprites originais, com acabamento profissional.
+
+Exigências:
+
+- Silhuetas reconhecíveis.
+- Formatos distintos.
+- Contraste elevado.
+- Símbolos grandes.
+- Facetas e volume.
+- Brilho moderado.
+- Espaçamento consistente.
+- Fundo discreto.
+- Identidade visual uniforme.
+- Reconhecimento mesmo sem cores.
+- Boa legibilidade em celular.
+
+Os ícones elementais utilizados nos monstros, nas barras de mana, nos menus e nas fichas devem corresponder aos símbolos das gemas.
+
+Utilize o mesmo conjunto central de recursos gráficos em todo o aplicativo.
+
+## 14. PEÇAS ESPECIAIS
+
+Separe tipo elemental e modificadores da peça.
+
+Uma peça deve poder possuir uma cor elemental e propriedades adicionais simultaneamente, quando permitido.
+
+O motor deverá suportar:
+
+- Peças congeladas.
+- Peças bloqueadas.
+- Peças eletrificadas.
+- Peças marcadas.
+- Peças envenenadas.
+- Peças com contador.
+- Peças explosivas.
+- Coringas.
+- Peças ocultas.
+- Marcadores pertencentes a monstros.
+- Peças que desencadeiam coleta adicional.
+
+Cada modificador precisa possuir comportamento visual e funcional claramente definido.
+
+Diferencie quais peças podem ser:
+
+- Movidas.
+- Trocadas.
+- Combinadas.
+- Convertidas.
+- Coletadas por habilidades.
+- Destruídas.
+- Movimentadas por gravidade.
+
+Não introduza essas peças indiscriminadamente em partidas clássicas neutras.
+
+Elas devem surgir de monstros, cenários, anomalias ou regras configuradas.
+
+## 15. REVISÃO DO LAYOUT DE BATALHA
+
+Preserve a orientação solicitada pelo jogador:
+
+- Time local à esquerda.
+- Time adversário à direita.
+- Vida dos respectivos jogadores acima dos monstros.
+- Tabuleiro abaixo das duas equipes.
+- Indicadores de turno, jogadas e tempo imediatamente acima do tabuleiro.
+
+A captura atual possui grandes espaços vazios, monstros pequenos, nomes de habilidades truncados e um histórico de combate lateral desproporcional.
+
+Melhore esses pontos.
+
+Estrutura visual desejada:
+
+```text
+┌──────────────────────────────────────┐
+│ Arena · Modo · Turno · Configurações  │
+├──────────────────┬───────────────────┤
+│ VOCÊ             │ ADVERSÁRIO        │
+│ VIDA 72/80       │ VIDA 48/85        │
+│ █████████░       │ ██████░░░░        │
+├──────────────────┼───────────────────┤
+│ Monstros locais  │ Monstros inimigos │
+│ Mana / Status    │ Mana / Status     │
+│ Frutas / Ações   │ Frutas / Ações    │
+├──────────────────┴───────────────────┤
+│ SEU TURNO                             │
+│ ◆ ◆  2/2 JOGADAS            00:25    │
+│ ████████████████████████████████████  │
+├──────────────────────────────────────┤
+│                                      │
+│          TABULEIRO MATCH-3           │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+O cronômetro e as joias de ação devem ser elementos de destaque, não pequenas informações escondidas no cabeçalho.
+
+No desktop:
+
+- Amplie o tabuleiro dentro da altura disponível.
+- Aproxime os monstros do tabuleiro.
+- Dê destaque às ilustrações das criaturas.
+- Reduza espaços verticais desperdiçados.
+- Mantenha informações auxiliares recolhíveis.
+- Utilize as laterais para informações úteis, sem prejudicar o núcleo do jogo.
+
+No celular:
+
+- Mantenha a arena inteira visível sempre que possível.
+- Não obrigue o jogador a rolar para acessar o tabuleiro.
+- Utilize cartões compactos.
+- Preserve tamanho de toque confortável.
+- Mantenha informações adicionais em painéis expansíveis.
+- Garanta que o cronômetro e a quantidade de jogadas permaneçam visíveis.
+
+Não mostre apenas pedaços ilegíveis dos nomes das habilidades.
+
+Quando não houver espaço, utilize ícones consistentes com acesso imediato à descrição.
+
+## 16. FLUIDEZ DO MATCH-3
+
+Revise completamente o sistema de movimentação.
+
+Implemente:
+
+- Seleção por toque.
+- Troca por dois toques.
+- Arraste.
+- Swipe.
+- Retorno suave de trocas inválidas.
+- Cancelamento de seleção.
+- Feedback imediato de interação.
+- Queda física coerente das peças.
+- Cascatas fluidas.
+- Entrada de novas peças pelo topo.
+
+Utilize IDs estáveis para preservar a identidade de cada gema.
+
+Não desmonte e reconstrua o tabuleiro a cada atualização de estado.
+
+A interface deve animar a sequência real de eventos do motor.
+
+Implemente uma fila de animações independente da lógica.
+
+Parâmetros iniciais sugeridos:
+
+- Troca: 100–150 ms.
+- Destaque da combinação: 80–120 ms.
+- Remoção: 100–160 ms.
+- Queda: 100–250 ms, proporcional à distância.
+- Impacto de ataque: 200–400 ms.
+- Habilidade especial: 300–650 ms.
+- Evolução: 500–900 ms.
+
+Adapte esses valores conforme testes reais de usabilidade.
+
+Busque 60 FPS em dispositivos compatíveis.
+
+Disponibilize velocidades normal, rápida e movimento reduzido.
+
+O jogador não deve perder tempo útil de decisão porque a interface ainda está reproduzindo uma animação obrigatória.
+
+## 17. ANIMAÇÕES QUE EXPLICAM O COMBATE
+
+A animação não pode esconder a mecânica.
+
+Para cada combinação:
+
+1. Destaque exatamente as peças combinadas.
+2. Identifique visualmente a cor.
+3. Anime o consumo de uma jogada.
+4. Remova as peças.
+5. Mostre os recursos obtidos.
+6. Faça a energia viajar até o destinatário correto.
+7. Atualize a barra correspondente.
+8. Mostre bônus conquistados.
+9. Resolva cascatas e habilidades.
+10. Atualize os espaços de jogada.
+11. Disponibilize a próxima ação, quando possível.
+
+Quando o jogador combina uma cor que não pertence à sua equipe, não envie energia visual ao adversário, salvo efeito especial legítimo.
+
+Mostre discretamente que nenhuma mana foi obtida, quando apropriado.
+
+Quando houver efeito especial, identifique sua origem.
+
+Quando um monstro atacar:
+
+- Destaque o atacante.
+- Mostre o nome da habilidade.
+- Anime o ataque na direção correta.
+- Mostre escudos ou imunidades.
+- Exiba o dano efetivamente aplicado.
+- Atualize a vida.
+- Apresente os efeitos secundários.
+- Mostre os status aplicados.
+
+Quando houver cura, drenagem, roubo, reflexão ou transferência, mostre claramente origem e destino.
+
+Não utilize apenas partículas genéricas desconectadas dos acontecimentos.
+
+## 18. FEEDBACK DE COMBINAÇÕES E AÇÕES
+
+Apresente feedback visual explícito:
+
+- COMBINAÇÃO ×3.
+- COMBINAÇÃO ×4.
+- COMBINAÇÃO ×5.
+- COMBINAÇÃO ×6+.
+- COMBO.
+- CASCATA.
+- +1 JOGADA.
+- +5 PV.
+- 5 DE DANO.
+- MANA COMPLETA.
+- HABILIDADE ATIVADA.
+- PASSIVA ATIVADA.
+- CAPACIDADE AUMENTADA.
+- JOGADA BLOQUEADA.
+- EVOLUÇÃO DISPONÍVEL.
+- REFORÇO DISPONÍVEL.
+
+Utilize português brasileiro nas mensagens finais, com terminologia consistente.
+
+Diferencie uma combinação de quatro peças de quatro peças coletadas aleatoriamente por uma habilidade.
+
+Os bônus precisam aparecer no momento em que são conquistados.
+
+Não permita que o jogador receba uma jogada extra sem uma indicação compreensível.
+
+Quando ocorrerem múltiplos efeitos, organize o feedback em uma sequência inteligível, evitando sobreposição excessiva de mensagens.
+
+## 19. HISTÓRICO DE COMBATE EXPLICÁVEL
+
+Transforme o histórico atual em uma ferramenta real de compreensão e depuração.
+
+Cada evento deverá informar:
+
+- Quem iniciou a ação.
+- Qual foi a ação.
+- Qual monstro ativou uma habilidade.
+- Qual recurso foi alterado.
+- Valor anterior.
+- Valor posterior.
+- Origem do efeito.
+- Alvo.
+- Motivo.
+- Status aplicado.
+- Status consumido.
+- Identificador da ação.
+- Jogadas antes e depois.
+- Alterações de capacidade.
+- Bônus efetivamente concedidos.
+- Tempo esgotado, quando aplicável.
+
+Exemplo:
+
+Jogador A combinou 4 peças vermelhas.
+
+Jogadas: 2 → 1.
+
+Ignix: mana 1 → 5.
+
+Bônus: +1 jogada.
+
+Jogadas: 1 → 2.
+
+Cindrake adversário: nenhuma alteração de mana.
+
+Cascata: 3 peças azuis.
+
+Bubblin: mana 4 → 6.
+
+Bubblin ativou sua habilidade.
+
+Jogador A recuperou 8 PV.
+
+Ação concluída. Próxima ação disponível: 25 segundos.
+
+O log deve oferecer:
+
+- Resumo legível.
+- Modo detalhado.
+- Filtro por categoria.
+- Agrupamento por ação.
+- Agrupamento por turno.
+- Inspeção de cálculos.
+- Exportação JSON para depuração.
+
+Os dados devem vir dos eventos reais do motor.
+
+## 20. VISUALIZAÇÃO DOS STATUS
+
+Mostre status junto ao alvo ao qual pertencem.
+
+Diferencie status aplicados:
+
+- Ao jogador.
+- Ao monstro.
+- À equipe.
+- À peça.
+- Ao tabuleiro.
+
+Exiba ícones, cargas restantes e duração.
+
+Ao tocar em um status, informe:
+
+- O que ele faz.
+- Quem o aplicou.
+- Quando será ativado.
+- Quanto tempo ainda dura.
+- Como é removido.
+- Quais recursos afeta.
+
+Exemplo:
+
+Queimadura — 2 turnos restantes.
+
+Sofre 5 PV a cada movimento válido.
+
+Para status de controle:
+
+"Atordoamento — seu próximo turno começará com uma jogada a menos."
+
+Exiba antecipadamente modificadores do próximo turno, sem confundi-los com jogadas disponíveis no turno atual.
+
+Não exiba apenas um ícone sem descrição.
+
+## 21. NOVA SELEÇÃO DE MONSTROS
+
+Redesenhe o fluxo de seleção no menu principal e no lobby.
+
+O jogador deve conseguir montar uma equipe rapidamente sem precisar abrir várias telas.
+
+Implemente:
+
+- Dois espaços de seleção claramente identificados.
+- Catálogo organizado por elemento.
+- Arte destacada.
+- Nome.
+- Elemento.
+- Custo de mana.
+- Função estratégica.
+- Resumo da habilidade.
+- Indicador de passiva.
+- Prévia da evolução.
+- Filtros.
+- Pesquisa.
+- Favoritos.
+- Comparação.
+- Substituição rápida.
+- Seleção aleatória válida.
+- Restrições do modo escolhido.
+
+Todos os monstros devem permanecer disponíveis gratuitamente.
+
+Implemente as restrições específicas do Draft e All Pick.
+
+As restrições devem ser claras e não permitir seleções inválidas.
+
+A escolha de um monstro não deve esconder as informações da equipe já selecionada.
+
+Indique visualmente o espaço da equipe que está sendo preenchido ou substituído.
+
+Anime o monstro selecionado entrando em seu espaço.
+
+## 22. TRÊS NÍVEIS DE INFORMAÇÃO DOS MONSTROS
+
+### Nível 1: resumo rápido
+
+Mostre:
+
+- Nome.
+- Elemento.
+- Função.
+- Mana.
+- Habilidade principal resumida.
+- Resumo da passiva.
+- Indicador da evolução.
+
+### Nível 2: detalhes
+
+Acessível por botão de informação, toque prolongado, duplo toque ou interação equivalente.
+
+Mostre:
+
+- Habilidade principal completa.
+- Efeitos secundários.
+- Passivas.
+- Reações.
+- Gatilhos.
+- Condições.
+- Duração.
+- Cargas.
+- Probabilidades.
+- Restrições.
+- Alvos.
+- Interações elementais.
+- Sinergias.
+- Contramedidas.
+- Comparação entre forma inicial e evolução.
+
+Não dependa exclusivamente de gestos ocultos.
+
+### Nível 3: cálculos
+
+Mostre, quando aplicável:
+
+- Fórmula de dano.
+- Fórmula de cura.
+- Dano imediato.
+- Dano periódico.
+- Dano máximo potencial.
+- Dano médio esperado, quando existir probabilidade conhecida.
+- Geração de recursos.
+- Dano por unidade de mana.
+- Cura por unidade de mana.
+- Limite de cargas.
+- Duração efetiva.
+- Multiplicadores.
+- Condições para cada cenário de cálculo.
+- Jogadas concedidas.
+- Capacidade adicional.
+- Penalidades de ações impostas ao adversário.
+
+Exemplo ilustrativo:
+
+Dano imediato: 12.
+
+Queimadura: 3 por turno.
+
+Duração: 2 turnos.
+
+Dano potencial total = 12 + 3 × 2 = 18.
+
+Custo de mana = 6.
+
+Dano potencial por mana = 18 ÷ 6 = 3.
+
+Não apresente valores potenciais como garantidos.
+
+Declare hipóteses, limitações e possíveis modificadores.
+
+Não invente notas de força, taxas de vitória ou avaliações estratégicas baseadas em estatísticas inexistentes.
+
+Quando utilizar avaliações heurísticas, identifique-as como tais.
+
+## 23. FONTE ÚNICA DE VERDADE PARA HABILIDADES
+
+As descrições utilizadas nas fichas, na seleção, na Monstropédia e durante a batalha devem ser geradas a partir das definições efetivamente utilizadas pelo motor.
+
+Não mantenha valores duplicados manualmente em textos e funções.
+
+Uma alteração de balanceamento deve atualizar automaticamente:
+
+- Motor.
+- Descrição.
+- Custo de mana.
+- Prévia evolutiva.
+- Cálculos.
+- Monstropédia.
+- Comparador.
+- Tutorial, quando aplicável.
+
+A interface de ações também deve utilizar o estado autoritativo do motor como fonte de verdade.
+
+Não calcule independentemente a quantidade de jogadas disponíveis apenas na camada visual.
+
+Valide o esquema de conteúdo.
+
+Detecte referências inexistentes, valores inválidos e habilidades incompatíveis.
+
+## 24. SINERGIAS E COMPOSIÇÃO DE EQUIPES
+
+A seleção deve auxiliar o jogador a compreender possíveis estratégias.
+
+Classifique os monstros por funções:
+
+- Atacante.
+- Defensor.
+- Curandeiro.
+- Controlador.
+- Suporte.
+- Gerador de mana.
+- Gerador de frutas.
+- Manipulador do tabuleiro.
+- Especialista em cargas.
+- Especialista em combinações.
+- Especialista em evolução.
+- Especialista em controle de jogadas.
+
+Permita visualizar possíveis sinergias.
+
+Exemplos:
+
+- Conversão de peças para alimentar o aliado.
+- Geração de frutas para evolução antecipada.
+- Controle adversário combinado com dano.
+- Aplicação de status combinada com amplificação de dano.
+- Geração de jogadas combinada com cargas.
+- Defesa combinada com cura.
+
+Apresente sinergias como explicações fundamentadas nas habilidades reais, não como recomendações arbitrárias.
+
+## 25. PRÉVIA TÁTICA E ASSISTÊNCIA
+
+Implemente recursos opcionais de assistência:
+
+- Destaque de peça selecionada.
+- Indicação de combinações disponíveis.
+- Sugestão de movimento após inatividade.
+- Prévia da combinação imediata.
+- Mana potencial obtida na combinação visível.
+- Bônus previsível.
+- Alerta de mana adversária próxima do máximo.
+- Indicação de status prestes a expirar.
+- Indicação de evolução disponível.
+- Indicação de boost disponível.
+- Indicação de jogadas extras ainda conquistáveis.
+- Informação sobre a capacidade atual.
+- Informação sobre a limitação do bônus no modo Normal.
+
+No modo Normal, após o jogador conquistar sua jogada extra proveniente de combinação, informe discretamente que o bônus desse tipo já foi utilizado.
+
+No Match Bonus, informe que novas combinações poderão recuperar jogadas enquanto houver capacidade.
+
+Não revele peças futuras nem resultados de RNG desconhecidos pelo jogador.
+
+Não apresente cascatas futuras desconhecidas como certezas.
+
+Permita desativar assistências em partidas competitivas.
+
+Os indicadores essenciais de tempo e ações disponíveis nunca devem depender da ativação dessas assistências.
+
+## 26. AUDITORIA DA INTELIGÊNCIA ARTIFICIAL
+
+Investigue a suspeita de dificuldade excessiva.
+
+A IA deverá:
+
+- Utilizar o mesmo motor.
+- Respeitar os mesmos limites.
+- Consumir recursos normalmente.
+- Sofrer os mesmos status.
+- Respeitar os mesmos custos.
+- Não alterar o tabuleiro secretamente.
+- Não receber mana artificial.
+- Não receber jogadas extras artificialmente.
+- Não conhecer a sequência futura do RNG real.
+- Respeitar a mesma capacidade de jogadas.
+- Respeitar as regras temporais aplicáveis ao modo.
+
+Se simular cascatas, utilize amostras hipotéticas ou geradores independentes, sem acesso à sequência futura autoritativa.
+
+Implemente dificuldades reais:
+
+Fácil: heurística simples, com escolhas subótimas ocasionais.
+
+Normal: avalia recursos, dano, combinações e ameaças.
+
+Difícil: considera múltiplas possibilidades estratégicas.
+
+Especialista: busca mais profunda e avaliação de risco dentro de limites computacionais.
+
+A dificuldade padrão deve ser claramente informada.
+
+Não reduza artificialmente atributos do bot para ocultar bugs.
+
+Anime suas ações de forma suficientemente lenta para o jogador entender o que ocorreu.
+
+Mostre também as jogadas restantes do bot e seus ganhos ou perdas de ações.
+
+## 27. TESTES DE JUSTIÇA E BALANCEAMENTO
+
+Crie um simulador determinístico de batalhas sem interface gráfica.
+
+Execute, quando viável:
+
+- IA contra IA.
+- Equipes idênticas.
+- Equipes invertidas.
+- Ordem inicial alternada.
+- Sementes reproduzíveis.
+- Diferentes níveis de dificuldade.
+- Combinações de monstros.
+- Diferentes cenários.
+
+Registre:
+
+- Taxa de vitória.
+- Quantidade de ações.
+- Quantidade de jogadas extras.
+- Jogadas perdidas.
+- Jogadas bloqueadas.
+- Alterações de capacidade.
+- Mana obtida.
+- Mana desperdiçada.
+- Dano.
+- Cura.
+- Evoluções.
+- Frequência de habilidades.
+- Duração.
+- Efeitos de controle.
+- Vantagem por ordem de início.
+
+Compare partidas pareadas, invertendo lados e ordem inicial de forma controlada.
+
+Não exija uma taxa artificial de 50% para jogadores humanos.
+
+Investigue assimetrias inexplicáveis entre agentes idênticos.
+
+Execute inicialmente pelo menos 1.000 partidas automatizadas, caso os recursos do ambiente permitam.
+
+Se não for possível, informe a quantidade realmente executada.
+
+Não invente resultados.
+
+## 28. LABORATÓRIO DE TESTES E TREINAMENTO
+
+Crie ou aprimore o modo treinamento.
+
+Permita:
+
+- Selecionar qualquer monstro.
+- Selecionar equipe adversária.
+- Configurar mana.
+- Configurar frutas.
+- Configurar vida.
+- Escolher status.
+- Definir cargas.
+- Definir tabuleiro.
+- Escolher semente.
+- Configurar capacidade de jogadas.
+- Configurar jogadas restantes.
+- Configurar tempo.
+- Desativar o cronômetro.
+- Forçar uma situação específica.
+- Repetir ações.
+- Avançar evento por evento.
+- Inspecionar cálculos.
+- Testar evoluções.
+- Testar interações complexas.
+
+Mantenha essas permissões restritas ao treinamento local ou ambiente administrativo autorizado.
+
+Não disponibilize manipulação de estado nas partidas multiplayer normais.
+
+## 29. CENÁRIOS E ANOMALIAS
+
+Revise os cenários existentes.
+
+Cada cenário deve definir precisamente:
+
+- Momento de ativação.
+- Jogadores afetados.
+- Peças afetadas.
+- Gatilhos.
+- Consequências.
+- Duração.
+- Exceções.
+- Interações com habilidades.
+
+O cenário neutro não deve aplicar efeitos ocultos.
+
+Cenários e anomalias devem permanecer independentes dos monstros.
+
+Apresente uma descrição clara antes da partida.
+
+Durante a partida, mantenha acesso rápido à regra vigente.
+
+Diferencie visualmente Arena Clássica, que representa o cenário, de Normal e Match Bonus, que representam conjuntos de regras.
+
+Modificadores que afetarem jogadas ou tempo precisam atualizar explicitamente os indicadores correspondentes.
+
+## 30. SISTEMA PROFISSIONAL DE CRONÔMETRO, URGÊNCIA E EXPERIÊNCIA DE TURNO
+
+Esta seção possui prioridade crítica.
+
+A implementação atual apresenta um cronômetro pequeno e estático na disposição da interface, sem transmitir suficientemente a urgência do tempo restante.
+
+Revise integralmente a lógica e a experiência visual.
+
+### 30.1. Tempo individual por ação
+
+No modo clássico e multiplayer padrão, utilize 25 segundos por ação válida disponível.
+
+Não utilize 25 segundos para o turno inteiro.
+
+O jogador deverá receber um novo período completo de decisão após cada ação válida resolvida, desde que ainda possua jogadas disponíveis.
+
+Exemplo:
+
+Início do turno:
+
+- Jogadas: 2/2.
+- Tempo: 25 segundos.
+
+O jogador pensa durante 12 segundos.
+
+Realiza uma combinação válida:
+
+- Consome uma jogada.
+- O motor resolve a combinação.
+- Cascatas e habilidades são processadas.
+- Resta uma jogada.
+- O controle do tabuleiro é devolvido.
+- O tempo reinicia em 25 segundos.
+
+O mesmo comportamento aplica-se a evolução e boost.
+
+### 30.2. Jogadas extras
+
+Exemplo:
+
+O jogador possui uma jogada restante e 3 segundos.
+
+Realiza uma combinação válida de quatro peças antes do prazo.
+
+A ação consome sua última jogada, mas a combinação concede uma jogada extra.
+
+O motor deve:
+
+1. Validar a ação dentro do prazo.
+2. Consumir a jogada.
+3. Resolver todas as consequências.
+4. Conceder a jogada extra.
+5. Verificar a capacidade disponível.
+6. Manter o turno do mesmo jogador.
+7. Reiniciar o cronômetro em 25 segundos quando a próxima ação estiver disponível.
+
+Não encerre o turno prematuramente quando as jogadas chegarem momentaneamente a zero durante a resolução.
+
+### 30.3. Estados do cronômetro
+
+Implemente uma máquina de estados explícita:
+
+- Aguardando início do turno.
+- Aguardando ação.
+- Ação recebida.
+- Validando ação.
+- Resolvendo ação.
+- Resolvendo cascatas.
+- Resolvendo habilidades.
+- Preparando próxima ação.
+- Turno encerrado.
+- Tempo esgotado.
+- Reconectando.
+- Partida finalizada.
+
+O cronômetro de decisão deve correr durante o estado apropriado de espera pela ação.
+
+Não deixe o jogador perder tempo de decisão enquanto o motor estiver impedindo novas ações devido à resolução de eventos.
+
+Durante a resolução, mostre:
+
+"Resolvendo jogada..."
+
+"Ativando habilidade..."
+
+"Processando cascata..."
+
+Não represente o tempo congelado por resolução como se fosse um cronômetro defeituoso.
+
+### 30.4. Ações que não reiniciam o tempo
+
+Nunca reinicie o cronômetro ao:
+
+- Selecionar uma gema.
+- Cancelar uma seleção.
+- Tentar uma troca inválida.
+- Abrir informações de um monstro.
+- Consultar o histórico.
+- Alterar a velocidade das animações.
+- Selecionar um alvo.
+- Abrir configurações.
+- Minimizar a janela.
+- Trocar de aba.
+- Recarregar a página.
+- Reconectar.
+- Receber mensagens duplicadas.
+
+Uma ação inválida não deve consumir uma jogada, mas também não deve devolver o tempo já utilizado.
+
+Em partidas online normais, consultar menus não pausa o jogo.
+
+### 30.5. Barra visual de tempo
+
+Crie uma barra horizontal de progresso regressivo imediatamente acima do tabuleiro.
+
+A barra deverá:
+
+- Começar completamente preenchida.
+- Diminuir continuamente.
+- Representar a proporção real do tempo restante.
+- Reiniciar visualmente após uma ação válida resolvida.
+- Ser suficientemente grande para percepção periférica.
+- Permanecer visível durante todas as fases relevantes.
+- Possuir representação numérica complementar.
+
+Não utilize apenas um pequeno texto "00:23".
+
+O cronômetro deve ser reconhecível mesmo enquanto o jogador estiver concentrado nas gemas.
+
+### 30.6. Níveis visuais de urgência
+
+Utilize os seguintes parâmetros iniciais para partidas de 25 segundos:
+
+**25 a 11 segundos:**
+
+- Barra verde ou azul-esverdeada.
+- Indicador tranquilo.
+- Sem alertas sonoros.
+
+**10 a 6 segundos:**
+
+- Barra amarela ou âmbar.
+- Pequena mudança de destaque.
+- Alerta visual discreto.
+- Sinal sonoro opcional ao entrar nessa faixa.
+
+**5 a 1 segundos:**
+
+- Barra vermelha.
+- Cronômetro mais destacado.
+- Pulsação suave e acessível.
+- Contorno de urgência ao redor do tabuleiro.
+- Feedback sonoro opcional.
+- Vibração opcional em dispositivos compatíveis.
+
+**0 segundos:**
+
+- Barra vazia.
+- Bloqueio de novas ações para aquele prazo.
+- Mensagem "TEMPO ESGOTADO".
+- Aplicação da política de timeout.
+- Atualização das jogadas.
+- Reinício ou troca de turno conforme a regra.
+
+Não utilize flashes agressivos ou animações que prejudiquem a identificação das peças.
+
+Não cubra o tabuleiro com alertas que impeçam a execução de uma jogada nos últimos segundos.
+
+Para tempos personalizados, adapte os limiares proporcionalmente, com limites apropriados.
+
+### 30.7. Feedback sonoro e háptico
+
+Disponibilize sons distintos para:
+
+- Início do turno.
+- Nova jogada disponível.
+- Jogada extra conquistada.
+- Tempo entrando na faixa de alerta.
+- Últimos segundos.
+- Tempo esgotado.
+- Mudança de turno.
+
+Permita configurar:
+
+- Alertas sonoros.
+- Volume dos alertas.
+- Vibração.
+- Intensidade visual.
+- Movimento reduzido.
+
+Não utilize sons excessivamente repetitivos ou irritantes.
+
+Respeite as configurações de acessibilidade.
+
+### 30.8. Política de timeout
+
+A documentação pública confirma o tempo por jogada, mas não esclarece integralmente todos os comportamentos de timeout.
+
+Adote inicialmente uma política configurável e documentada.
+
+Proposta padrão:
+
+- Ao esgotar o tempo, consumir uma jogada disponível sem gerar recompensas.
+- Se ainda houver outra jogada, iniciar um novo período completo.
+- Se não houver jogadas, encerrar o turno.
+- Registrar o timeout no histórico.
+- Aplicar políticas adicionais de inatividade após ocorrências consecutivas.
+
+Permita que salas personalizadas utilizem outras políticas, como encerramento imediato do turno.
+
+Não faça movimentos automáticos no lugar do jogador sem que essa opção esteja explicitamente configurada.
+
+Não apresente a política escolhida como regra confirmada do Plato sem evidência.
+
+### 30.9. Cronômetro do adversário
+
+Durante o turno adversário, mostre claramente:
+
+- Nome do jogador ativo.
+- Quantidade de jogadas disponíveis.
+- Capacidade de jogadas.
+- Tempo restante.
+- Ação atualmente em resolução.
+- Jogadas extras conquistadas.
+- Penalidades aplicadas.
+
+Utilize uma identidade visual diferente do turno local.
+
+Exemplos:
+
+"SEU TURNO"
+
+"TURNO DO ADVERSÁRIO"
+
+Não reproduza alertas sonoros de urgência do turno adversário como se o usuário precisasse agir.
+
+### 30.10. Sincronização multiplayer autoritativa
+
+O cronômetro não pode depender exclusivamente de setInterval, setTimeout ou do relógio local do cliente.
+
+O servidor deve manter a referência autoritativa do prazo.
+
+Considere propriedades equivalentes a:
+
+```typescript
+interface ActionWindow {
+  matchId: string;
+  playerId: string;
+  turnId: string;
+  actionWindowId: string;
+  stateVersion: number;
+  durationMs: number;
+  openedAt: number;
+  deadlineAt: number;
+  phase:
+    | "awaiting_action"
+    | "resolving_action"
+    | "transitioning"
+    | "expired"
+    | "finished";
+}
+```
+
+Adapte os nomes à arquitetura existente.
+
+O cliente deve calcular o tempo restante utilizando a referência temporal do servidor e correções de sincronização.
+
+Nunca permita que o cliente escolha seu próprio prazo.
+
+O servidor deverá validar atomicamente:
+
+- Identidade do jogador.
+- Identificador da janela de ação.
+- Identificador do turno.
+- Estado da partida.
+- Quantidade de jogadas disponíveis.
+- Prazo vigente.
+- Validade da ação.
+- Ausência de duplicação.
+
+O recebimento de ações e o processamento de timeouts devem possuir uma ordem consistente e livre de condições de corrida.
+
+Uma ação recebida dentro do prazo e validada não deve ser cancelada apenas porque sua resolução terminou depois do prazo.
+
+Ações duplicadas não poderão consumir jogadas novamente nem reiniciar o cronômetro.
+
+O servidor deve possuir mecanismo de processamento de prazos que continue funcionando adequadamente mesmo quando nenhum cliente estiver ativo.
+
+### 30.11. Animações e tempo de decisão
+
+Separe tempo de resolução do tempo de decisão.
+
+Em partidas locais, o novo cronômetro pode começar quando a fila obrigatória de resolução terminar.
+
+Em partidas multiplayer, a próxima janela de ação deve começar em um instante autoritativo definido pelo servidor.
+
+Utilize uma janela de apresentação limitada e sincronizada para as animações obrigatórias.
+
+Não permita que um cliente prolongue o prazo alegando que ainda está reproduzindo animações.
+
+Se uma animação local ultrapassar o orçamento previsto:
+
+- Acelere ou finalize efeitos não essenciais.
+- Sincronize com o estado atual.
+- Disponibilize os controles assim que permitido.
+- Preserve a compreensão do resultado.
+
+A velocidade de animações selecionada pelo jogador nunca poderá conceder vantagem temporal indevida.
+
+### 30.12. Reconexão
+
+Ao atualizar a página ou reconectar:
+
+- Recupere o estado autoritativo.
+- Recupere o jogador ativo.
+- Recupere as jogadas restantes.
+- Recupere a capacidade.
+- Recupere os status.
+- Recupere a janela de ação vigente.
+- Recupere o prazo original.
+- Calcule corretamente o tempo restante.
+
+Não conceda 25 segundos adicionais apenas porque o jogador se reconectou.
+
+Não reproduza toda a sequência de animações antiga se isso impedir o jogador de utilizar o tempo restante.
+
+### 30.13. Configurações de tempo
+
+Mantenha o padrão clássico em 25 segundos por ação.
+
+Permita configurações personalizadas, como:
+
+- 10 segundos: ultrarrápido.
+- 15 segundos: rápido.
+- 25 segundos: clássico.
+- 40 segundos: casual.
+- 60 segundos: estratégico.
+- Sem limite: treinamento ou sala personalizada.
+
+Separe as configurações de tempo de seleção de monstros, draft e tempo de batalha.
+
+Caso implemente partidas assíncronas ou outro formato temporal, utilize um conjunto de regras próprio.
+
+Não altere silenciosamente as regras padrão.
+
+## 31. MULTIPLAYER E EXPANSIBILIDADE
+
+Preserve os requisitos de dois a seis jogadores.
+
+O duelo clássico deverá funcionar corretamente antes que suas regras sejam adaptadas aos demais modos.
+
+Em partidas com mais participantes:
+
+- Identifique proprietário de cada recurso.
+- Identifique aliados e adversários.
+- Identifique jogador ativo.
+- Identifique alvo.
+- Defina beneficiário de cada efeito.
+- Ignore jogadores eliminados quando apropriado.
+- Preserve o controle de turnos.
+- Preserve a consistência da vida.
+- Preserve a resolução autoritativa.
+- Preserve a capacidade individual de jogadas.
+- Preserve o tempo individual por ação.
+- Mostre os status de controle de todos os participantes relevantes.
+
+Documente as adaptações próprias de todos contra todos, equipes e cooperativo.
+
+Não misture regras experimentais desses modos com o duelo clássico.
+
+Não considere comunicação local entre abas como comprovação de multiplayer real.
+
+Teste dispositivos e sessões independentes.
+
+## 32. TESTES OBRIGATÓRIOS DE REGRESSÃO
+
+Implemente e execute casos determinísticos para os seguintes grupos.
+
+### A. Distribuição de mana
+
+- Combinação própria.
+- Combinação neutra.
+- Combinação de elemento exclusivamente adversário.
+- Mesmo elemento em jogadores diferentes.
+- Frutas.
+- Cascatas.
+- Exceções legítimas por passiva.
+
+### B. Combinações
+
+- 3, 4, 5, 6, 7 e 8 peças em linha, quando o tabuleiro permitir.
+- Horizontal e vertical.
+- T.
+- L.
+- Cruz.
+- Combinações simultâneas.
+- Cascatas independentes.
+- Coleta por habilidade.
+- Destruição sem coleta.
+- Troca inválida.
+
+### C. Turnos e ações
+
+- Modo Normal.
+- Match Bonus.
+- Limites de capacidade.
+- Recuperação de jogadas.
+- Redução de jogadas.
+- Aumento de capacidade.
+- Consumo por evolução.
+- Consumo por boost.
+- Habilidades automáticas sem consumo adicional.
+- Cascatas sem consumo adicional.
+- Turno encerrado corretamente.
+- Recuperação da última jogada por bônus.
+- Penalidades imediatas.
+- Penalidades do próximo turno.
+- Capacidade temporária expirada.
+
+### D. Status
+
+- Aplicação.
+- Acumulação.
+- Renovação.
+- Consumo.
+- Expiração.
+- Purificação.
+- Imunidade.
+- Reflexão.
+- Drenagem.
+- Bloqueio de mana.
+- Interações simultâneas.
+
+### E. Monstros
+
+- Todas as habilidades das formas iniciais.
+- Todas as evoluções.
+- Passivas.
+- Gatilhos condicionais.
+- Excesso de mana.
+- Habilidades simultâneas.
+- Limites de cargas.
+- Sinergias.
+- Boost.
+- Evolução.
+
+### F. Justiça
+
+- Equipes idênticas.
+- Inversão dos jogadores.
+- Alternância da ordem inicial.
+- RNG determinístico.
+- IA sem acesso privilegiado ao futuro.
+
+### G. Interface
+
+- Arraste.
+- Swipe.
+- Dois toques.
+- Trocas inválidas.
+- Animações em cadeia.
+- Redução de movimento.
+- Fichas simples.
+- Fichas avançadas.
+- Fórmulas.
+- Seleção.
+- Comparação.
+- Layout mobile.
+- Layout desktop.
+- Joias preenchidas.
+- Joias consumidas.
+- Joias bloqueadas.
+- Recuperação visual de jogadas.
+- Aumento visual de capacidade.
+- Motivos de indisponibilidade das ações.
+
+### H. Multiplayer
+
+- Duas ações simultâneas.
+- Validação de turno.
+- Mensagens duplicadas.
+- Reconexão.
+- Estados fora de ordem.
+- Identidade dos jogadores.
+- Eliminação.
+- Sincronização.
+- Divergência entre relógios locais.
+- Latência.
+- Perda de conexão próxima ao timeout.
+
+### I. Cronômetro
+
+Utilize relógios simulados nos testes automatizados, evitando esperar 25 segundos reais para cada caso.
+
+Teste obrigatoriamente:
+
+1. Início do turno com 25 segundos.
+2. Combinação válida após 12 segundos e novo prazo de 25 segundos.
+3. Combinação inválida sem reinício.
+4. Evolução consumindo uma jogada e reiniciando o tempo.
+5. Boost consumindo uma jogada e reiniciando o tempo.
+6. Habilidade automática sem reinício independente.
+7. Cascatas sem reinícios independentes.
+8. Combinação de quatro peças na última jogada.
+9. Múltiplas jogadas extras no Match Bonus.
+10. Limite de uma jogada extra no modo Normal.
+11. Ação válida recebida antes do prazo.
+12. Ação recebida após o prazo.
+13. Ação resolvida depois do prazo, mas aceita antes dele.
+14. Timeout durante espera por ação.
+15. Timeout consumindo uma jogada.
+16. Timeout na última jogada.
+17. Resolução sem perda indevida de tempo.
+18. Abertura de ficha sem reinício.
+19. Abertura de configurações sem reinício.
+20. Reconexão preservando o prazo.
+21. Atualização de página preservando o prazo.
+22. Alteração da velocidade das animações.
+23. Alteração do relógio local.
+24. Reenvio da mesma ação.
+25. Recebimento de mensagens fora de ordem.
+26. Troca de jogador ativo.
+27. Bloqueio de jogadas por CC.
+28. Aumento de capacidade durante uma ação.
+29. Tempo personalizado.
+30. Modo sem limite de tempo.
+31. Transição visual aos 10 segundos.
+32. Transição visual aos 5 segundos.
+33. Alerta de tempo esgotado.
+34. Supressão de alertas sonoros quando desativados.
+35. Movimento reduzido.
+36. Encerramento da partida durante a resolução.
+37. Dois clientes exibindo o mesmo prazo autoritativo.
+38. Condição de corrida entre última ação e timeout.
+
+Não considere testes de interface suficientes para validar as regras do servidor.
+
+## 33. CRITÉRIOS DE ACEITAÇÃO VISUAL E FUNCIONAL
+
+A interface será considerada adequada quando:
+
+- Todas as seis peças forem distinguíveis pela silhueta.
+- Todas as seis peças forem distinguíveis pelo símbolo.
+- O tabuleiro possuir boa leitura em escala de cinza.
+- O tabuleiro ocupar adequadamente o espaço disponível.
+- Ambos os times estiverem acima do tabuleiro.
+- As barras de vida estiverem acima dos respectivos times.
+- Os monstros forem visualmente reconhecíveis.
+- O jogador compreender para onde sua mana foi enviada.
+- O jogador compreender por que recebeu jogadas extras.
+- O jogador compreender por que sofreu dano.
+- Os efeitos de status forem inspecionáveis.
+- As habilidades puderem ser compreendidas antes da seleção.
+- Os valores detalhados estiverem acessíveis sem poluir a interface.
+- As jogadas disponíveis puderem ser identificadas sem leitura de textos pequenos.
+- A capacidade total for claramente distinguível das jogadas restantes.
+- O jogador compreender por que uma jogada foi bloqueada.
+- Evolução e boost estiverem claramente identificados.
+- O tempo restante puder ser percebido pela visão periférica.
+- O jogador perceber naturalmente a aproximação do timeout.
+- Cada nova ação disponível receber corretamente seu período de decisão.
+- A interface estiver sincronizada com o estado real do motor.
+
+Teste pelo menos as seguintes resoluções:
+
+- 360 × 640.
+- 375 × 667.
+- 390 × 844.
+- 412 × 915.
+- 768 × 1024.
+- 1366 × 768.
+- 1920 × 1080.
+
+Não declare fluidez de 60 FPS sem medições reais.
+
+Não considere a interface aprovada apenas porque os elementos estão visualmente bonitos.
+
+O jogador deve conseguir compreender o que aconteceu e o que ainda pode fazer.
+
+## 34. PREPARAÇÃO PARA AUDITORIA NO GITHUB
+
+Atualize ou crie, preservando a documentação existente:
+
+- GAME_RULES.md
+- RULES_REFERENCE.md
+- ARCHITECTURE.md
+- MONSTER_SCHEMA.md
+- MONSTER_CATALOG.md
+- STATUS_SYSTEM.md
+- EVENT_RESOLUTION.md
+- TURN_SYSTEM.md
+- TIMER_SYSTEM.md
+- UI_STATE_MAPPING.md
+- BALANCING.md
+- TESTING.md
+- MULTIPLAYER_PROTOCOL.md
+- AUDIT_REPORT.md
+- IMPLEMENTATION_STATUS.md
+- KNOWN_ISSUES.md
+- CHANGELOG.md
+
+Em RULES_REFERENCE.md, classifique cada regra:
+
+- Confirmada pela documentação oficial.
+- Confirmada por teste comparativo.
+- Adaptação própria.
+- Implementação experimental.
+- Comportamento original ainda não confirmado.
+
+Inclua referências, arquivos responsáveis e testes associados.
+
+Em TURN_SYSTEM.md, documente:
+
+- Capacidade de jogadas.
+- Ações restantes.
+- Consumo.
+- Recuperação.
+- Bloqueio.
+- Modificadores.
+- Regras de encerramento.
+
+Em TIMER_SYSTEM.md, documente:
+
+- Estados do cronômetro.
+- Prazo autoritativo.
+- Reinício por ação.
+- Timeout.
+- Reconexão.
+- Sincronização.
+- Animações.
+- Configurações personalizadas.
+- Casos extremos.
+
+Em UI_STATE_MAPPING.md, documente como os estados do motor produzem cada representação visual.
+
+Crie fixtures determinísticas de reprodução dos casos críticos.
+
+Disponibilize comandos documentados para:
+
+- Instalar dependências.
+- Executar o jogo.
+- Executar testes.
+- Verificar TypeScript.
+- Executar lint.
+- Gerar build.
+- Simular batalhas.
+- Reproduzir bugs.
+- Exportar logs.
+
+Não inclua segredos, credenciais ou chaves privadas no repositório.
+
+## 35. RELATÓRIO FINAL DE AUDITORIA
+
+Ao concluir, informe:
+
+1. Se havia distribuição incorreta de mana.
+2. Se havia vantagem indevida da IA.
+3. Se havia problemas nos bônus de combinação.
+4. Se havia problemas nas cascatas.
+5. Se havia perda incorreta de jogadas.
+6. Se havia inconsistências nas habilidades.
+7. Se havia status sem efeito real.
+8. Se havia discrepâncias entre descrições e cálculos.
+9. Se o cronômetro era por turno ou por ação.
+10. Se evolução e boost consumiam corretamente jogadas.
+11. Se as jogadas extras reiniciavam corretamente a próxima janela de decisão.
+12. Se havia perda indevida de tempo durante animações.
+13. Se existiam formas de reiniciar ilegalmente o tempo.
+14. Se o cronômetro multiplayer era autoritativo.
+15. Quais monstros foram revisados.
+16. Quais habilidades foram modificadas.
+17. Quais melhorias visuais foram realizadas.
+18. Quais arquivos foram alterados.
+19. Quais testes foram executados.
+20. Quantos testes passaram e falharam.
+21. Quais funcionalidades permanecem incompletas.
+22. Quais regras oficiais não puderam ser confirmadas.
+23. Quais decisões próprias foram tomadas.
+24. Quais pontos exigem auditoria independente posterior.
+
+Apresente evidências concretas, incluindo resultados de testes e casos reproduzíveis.
+
+Inclua capturas das melhorias visuais, quando possível.
+
+Não confunda ausência de erro aparente com correção comprovada.
+
+Não oculte funcionalidades incompletas.
+
+Não declare que o jogo está pronto para produção se os testes essenciais não tiverem sido executados.
+
+## 36. EXECUÇÃO
+
+Não responda somente com um plano de melhorias.
+
+Inspecione o projeto existente, execute a auditoria, faça as alterações no código, rode o aplicativo, teste as correções, atualize a documentação e entregue o resultado efetivamente implementado.
+
+Priorize:
+
+1. Distribuição correta de mana.
+2. Justiça da inteligência artificial.
+3. Regras de combinações.
+4. Capacidade e consumo de jogadas.
+5. Cronômetro individual por ação.
+6. Resolução de habilidades.
+7. Indicadores visuais e feedback de urgência.
+8. Animações.
+9. Seleção de monstros.
+10. Demais requisitos.
+
+Não sacrifique a precisão das regras em favor da aparência.
+
+Não sacrifique a clareza da experiência em favor de animações decorativas.
+
+O resultado desejado é um Match Monsters estrategicamente profundo, justo, fluido, visualmente intuitivo, expansível e auditável.
+
+O jogador deve compreender imediatamente três questões fundamentais:
+
+- O que acabou de acontecer?
+- O que ainda posso fazer?
+- Quanto tempo tenho para fazer isso?
+
+Comece agora a auditoria e implementação efetiva.

@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #0B0F19;
+    color: #F8FAFC;
+    overscroll-behavior: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes damageFloat {
+  0% { opacity: 1; transform: translateY(0) scale(0.92); }
+  30% { opacity: 1; transform: translateY(-12px) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.96); }
+}
+
+@keyframes gemPop {
+  0% { transform: scale(0.6); opacity: 0.3; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tileDrop {
+  0% {
+    transform: translateY(var(--drop-start, -110%)) scale(0.92);
+    opacity: 0.78;
+  }
+  75% {
+    transform: translateY(3%) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes shakeHit {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px) rotate(-2deg); }
+  40% { transform: translateX(7px) rotate(2deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes manaFlyToLeft {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.75);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-65px, -110px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-120px, -210px) scale(0.5);
+  }
+}
+
+@keyframes manaFlyToRight {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.75);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(65px, -110px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(120px, -210px) scale(0.5);
+  }
+}
+
+@keyframes projectileLeftToRight {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-110px) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(0px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(110px) scale(0.9);
+  }
+}
+
+@keyframes projectileRightToLeft {
+  0% {
+    opacity: 0.95;
+    transform: translateX(110px) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(0px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-110px) scale(0.9);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
+
+.animate-gem-pop {
+  animation: gemPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tile-drop {
+  animation: tileDrop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shake-hit {
+  animation: shakeHit 0.35s ease-in-out;
+}
+
+.animate-damage-float {
+  animation: damageFloat 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-mana-left {
+  animation: manaFlyToLeft 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-mana-right {
+  animation: manaFlyToRight 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-proj-ltr {
+  animation: projectileLeftToRight 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-proj-rtl {
+  animation: projectileRightToLeft 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-speed-fast * {
+  animation-duration: 0.16s !important;
+  transition-duration: 0.1s !important;
+}
+
+.reduced-motion *,
+.anim-speed-reduced * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.high-contrast {
+  filter: contrast(1.18) saturate(1.15);
+}

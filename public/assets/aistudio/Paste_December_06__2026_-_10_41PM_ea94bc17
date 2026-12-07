@@ -1,0 +1,1115 @@
+# MATCH MONSTERS — ESPECIFICAÇÃO MESTRE DE DESENVOLVIMENTO
+
+## 1. MISSÃO PRINCIPAL
+
+Atue como uma equipe sênior de desenvolvimento de jogos, composta por especialistas em game design, arquitetura de software, multiplayer em tempo real, engenharia full-stack, segurança, UI/UX, animação, design de personagens, balanceamento competitivo e garantia de qualidade.
+
+Desenvolva um jogo web completo chamado **Match Monsters**, destinado à integração posterior com a suíte de aplicativos TTApps.
+
+O jogo deverá ser inspirado na experiência de batalha match-3 do Match Monsters do Plato, preservando suas principais mecânicas, organização visual, velocidade, profundidade estratégica e intuitividade, mas utilizando código, ilustrações, personagens, animações e identidade artística próprios.
+
+Referência oficial de jogabilidade:
+https://platoapp.com/en/games/match-monsters
+
+Estude as regras e os exemplos visuais dessa referência antes de implementar o jogo.
+
+O objetivo não é produzir um protótipo, uma landing page, uma apresentação conceitual ou uma interface com botões simulados.
+
+**Construa uma aplicação efetivamente jogável, funcional, expansível, responsiva e preparada para utilização real entre amigos.**
+
+Não encerre o desenvolvimento após produzir apenas a interface.
+
+## 2. REQUISITOS INEGOCIÁVEIS
+
+- Nome do jogo: Match Monsters.
+- Interface inicialmente em português brasileiro, com suporte à internacionalização.
+- Todos os monstros disponíveis gratuitamente desde o início.
+- Nenhum sistema pay-to-win.
+- Nenhuma energia limitando partidas.
+- Nenhum desbloqueio obrigatório por nível.
+- Nenhum pagamento para acessar criaturas.
+- Multiplayer real entre dispositivos diferentes.
+- Suporte inicial para até seis jogadores simultâneos.
+- Modo clássico para dois jogadores.
+- Inteligência artificial para jogar sozinho.
+- Jogabilidade fluida em computadores, tablets e celulares.
+- Arquitetura modular e orientada a dados.
+- Possibilidade de adicionar centenas de monstros posteriormente.
+- Persistência das configurações, partidas, estatísticas e perfis.
+- Nenhum botão meramente decorativo ou funcionalidade falsamente anunciada.
+- Não depender da API Gemini para calcular jogadas, batalhas ou decisões básicas da IA adversária.
+
+## 3. TECNOLOGIAS E ARQUITETURA
+
+Utilize preferencialmente:
+
+- React.
+- TypeScript em modo estrito.
+- Vite ou infraestrutura equivalente disponível no Google AI Studio.
+- CSS moderno ou Tailwind CSS.
+- Biblioteca de animações leve, quando necessário.
+- Node.js para o servidor no ambiente inicial.
+- Firebase Authentication e Firestore, se disponíveis.
+- WebSocket ou mecanismo equivalente de comunicação em tempo real.
+- Zod ou sistema equivalente de validação de dados.
+- Vitest para testes unitários.
+- Playwright para testes de integração e experiência do usuário.
+
+Adapte as tecnologias ao ambiente efetivamente disponibilizado pelo Google AI Studio.
+
+Organize o projeto em módulos independentes:
+
+- core/board
+- core/matching
+- core/combat
+- core/turns
+- core/effects
+- core/evolution
+- core/random
+- core/rules
+- content/monsters
+- content/stages
+- content/bosses
+- content/anomalies
+- multiplayer
+- ai
+- server
+- persistence
+- components
+- animations
+- audio
+- screens
+- admin
+- tests
+
+O motor do jogo deverá funcionar independentemente da interface.
+
+A lógica de uma partida deverá ser determinística quando executada com a mesma configuração, semente aleatória e sequência de ações.
+
+Implemente adaptadores independentes para autenticação, armazenamento e transporte multiplayer, permitindo futura integração com a infraestrutura da TTApps e eventual migração para Cloudflare Workers, Durable Objects e D1.
+
+Não presuma que um servidor Node.js possa ser publicado diretamente no Cloudflare Pages sem adaptação.
+
+Não altere outros aplicativos da suíte.
+
+## 4. DIREÇÃO ARTÍSTICA E LAYOUT
+
+Crie uma experiência visual de jogo mobile premium.
+
+Evite completamente a aparência de dashboard administrativo, aplicativo empresarial, site genérico ou template de inteligência artificial.
+
+Características visuais:
+
+- Monstros carismáticos e expressivos.
+- Ilustrações originais em estilo cartoon de fantasia.
+- Silhuetas facilmente reconhecíveis.
+- Criaturas pequenas e fofas em suas formas iniciais.
+- Evoluções maiores, mais imponentes e visualmente distintas.
+- Gemas elementais brilhantes, com símbolos próprios.
+- Fundos ilustrados para os diferentes cenários.
+- Interface predominantemente escura, com cores vibrantes nos elementos.
+- Bordas arredondadas e componentes compactos.
+- Sombras suaves, partículas, iluminação e efeitos mágicos.
+- Tipografia divertida, legível e consistente.
+- Ícones próprios, não emojis como arte definitiva.
+- Ausência de excesso de textos durante as batalhas.
+
+O visual deve lembrar a organização funcional do Match Monsters original, sem copiar literalmente seus recursos gráficos.
+
+Se houver ferramentas de geração de imagens disponíveis, utilize-as para produzir ilustrações originais dos monstros, evoluções, chefes, cenários e gemas.
+
+Mantenha consistência de estilo entre todas as criaturas.
+
+Não dependa de imagens externas instáveis. Armazene os recursos gráficos no projeto ou em armazenamento apropriado.
+
+## 5. TELA PRINCIPAL DE BATALHA
+
+No modo clássico, organize a tela verticalmente da seguinte maneira:
+
+1. Barra superior com retorno, configurações, informações da partida e cronômetro.
+2. Área do adversário.
+3. Barra de vida do adversário.
+4. Retratos dos dois monstros adversários, suas barras de mana e efeitos ativos.
+5. Indicadores de turno e quantidade de jogadas disponíveis.
+6. Tabuleiro match-3 central, ocupando a maior parte da área útil.
+7. Área dos monstros do jogador, com mana, habilidades, bagas e evolução.
+8. Barra de vida do jogador.
+9. Controles contextuais.
+
+No computador, centralize a arena e utilize as laterais para informações auxiliares, histórico de combate e participantes.
+
+No celular, priorize o tabuleiro e mantenha todos os controles essenciais acessíveis sem rolagem durante a batalha, sempre que o tamanho da tela permitir.
+
+Para partidas com três a seis jogadores:
+
+- Exiba adversários em cartões compactos.
+- Destaque claramente o jogador ativo.
+- Permita selecionar o alvo de ataques.
+- Mostre vida, mana, equipe, status e conexão.
+- Mantenha o tabuleiro compartilhado central.
+- Possibilite expandir os detalhes de qualquer participante.
+- Não reduza excessivamente as gemas para acomodar os jogadores.
+- Utilize um painel horizontal compacto ou expansível em dispositivos pequenos.
+
+As barras de vida devem diminuir suavemente quando houver dano.
+
+Os indicadores de mana devem ser atualizados visualmente durante as combinações.
+
+Ao tocar em um monstro, abra uma ficha detalhada sem interromper desnecessariamente a partida.
+
+## 6. MECÂNICA FUNDAMENTAL DO MATCH-3
+
+Implemente um tabuleiro padrão de 8×8, configurável para outros tamanhos em partidas personalizadas.
+
+Existem seis categorias principais de peças:
+
+- Fogo — vermelho.
+- Água — azul.
+- Terra — verde.
+- Elétrico — amarelo.
+- Psíquico — roxo.
+- Bagas — rosa ou magenta.
+
+Cada categoria deverá possuir formato e símbolo próprios para acessibilidade.
+
+O jogador poderá:
+
+- Selecionar uma gema e tocar em uma gema adjacente.
+- Arrastar uma gema horizontal ou verticalmente.
+- Realizar movimentos equivalentes com mouse, toque ou teclado.
+
+Regras:
+
+- Somente gemas ortogonalmente adjacentes podem ser trocadas.
+- Uma troca precisa produzir uma combinação válida.
+- Combinações são formadas por três ou mais peças iguais horizontal ou verticalmente.
+- Trocas inválidas retornam à posição original sem consumir uma jogada.
+- Combinações sobrepostas devem ser corretamente identificadas, sem contabilizar a mesma peça duas vezes.
+- Todas as peças correspondentes são removidas.
+- Peças superiores caem por gravidade.
+- Novas peças entram pelo topo.
+- Combinações subsequentes são processadas automaticamente.
+- Cascatas pertencem à jogada que as originou.
+- O tabuleiro inicial não deve conter combinações prontas.
+- O tabuleiro deve sempre possuir pelo menos uma jogada válida.
+- Caso não existam movimentos possíveis, embaralhe automaticamente sem penalizar o jogador.
+
+Implemente detecção de combinações em linha, coluna, T, L e cruz.
+
+Utilize um gerador pseudoaleatório reproduzível e controlado pelo servidor nas partidas online.
+
+## 7. TURNOS E JOGADAS EXTRAS
+
+O modo clássico começa com duas jogadas por turno.
+
+Uma troca válida consome uma jogada.
+
+Evoluir ou realizar boost também consome uma jogada.
+
+Uma combinação em linha ou coluna de quatro ou mais peças concede uma jogada adicional.
+
+Implemente duas variantes:
+
+- Bônus de combinação desativado: no máximo uma jogada extra proveniente de combinações por turno.
+- Bônus de combinação ativado: múltiplas jogadas adicionais, respeitando um limite configurável de segurança.
+
+As habilidades de monstros também poderão conceder movimentos adicionais.
+
+Diferencie corretamente movimentos concedidos imediatamente de movimentos concedidos no próximo turno.
+
+O turno somente será encerrado depois que todas as cascatas, habilidades, efeitos e animações relevantes forem resolvidos.
+
+O cronômetro padrão deverá ser de 25 segundos por ação, configurável pelo anfitrião.
+
+Implemente uma política de timeout, incluindo perda da ação e substituição opcional por IA após inatividade prolongada.
+
+## 8. VIDA E COMBATE
+
+No modo clássico:
+
+- Vida inicial padrão de 80 PV.
+- Bônus configurável de 5 PV para o segundo jogador.
+- Dois monstros por participante.
+- Cada participante possui uma reserva compartilhada de vida.
+- A derrota ocorre quando a vida do participante chega a zero.
+- Os monstros não possuem reservas individuais de vida no modo clássico.
+
+Esses valores devem estar em arquivos de configuração, e não espalhados pelo código.
+
+Implemente:
+
+- Dano direto.
+- Dano periódico.
+- Cura.
+- Escudo.
+- Redução de dano.
+- Reflexão.
+- Drenagem de mana.
+- Roubo de recursos.
+- Regeneração.
+- Efeitos temporários.
+- Efeitos permanentes durante a partida.
+- Acúmulo de cargas.
+- Imunidade temporária.
+- Purificação.
+- Efeitos desencadeados por eventos.
+
+A vida nunca deverá exceder o máximo permitido, salvo regras específicas explicitamente definidas.
+
+## 9. SISTEMA DE MANA
+
+Cada monstro possui:
+
+- Elemento.
+- Mana atual.
+- Custo de habilidade.
+- Habilidade especial.
+- Forma evoluída.
+- Eventuais efeitos passivos.
+
+Quando um jogador combina gemas correspondentes ao elemento de um de seus monstros, a mana desse monstro aumenta.
+
+Como regra padrão, cada gema coletada fornece uma unidade de mana, podendo ser modificada por habilidades e cenários.
+
+O adversário não recebe mana pelas combinações normais realizadas pelo jogador ativo.
+
+Ao atingir o custo necessário, o monstro ativa automaticamente sua habilidade.
+
+Não exigir clique adicional para ativar a habilidade padrão.
+
+A mana excedente deverá ser tratada de forma consistente, com política definida nos arquivos de regras.
+
+Implemente fila determinística de resolução para habilidades simultâneas.
+
+Proteja o motor contra habilidades recursivas infinitas e cascatas que nunca terminam.
+
+Se o limite técnico de resolução for atingido, interrompa a cadeia de maneira segura, registre o incidente e preserve um estado válido.
+
+## 10. BAGAS, EVOLUÇÃO E BOOST
+
+As bagas constituem um recurso compartilhado por jogador.
+
+Ao realizar combinações de bagas, elas são adicionadas ao inventário do participante ativo.
+
+Regras padrão:
+
+- Quatro bagas permitem evoluir um monstro.
+- A evolução consome quatro bagas e uma jogada.
+- A evolução altera a aparência e aprimora a habilidade.
+- Evoluções não são automaticamente revertidas durante a partida.
+- A política de preservação da mana deverá ser explícita e testada.
+- Um monstro evoluído pode receber boost.
+- O boost consome quatro bagas e uma jogada.
+- O boost adiciona quatro unidades de mana ao monstro evoluído.
+- Caso o boost complete a mana, a habilidade é ativada automaticamente.
+
+Permita futuras criaturas com três estágios evolutivos, evolução ramificada e condições especiais.
+
+Animações de evolução devem ser rápidas, satisfatórias e ignoráveis em configurações de acessibilidade.
+
+## 11. CATÁLOGO INICIAL DE MONSTROS
+
+Implemente no mínimo 30 espécies originais, sendo seis de cada elemento, e pelo menos uma evolução para cada espécie.
+
+Total mínimo: 60 formas efetivamente jogáveis.
+
+Utilize os seguintes personagens como catálogo inicial, com habilidades distintas entre si.
+
+### Fogo
+
+1. Ignix → Infernox: dano direto e queimadura.
+2. Magmuru → Volcanor: explosões em regiões do tabuleiro.
+3. Emberpaw → Pyroclaw: ataques consecutivos.
+4. Flarelisk → Solarlisk: conversão de gemas em fogo.
+5. Cindrake → Ashdragon: dano proporcional às cargas acumuladas.
+6. Blazebun → Inferabbit: geração de mana para o outro monstro.
+
+### Água
+
+7. Bubblin → Aquarion: cura e geração de água.
+8. Krakenit → Abysskraken: drenagem de mana adversária.
+9. Mistfin → Oceanveil: proteção e redução de dano.
+10. Droplet → Tsunamorph: remoção de linhas do tabuleiro.
+11. Shelloo → Tidalguard: defesa e contra-ataque.
+12. Frostip → Glacior: congelamento temporário de peças.
+
+### Terra
+
+13. Mossling → Elderroot: regeneração.
+14. Pebblor → Titanrock: escudo resistente.
+15. Thornip → Briarhorn: espinhos e reflexão de dano.
+16. Sproutle → Arborion: geração de bagas.
+17. Mudmunch → Terragolem: transformação de peças.
+18. Fungaloo → Mycorrex: veneno e efeitos acumulativos.
+
+### Elétrico
+
+19. Sparkyx → Thunderix: ataques em cadeia.
+20. Voltik → Stormagon: jogadas adicionais.
+21. Zappit → Boltrabbit: coleta automática de gemas.
+22. Electroo → Ampstrike: dano amplificado por combos.
+23. Nimbus → Tempestral: descargas aleatórias controladas.
+24. Coilit → Teslorex: cargas elétricas e contra-ataques.
+
+### Psíquico
+
+25. Mindle → Cerebron: roubo de mana.
+26. Phantix → Spectragon: maldições.
+27. Dreamlet → Hypnox: efeitos de sono e controle.
+28. Orbiton → Cosmoracle: manipulação de posições do tabuleiro.
+29. Illusip → Miragion: confusão e ilusões.
+30. Voidling → Astravoid: absorção e conversão de energia.
+
+Crie habilidades, custos de mana, descrições, valores iniciais, efeitos passivos, arte original e evoluções aprimoradas para todos.
+
+Evite criar criaturas que sejam apenas alterações de cor ou nome com habilidades idênticas.
+
+Os valores iniciais deverão ser tratados como parâmetros de balanceamento, não como números definitivos.
+
+## 12. ARQUITETURA EXPANSÍVEL DE CONTEÚDO
+
+Nenhum monstro deverá exigir a criação de um novo componente de interface.
+
+Cada criatura deverá ser cadastrada por meio de uma definição estruturada contendo:
+
+- ID permanente.
+- Nome.
+- Elemento.
+- Espécie.
+- Descrição.
+- Forma evolutiva.
+- Custo de mana.
+- Habilidade.
+- Gatilhos.
+- Efeitos.
+- Alvos.
+- Condições.
+- Duração.
+- Cargas máximas.
+- Assets.
+- Sons.
+- Animações.
+- Versão de balanceamento.
+- Disponibilidade.
+- Tags.
+- Skins compatíveis.
+
+Exemplo conceitual:
+
+```json
+{
+  "id": "ignix",
+  "name": "Ignix",
+  "element": "fire",
+  "unlockedByDefault": true,
+  "manaCost": 6,
+  "ability": {
+    "name": "Chama Ardente",
+    "trigger": "mana_full",
+    "target": "selected_enemy",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 12
+      },
+      {
+        "type": "apply_status",
+        "status": "burn",
+        "duration": 2,
+        "damagePerTurn": 3
+      }
+    ]
+  },
+  "evolution": {
+    "monsterId": "infernox",
+    "berriesRequired": 4,
+    "movesRequired": 1
+  }
+}
+```
+
+Implemente um registro de efeitos reutilizáveis, evitando condicionais gigantes baseadas no ID de cada criatura.
+
+Novos monstros que utilizem efeitos existentes deverão poder ser adicionados exclusivamente por configuração e recursos gráficos.
+
+Prepare a arquitetura para mais de 200 espécies e 500 formas.
+
+## 13. SISTEMA AVANÇADO DE EFEITOS
+
+Crie primitivas combináveis para:
+
+- Causar dano.
+- Curar.
+- Adicionar mana.
+- Remover mana.
+- Transferir mana.
+- Adicionar bagas.
+- Consumir bagas.
+- Converter gemas.
+- Remover gemas.
+- Coletar gemas.
+- Embaralhar regiões.
+- Bloquear peças.
+- Congelar peças.
+- Criar projéteis.
+- Criar marcadores no tabuleiro.
+- Adicionar jogadas.
+- Alterar custos.
+- Multiplicar atributos.
+- Aplicar ou remover status.
+- Executar efeitos condicionais.
+- Selecionar alvos.
+- Refletir ataques.
+
+Suporte gatilhos como:
+
+- Início da partida.
+- Início do turno.
+- Final do turno.
+- Combinação realizada.
+- Mana completa.
+- Dano recebido.
+- Cura recebida.
+- Evolução.
+- Boost.
+- Eliminação.
+- Status expirado.
+- Alteração do tabuleiro.
+
+Documente a ordem de processamento dos efeitos e estabeleça prioridades determinísticas.
+
+## 14. MODOS DE SELEÇÃO DE MONSTROS
+
+Implemente:
+
+**All Pick**
+
+Cada jogador seleciona dois monstros, obrigatoriamente de elementos diferentes, no modo clássico.
+
+**Draft clássico**
+
+- Um jogador é sorteado.
+- O primeiro escolhe uma criatura.
+- O segundo escolhe duas criaturas.
+- O primeiro escolhe sua criatura final.
+- Não podem ser repetidos elementos já escolhidos no draft.
+- O segundo jogador começa a batalha.
+
+**Draft multiplayer**
+
+Implemente uma variante snake draft com ordem alternada.
+
+Em partidas com mais de dois jogadores, permita repetição de elementos entre adversários, pois existem apenas cinco elementos básicos.
+
+**Seleção aleatória**
+
+Distribua criaturas válidas aleatoriamente.
+
+**Seleção personalizada**
+
+Permita ao anfitrião configurar duplicatas, quantidade de monstros, restrições elementais e criaturas banidas.
+
+## 15. MODOS DE JOGO
+
+Todos os modos devem compartilhar o mesmo motor central.
+
+### Duelo clássico
+
+Dois jogadores, tabuleiro compartilhado e regras tradicionais.
+
+### Todos contra todos
+
+Três a seis jogadores.
+
+Turnos rotativos e seleção de alvos.
+
+Jogadores eliminados deixam de participar dos turnos, podendo assistir ao restante da partida.
+
+O último sobrevivente vence.
+
+### Equipes
+
+- 2 contra 2.
+- 3 contra 3.
+- Vida individual como padrão.
+- Habilidades de suporte entre aliados.
+- Vitória quando todos os adversários forem eliminados.
+
+### Battle Royale
+
+Variante de todos contra todos com eventos progressivos, modificadores de arena e pressão crescente para evitar partidas excessivamente longas.
+
+### Cooperativo
+
+Dois a quatro participantes enfrentam um chefe controlado pelo motor do jogo.
+
+Os chefes devem possuir habilidades próprias, fases de combate, ataques especiais e indicadores de perigo.
+
+Crie pelo menos três chefes originais.
+
+### Contra a IA
+
+Partidas individuais contra bots.
+
+### Treinamento
+
+Modo para testar monstros, habilidades, evoluções e estratégias.
+
+Permita configurar mana, bagas, vida, sementes e tabuleiros de teste.
+
+### Torneios
+
+Chaves eliminatórias ou todos contra todos, com suporte inicial para quatro a dezesseis participantes em partidas sucessivas.
+
+### Partida personalizada
+
+Permita ao anfitrião modificar as regras disponíveis.
+
+## 16. BALANCEAMENTO PARA MAIS DE DOIS JOGADORES
+
+O multiplayer expandido não deverá ser simplesmente uma cópia do duelo com mais participantes.
+
+Implemente políticas específicas para:
+
+- Seleção de alvo.
+- Ataques em área.
+- Habilidades direcionadas a aliados.
+- Efeitos sobre todos os inimigos.
+- Eliminação e reordenação dos turnos.
+- Tempo máximo de partida.
+- Empates.
+- Abandono.
+- Desconexão.
+- Proteção contra concentração excessiva de ataques em um único jogador.
+
+Crie um mecanismo opcional de proteção contra foco consecutivo, com redução moderada de dano quando vários adversários atacam repetidamente o mesmo participante.
+
+Ataques contra múltiplos adversários deverão possuir multiplicadores configuráveis, evitando que habilidades em área dominem todos os modos.
+
+Essas regras adicionais nunca deverão modificar silenciosamente o duelo clássico.
+
+Todos os parâmetros precisam ser testáveis e ajustáveis.
+
+## 17. MULTIPLAYER REAL
+
+Implemente um servidor autoritativo.
+
+O cliente envia intenções de jogadas, e não resultados de dano, mana, vida ou estado final do tabuleiro.
+
+O servidor é responsável por:
+
+- Criar partidas.
+- Validar participantes.
+- Validar turnos.
+- Validar movimentos.
+- Resolver combinações.
+- Gerenciar números aleatórios.
+- Processar habilidades.
+- Atualizar o estado.
+- Controlar cronômetros.
+- Publicar eventos.
+- Persistir partidas.
+- Finalizar resultados.
+
+Implemente:
+
+- Salas privadas.
+- Código de convite.
+- Link compartilhável.
+- Lobby de espera.
+- Indicadores de prontidão.
+- Seleção de equipe.
+- Configuração pelo anfitrião.
+- Reconexão após perda de internet.
+- Recuperação da partida após atualizar a página.
+- Transferência de anfitrião.
+- Substituição opcional por bots.
+- Modo espectador.
+- Revanche.
+- Notificações de entrada e saída.
+
+Não utilize localStorage, BroadcastChannel ou eventos locais como substitutos do multiplayer online.
+
+Eles podem servir para preferências locais ou ferramentas de desenvolvimento, mas não para comunicação real entre dispositivos.
+
+Utilize persistência e sincronização compatíveis com múltiplas instâncias do servidor.
+
+Valide a identidade e a permissão de cada participante.
+
+Implemente números de sequência, identificadores únicos de ações, versionamento do estado, prevenção de ações duplicadas e tratamento de eventos fora de ordem.
+
+## 18. ANIMAÇÕES E FLUIDEZ
+
+Este requisito possui prioridade máxima.
+
+O jogo deve parecer vivo e responsivo.
+
+Implemente:
+
+- Movimento suave de troca de gemas.
+- Retorno animado de trocas inválidas.
+- Explosão das combinações.
+- Queda natural das peças.
+- Cascatas encadeadas.
+- Partículas elementais.
+- Efeitos de mana viajando das gemas até os monstros.
+- Animações de habilidades.
+- Projéteis e impactos.
+- Números flutuantes de dano e cura.
+- Reações de monstros.
+- Evolução visual.
+- Escudos visíveis.
+- Indicadores de status.
+- Transições suaves entre turnos.
+- Vibração opcional.
+- Sons específicos por evento.
+
+Parâmetros iniciais sugeridos:
+
+- Troca de gemas: 100–160 ms.
+- Remoção de combinação: 100–180 ms.
+- Queda de peças: 120–300 ms.
+- Habilidades: 250–650 ms.
+- Evolução: 500–1000 ms.
+
+Permita acelerar ou reduzir animações.
+
+Mantenha o motor lógico independente da velocidade das animações.
+
+Utilize IDs estáveis para peças, evitando reconstruções desnecessárias do tabuleiro a cada renderização.
+
+Priorize transformações CSS, composição acelerada por GPU e, quando apropriado, requestAnimationFrame.
+
+Previna cliques duplicados enquanto uma ação estiver em resolução.
+
+Busque 60 FPS em dispositivos adequados e degrade graciosamente em dispositivos mais fracos.
+
+## 19. CENÁRIOS E ANOMALIAS
+
+Implemente pelo menos seis cenários:
+
+- Arena clássica: regras neutras.
+- Cavernas vulcânicas: modificadores de fogo.
+- Floresta ancestral: evolução facilitada.
+- Ruínas submersas: modificadores de água.
+- Templo das tempestades: eventos elétricos.
+- Dimensão astral: manipulação de energia e peças.
+
+Cada cenário deve possuir:
+
+- Identidade visual.
+- Fundo ilustrado.
+- Ambiente sonoro.
+- Modificador configurável.
+- Descrição das regras.
+- Possibilidade de desativar seus efeitos.
+
+Crie um sistema independente de anomalias que altere temporariamente as regras da batalha.
+
+Inclua eventos como mana acelerada, mudança no custo evolutivo, efeitos de combos, alterações de gravidade e modificadores elementais.
+
+Permita anomalias aleatórias, selecionadas pelo anfitrião ou programadas por calendário.
+
+## 20. INTELIGÊNCIA ARTIFICIAL
+
+Implemente IA baseada no motor de jogo, sem depender de chamadas a modelos de linguagem.
+
+Dificuldades:
+
+- Fácil: escolhe movimentos válidos com heurísticas simples.
+- Normal: considera mana, dano potencial e evolução.
+- Difícil: simula consequências de movimentos e cascatas.
+- Especialista: avalia múltiplas ações futuras, sinergias, risco e estratégias adversárias, dentro de um limite de processamento.
+
+A IA deverá utilizar as mesmas regras dos jogadores humanos.
+
+Não permita que ela manipule a geração aleatória ou obtenha mana artificialmente.
+
+Ela também deverá saber escolher monstros, selecionar alvos, evoluir, realizar boosts e utilizar estratégias de equipe.
+
+## 21. MONSTROPÉDIA
+
+Crie uma biblioteca visual de todas as criaturas.
+
+Recursos:
+
+- Pesquisa por nome.
+- Filtro por elemento.
+- Filtro por habilidade.
+- Filtro por função estratégica.
+- Ordenação.
+- Visualização das evoluções.
+- Descrição detalhada das habilidades.
+- Estatísticas de combate.
+- Prévia de animações.
+- Comparação entre monstros.
+- Informações sobre sinergias.
+- Favoritos.
+- Teste rápido em treinamento.
+- Visualização de skins.
+- Histórico de alterações de balanceamento.
+
+Todas as criaturas deverão aparecer como disponíveis.
+
+## 22. EDITOR ADMINISTRATIVO
+
+Crie uma área administrativa protegida, separada das telas normais do jogo.
+
+Permita:
+
+- Criar novos monstros.
+- Editar monstros existentes.
+- Criar evoluções.
+- Configurar habilidades.
+- Combinar efeitos reutilizáveis.
+- Editar valores de balanceamento.
+- Importar e exportar JSON.
+- Validar configurações.
+- Gerenciar recursos gráficos.
+- Criar cenários.
+- Criar anomalias.
+- Criar chefes.
+- Testar conteúdo antes da publicação.
+- Versionar alterações.
+- Ativar e desativar conteúdo.
+- Restaurar versões anteriores.
+
+Partidas em andamento devem manter sua versão original das regras, mesmo que o administrador publique um rebalanceamento.
+
+Proteja as permissões administrativas no servidor.
+
+## 23. SIMULADOR DE BALANCEAMENTO
+
+Implemente uma ferramenta para executar partidas automatizadas entre bots sem renderização gráfica.
+
+Permita configurar quantidade de partidas, monstros, modos, sementes e dificuldade.
+
+Produza estatísticas como:
+
+- Taxa de vitória.
+- Taxa de escolha.
+- Dano médio.
+- Cura média.
+- Mana média por turno.
+- Tempo médio de partida.
+- Frequência de evolução.
+- Frequência de habilidades.
+- Distribuição de vitórias por elemento.
+- Sinergias entre pares de monstros.
+- Desempenho em modos multiplayer.
+- Vantagem por ordem de turno.
+
+Sinalize criaturas excessivamente fortes ou fracas, considerando tamanho de amostra e incerteza estatística.
+
+Não altere automaticamente o balanceamento sem aprovação administrativa.
+
+## 24. CONFIGURAÇÕES PERSONALIZADAS DE SALA
+
+Permita escolher:
+
+- Quantidade de participantes.
+- Modo de jogo.
+- Quantidade de monstros por participante.
+- Vida inicial.
+- Tamanho do tabuleiro.
+- Tempo por ação.
+- Quantidade de movimentos por turno.
+- Custo da evolução.
+- Custo do boost.
+- Bônus de combinação.
+- Cenário.
+- Anomalias.
+- Criaturas permitidas.
+- Duplicatas.
+- Equipes.
+- Espectadores.
+- Bots.
+- Proteção contra ataques concentrados.
+- Limite de duração.
+- Política de abandono.
+- Velocidade das animações.
+
+Inclua configurações predefinidas para partidas rápidas, clássicas, competitivas, cooperativas e caóticas.
+
+Valide combinações de configurações incompatíveis.
+
+## 25. PROGRESSÃO E PERFIS
+
+Todos os monstros continuam liberados gratuitamente.
+
+A progressão deve ser exclusivamente social, estatística e cosmética.
+
+Implemente:
+
+- Perfil.
+- Avatar.
+- Nível.
+- Histórico.
+- Vitórias e derrotas.
+- Estatísticas individuais.
+- Monstros favoritos.
+- Conquistas.
+- Títulos.
+- Skins.
+- Ranking.
+- Placares entre amigos.
+- Sequência de vitórias.
+- Estatísticas por modo de jogo.
+
+Nenhuma recompensa de progressão deverá conceder vantagem mecânica.
+
+## 26. REPLAYS E HISTÓRICO
+
+Registre as ações e eventos relevantes da partida.
+
+Permita:
+
+- Assistir novamente.
+- Avançar e retroceder entre ações.
+- Pausar.
+- Alterar velocidade.
+- Visualizar habilidades.
+- Inspecionar o tabuleiro em determinado turno.
+- Compartilhar o replay, respeitando permissões.
+- Analisar momentos decisivos.
+
+A reprodução deverá utilizar a versão das regras e a semente correspondentes à partida original.
+
+## 27. EXPERIÊNCIA SONORA
+
+Inclua sons originais ou devidamente licenciados para:
+
+- Interface.
+- Troca de gemas.
+- Combinação.
+- Cascata.
+- Mana.
+- Ataque.
+- Cura.
+- Escudo.
+- Evolução.
+- Vitória.
+- Derrota.
+- Mudança de turno.
+
+Implemente controles independentes para música, efeitos sonoros e volume geral.
+
+Respeite as restrições de reprodução automática de áudio dos navegadores.
+
+## 28. TELAS OBRIGATÓRIAS
+
+Desenvolva integralmente:
+
+- Menu principal.
+- Jogar online.
+- Jogar contra IA.
+- Criar sala.
+- Entrar em sala.
+- Lobby.
+- Seleção de monstros.
+- Draft.
+- Seleção de cenário.
+- Arena de batalha.
+- Resultado.
+- Revanche.
+- Monstropédia.
+- Perfil.
+- Conquistas.
+- Ranking.
+- Histórico.
+- Replays.
+- Torneios.
+- Configurações.
+- Tutorial interativo.
+- Treinamento.
+- Editor administrativo.
+- Simulador de balanceamento.
+- Tratamento de desconexões e erros.
+
+As funções devem estar conectadas à navegação e à lógica real do aplicativo.
+
+## 29. ACESSIBILIDADE E USABILIDADE
+
+Implemente:
+
+- Modo para daltonismo.
+- Símbolos distintos para cada elemento.
+- Alto contraste.
+- Redução de movimento.
+- Navegação por teclado.
+- Controle de volume.
+- Textos legíveis.
+- Indicadores que não dependam exclusivamente de cor.
+- Áreas de toque adequadas.
+- Configurações persistentes.
+- Tutorial jogável.
+- Explicações contextuais.
+- Visualização clara do turno atual.
+- Confirmações para ações irreversíveis, quando apropriado.
+
+## 30. SEGURANÇA
+
+Implemente:
+
+- Validação de entradas.
+- Autenticação.
+- Autorização por sala.
+- Controle de acesso administrativo.
+- Limitação de requisições.
+- Prevenção de manipulação de estado pelo cliente.
+- Proteção contra ações duplicadas.
+- Tratamento de mensagens malformadas.
+- Sanitização de nomes de usuários.
+- Armazenamento seguro de segredos.
+- Regras adequadas de acesso ao banco de dados.
+- Proteção contra entrada indevida em partidas privadas.
+
+Não exponha chaves privadas ou credenciais no código frontend.
+
+## 31. TESTES OBRIGATÓRIOS
+
+Crie e execute testes automatizados para:
+
+- Tabuleiro inicial válido.
+- Combinações horizontais e verticais.
+- Combinações sobrepostas.
+- Troca inválida.
+- Gravidade.
+- Cascatas.
+- Embaralhamento.
+- Mana.
+- Habilidades simultâneas.
+- Evolução.
+- Boost.
+- Jogadas extras.
+- Dano.
+- Cura.
+- Escudos.
+- Reflexão.
+- Status.
+- Eliminação.
+- Empate.
+- Desistência.
+- Timeout.
+- Reconexão.
+- Duas ações simultâneas.
+- Duplicação de mensagens.
+- Jogadas realizadas fora do turno.
+- Duelo entre dispositivos.
+- Partida com três jogadores.
+- Partida com quatro jogadores.
+- Partida com cinco jogadores.
+- Partida com seis jogadores.
+- Equipes.
+- Cooperativo.
+- Replays determinísticos.
+- Importação de novos monstros.
+- Permissões administrativas.
+- Responsividade mobile.
+- Adição de conteúdo sem regressões.
+
+Inclua testes de propriedade e simulações com sementes aleatórias para detectar estados inválidos do tabuleiro e problemas nas cadeias de efeitos.
+
+## 32. CRITÉRIOS DE ACEITAÇÃO
+
+O jogo somente poderá ser considerado completo quando:
+
+1. Uma partida puder ser iniciada e finalizada normalmente.
+2. Dois dispositivos diferentes puderem jogar juntos.
+3. Salas com até seis participantes funcionarem.
+4. Todos os participantes visualizarem o mesmo estado autoritativo.
+5. Os 30 monstros iniciais possuírem habilidades funcionais.
+6. As 30 evoluções estiverem implementadas.
+7. A mana ativar habilidades automaticamente.
+8. Evoluções e boosts consumirem corretamente recursos.
+9. Combinações, cascatas e jogadas extras funcionarem.
+10. Os cenários alterarem efetivamente as regras.
+11. Os bots completarem partidas sem intervenção humana.
+12. Os chefes cooperativos estiverem jogáveis.
+13. O editor permitir cadastrar conteúdo.
+14. A reconexão preservar a partida.
+15. O aplicativo funcionar adequadamente em celular e desktop.
+16. As animações não dessincronizarem o estado lógico.
+17. Não existirem botões falsos.
+18. Os testes essenciais estiverem aprovados.
+19. O projeto puder ser exportado para o GitHub.
+20. A documentação permitir manutenção por outros agentes de programação.
+
+## 33. ORDEM DE IMPLEMENTAÇÃO
+
+Execute o desenvolvimento em etapas internamente, sem abandonar os requisitos posteriores:
+
+1. Motor match-3 e testes.
+2. Motor de combate.
+3. Mana, evolução e boost.
+4. Interface principal e animações.
+5. Catálogo de monstros.
+6. IA.
+7. Multiplayer clássico.
+8. Multiplayer expandido.
+9. Equipes e cooperativo.
+10. Cenários e anomalias.
+11. Monstropédia.
+12. Persistência e perfis.
+13. Editor e simulador.
+14. Torneios e replays.
+15. Revisão visual.
+16. Segurança.
+17. Testes de integração.
+18. Preparação para publicação.
+
+Priorize a existência de um núcleo efetivamente jogável antes de construir sistemas periféricos.
+
+Cada etapa deverá preservar as funcionalidades anteriormente implementadas.
+
+## 34. DOCUMENTAÇÃO E CONTINUIDADE
+
+Crie os arquivos:
+
+- README.md
+- ARCHITECTURE.md
+- GAME_RULES.md
+- MONSTER_SCHEMA.md
+- MULTIPLAYER_PROTOCOL.md
+- BALANCING.md
+- TESTING.md
+- DEPLOYMENT.md
+- ROADMAP.md
+- IMPLEMENTATION_STATUS.md
+- CHANGELOG.md
+
+No IMPLEMENTATION_STATUS.md, registre cada requisito desta especificação como:
+
+- Implementado e testado.
+- Implementado, mas ainda não testado.
+- Parcialmente implementado.
+- Bloqueado por infraestrutura.
+- Não implementado.
+
+Nunca declare uma funcionalidade concluída sem evidências.
+
+Documente também decisões técnicas, limitações, configurações necessárias, dependências externas e procedimentos para continuar o desenvolvimento.
+
+## 35. INSTRUÇÃO FINAL AO AGENTE
+
+Não responda apenas com um planejamento.
+
+Não entregue somente snippets de código.
+
+Não crie uma demonstração estática.
+
+Não simule jogadores online como se fossem pessoas conectadas.
+
+Não substitua funcionalidades complexas por botões desativados sem informar explicitamente o estado.
+
+Não utilize gráficos inventados como se fossem estatísticas reais.
+
+Não sacrifique a qualidade da jogabilidade para adicionar telas superficiais.
+
+Implemente os arquivos, instale as dependências necessárias, execute o aplicativo, verifique a prévia, rode os testes, corrija os erros encontrados e continue desenvolvendo as funcionalidades possíveis no ambiente.
+
+Caso alguma infraestrutura exija autorização ou configuração externa, solicite somente o necessário, implemente o restante e documente exatamente o bloqueio.
+
+A prioridade é entregar um Match Monsters divertido, bonito, fluido, estrategicamente profundo, verdadeiramente multiplayer e expansível.
+
+Comece agora a implementação efetiva.

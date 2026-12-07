@@ -1,0 +1,1221 @@
+# MATCH MONSTERS — REFINAMENTO ESTRATÉGICO, IDENTIDADE ELEMENTAL E BALANCEAMENTO ANTISTALLING
+
+## 1. MISSÃO
+
+Realize uma nova revisão profunda do Match Monsters existente, destinado à suíte TTApps.
+
+Após as últimas alterações de balanceamento, surgiu um problema crítico: estratégias defensivas e determinadas combinações de monstros conseguem prolongar as partidas excessivamente, criando situações de stalling, sustentação permanente e ciclos aparentemente intermináveis.
+
+Além disso, o catálogo ainda precisa representar melhor a profundidade estratégica do Match Monsters original.
+
+Não reconstrua o projeto do zero.
+
+Preserve as melhorias anteriores de interface, animações, geometria das gemas, seleção de monstros, cronômetros, indicadores de ações, multiplayer, arquitetura e balanceamento matemático.
+
+Esta revisão deverá corrigir:
+
+- Stalling excessivo.
+- Sustentação infinita.
+- Habilidades exclusivamente defensivas sem contrapartidas.
+- Ausência de pressão ofensiva.
+- Ciclos abusivos de mana, frutas e jogadas.
+- Falta de identidade elemental.
+- Habilidades pouco criativas ou repetitivas.
+- Ausência de interações avançadas com o tabuleiro.
+- Excesso de habilidades genéricas.
+- Seleção de monstros duplicados no modo clássico.
+- Falta de contrajogabilidade contra equipes defensivas.
+
+Não apenas proponha alterações. Implemente-as, execute os testes disponíveis e documente os resultados.
+
+## 2. ESTUDO OBRIGATÓRIO DO JOGO ORIGINAL
+
+Referência principal:
+
+https://platoapp.com/pt/jogos/match-monsters
+
+Referência complementar em inglês:
+
+https://platoapp.com/en/games/match-monsters
+
+Leia integralmente:
+
+- Jogabilidade.
+- Monstropédia.
+- Fases e cenários.
+- Notas de atualização.
+- Regras de seleção.
+- Evoluções.
+- Reforços.
+- Combinações.
+- Mana.
+- Status.
+- Interações especiais.
+
+Não analise somente os primeiros monstros.
+
+Estude todas as famílias disponíveis na Monstropédia, incluindo criaturas lançadas posteriormente, pois elas apresentam mecânicas significativamente mais complexas.
+
+Investigue especialmente:
+
+- Turtlelisk e Karaggon.
+- Pelijet e Sephanix.
+- Slickitty e Axelraze.
+- Nerverack e Wreckore.
+- Ferobite e Fursway.
+- Gravetiery e Necrogeist.
+- Lilabaa e Lulabaa.
+- Woolam e Alpalaine.
+- Abyssoul e Voidevour.
+- Petirex e Rexsaur.
+- Sipzap e Ranzap.
+- Elescent e Aromaphant.
+- Gargice e Frostoyle.
+- Sahibun, Maboobun e Habibun.
+- Cactkid e Armathorn.
+- Voltshard e Voltarmour.
+- Echomori e Echomento.
+- Kittea e Purrtea.
+- Ritukong.
+- MC Jiggle e DJ Puff.
+- Missbrella e Madambrella.
+- Slumbie e Slumbro.
+- Neblin e Nebulos.
+- Slythia e Serphina.
+- Hellkid e Dreadhoof.
+- Coink e Hogsworth.
+- Lunarva e Crescemoth.
+- Shinopi e Zapion.
+- Bombit e Harebomb.
+- Mirrip e Mirrage.
+
+Utilize essas criaturas como referências para compreender arquétipos, relações matemáticas, condições, exceções e interações.
+
+Não copie personagens, nomes, ilustrações ou textos proprietários para o nosso catálogo.
+
+Utilize as descrições atuais das criaturas como referência principal. Notas antigas de atualização devem servir para compreender a evolução do balanceamento, e não substituir automaticamente os valores atuais.
+
+Quando houver discrepâncias entre a documentação em português e inglês ou entre versões históricas, registre a divergência.
+
+## 3. FILOSOFIA CENTRAL DE DESIGN
+
+O Match Monsters não deve se transformar em um jogo no qual o jogador apenas acumula mana para causar dano ou recuperar vida.
+
+O tabuleiro precisa ser parte integrante das estratégias dos monstros.
+
+O jogador deve pensar simultaneamente em:
+
+- Quais cores coletar.
+- Quais cores negar ao adversário.
+- Quais combinações preparar.
+- Como ativar habilidades.
+- Quando evoluir.
+- Quando reforçar.
+- Como aproveitar passivas.
+- Como manipular o tabuleiro.
+- Como reagir aos status.
+- Como combinar as habilidades dos dois monstros.
+- Como administrar jogadas.
+- Como antecipar as ações adversárias.
+
+Cada criatura deve modificar a maneira como o jogador interpreta o tabuleiro.
+
+Diferentes monstros do mesmo elemento devem proporcionar experiências estratégicas diferentes.
+
+Não aumente simplesmente os números para tornar os monstros interessantes.
+
+## 4. NOVA PADRONIZAÇÃO DAS HABILIDADES
+
+Preserve a arquitetura de habilidades primárias, secundárias e passivas solicitada anteriormente.
+
+### Habilidade primária
+
+Ativada automaticamente quando o monstro completa sua mana.
+
+Como regra própria do projeto, toda habilidade primária convencional deverá possuir um componente ofensivo.
+
+Esse componente poderá ser:
+
+- Dano direto.
+- Dano periódico.
+- Dano baseado em cargas.
+- Dano condicionado a marcadores.
+- Ataques múltiplos.
+- Dano desencadeado por ações adversárias.
+- Dano retaliatório.
+- Preparação de uma ativação ofensiva posterior.
+
+Para monstros convencionais, prefira um valor positivo de dano imediato, mesmo que pequeno.
+
+Não deixe todos os curandeiros, defensores, controladores e suportes com habilidades primárias de zero dano.
+
+### Habilidade secundária
+
+Efeito estratégico complementar, normalmente desencadeado pela habilidade primária.
+
+Exemplos:
+
+- Cura.
+- Escudo.
+- Conversão de gemas.
+- Coleta de regiões.
+- Geração de frutas.
+- Drenagem de mana.
+- Aplicação de status.
+- Concessão de jogadas.
+- Criação de marcadores.
+- Consumo de cargas.
+- Transferência de recursos.
+
+### Habilidade passiva
+
+Efeito independente, acionado continuamente ou por eventos definidos.
+
+Exemplos:
+
+- Receber uma carga ao final do turno.
+- Reagir a determinada cor.
+- Reagir à habilidade de um aliado.
+- Reagir ao dano recebido.
+- Alterar a habilidade de acordo com a vida atual.
+- Reagir às combinações de qualquer jogador.
+- Alterar a própria forma.
+- Criar marcadores no tabuleiro.
+
+### Mecânica especial
+
+Utilize quando a criatura possuir um sistema próprio de estados, cargas, transformação, alternância ou interação com peças.
+
+Não force todos os monstros a possuírem simultaneamente uma primária, uma secundária, uma passiva e uma mecânica especial complexa.
+
+Cada efeito adicional deverá consumir parte do orçamento matemático de poder.
+
+## 5. EXCEÇÕES À REGRA DE DANO PRIMÁRIO
+
+A análise do jogo original demonstra que nem toda ativação individual precisa causar dano imediato.
+
+Entretanto, essas exceções devem possuir identidade e progressão ofensiva.
+
+Permita excepcionalmente:
+
+- Criaturas que alternam entre cura e ataque.
+- Criaturas que acumulam cargas para realizar ataques posteriores.
+- Criaturas que convertem defesa em retaliação.
+- Criaturas que aplicam efeitos ofensivos condicionais.
+- Criaturas que dependem de munição ou marcadores.
+
+Uma forma exclusivamente curativa poderá existir quando a própria ativação provocar uma transição obrigatória para uma forma ofensiva.
+
+Uma habilidade de preparação poderá não causar dano imediato se houver um mecanismo ofensivo posterior claramente definido, com custo, condições e limite de preparação.
+
+Não permita exceções que possam sustentar indefinidamente um ciclo exclusivamente defensivo.
+
+Toda exceção deve ser identificada, justificada e testada.
+
+## 6. IDENTIDADE E ESPECIALIZAÇÃO DOS ELEMENTOS
+
+Estabeleça identidades elementais predominantes sem transformar os elementos em classes rígidas.
+
+Não implemente automaticamente um sistema de vantagens e fraquezas semelhante ao de Pokémon.
+
+### Fogo
+
+Identidade predominante:
+
+- Pressão ofensiva.
+- Dano direto.
+- Queimadura.
+- Explosões.
+- Ataques complementares.
+- Coleta de linhas e colunas.
+- Punição de status.
+- Ataques condicionais.
+- Conversão de risco em poder.
+
+Possíveis exceções:
+
+- Proteção acompanhada de queimadura.
+- Cura por ataque.
+- Suporte de mana.
+- Preparação por cargas.
+
+### Água
+
+Identidade predominante:
+
+- Manipulação do tabuleiro.
+- Conversão de elementos.
+- Preparação de combinações.
+- Adaptação.
+- Alternância de formas.
+- Controle situacional.
+- Sinergia com o aliado.
+- Ataques pesados com penalidades.
+
+Possíveis exceções:
+
+- Atacantes de dano crescente.
+- Controle de ações.
+- Ataques múltiplos.
+- Geração de mana compartilhada.
+
+### Terra
+
+Identidade predominante:
+
+- Cura.
+- Regeneração.
+- Frutas.
+- Economia.
+- Escalonamento.
+- Defesa.
+- Recompensas condicionais.
+- Sacrifício de recursos.
+
+Possíveis exceções:
+
+- Munição.
+- Ataques retaliatórios.
+- Dano acumulativo.
+- Pressão ofensiva baseada em recursos.
+
+### Elétrico
+
+Identidade predominante:
+
+- Velocidade.
+- Jogadas adicionais.
+- Alterações na capacidade de ações.
+- Coleta de regiões.
+- Ataques rápidos.
+- Reações em cadeia.
+- Evasão.
+- Marcadores.
+
+Possíveis exceções:
+
+- Escudos retaliatórios.
+- Controle de tabuleiro.
+- Preparação de ataques aliados.
+
+### Psíquico
+
+Identidade predominante:
+
+- Controle.
+- Drenagem.
+- Maldições.
+- Roubo de recursos.
+- Confusão.
+- Interferência.
+- Alteração de custos.
+- Condições baseadas em cores.
+- Manipulação de status.
+
+Possíveis exceções:
+
+- Alternância entre cura e ataque.
+- Geração de mana.
+- Ataques baseados em cargas.
+- Manipulação física do tabuleiro.
+
+As especializações representam tendências de design.
+
+Não obrigue todas as criaturas de um elemento a executarem a mesma função.
+
+## 7. MATRIZ DE ESTILOS E ARQUÉTIPOS
+
+Revise todo o catálogo existente.
+
+Distribua as criaturas entre diferentes estilos:
+
+| Arquétipo | Função predominante |
+|---|---|
+| Atacante rápido | Habilidades frequentes e pressão constante |
+| Atacante pesado | Dano elevado com preparação ou penalidades |
+| Manipulador | Alteração estratégica do tabuleiro |
+| Combador | Preparação de cascatas e ações adicionais |
+| Curandeiro ofensivo | Sustentação acompanhada de dano |
+| Defensor retaliatório | Proteção convertida em pressão |
+| Controlador | Interferência temporária nas ações |
+| Especialista em frutas | Evoluções e reforços |
+| Especialista em mana | Ativação eficiente de habilidades |
+| Acumulador | Preparação por cargas |
+| Finalizador | Recompensas condicionadas a estados específicos |
+| Suporte ofensivo | Melhoria das habilidades do aliado |
+| Inibidor | Negação de recursos |
+| Adaptativo | Mudança de forma ou comportamento |
+| Marcador | Preparação e consumo de efeitos no tabuleiro |
+| Contra-atacante | Reações às ações adversárias |
+| Especialista em risco | Grande poder acompanhado de contrapartidas |
+
+Evite criar seis monstros de cada elemento que sejam variações numéricas da mesma habilidade.
+
+Não concentre todos os efeitos fortes nos mesmos arquétipos.
+
+Garanta que cada criatura tenha:
+
+- Pontos fortes.
+- Pontos fracos.
+- Condições favoráveis.
+- Condições desfavoráveis.
+- Sinergias.
+- Contramedidas.
+- Custo proporcional.
+
+## 8. INTERAÇÃO PROFUNDA COM O TABULEIRO
+
+Esta seção possui prioridade elevada.
+
+O tabuleiro não é apenas uma fonte de mana. Ele deve funcionar como um espaço estratégico compartilhado.
+
+Implemente primitivas reutilizáveis para:
+
+- Converter peças no próprio elemento.
+- Converter peças no elemento aliado.
+- Converter peças em elementos determinados por condições.
+- Converter peças em frutas.
+- Coletar linhas.
+- Coletar colunas.
+- Coletar regiões 2×2.
+- Coletar regiões 3×2.
+- Coletar regiões 3×3.
+- Coletar todas as peças de um tipo.
+- Coletar uma quantidade limitada de peças.
+- Coletar peças marcadas.
+- Remover peças sem conceder recursos.
+- Sacrificar frutas.
+- Embaralhar regiões.
+- Aplicar marcadores.
+- Congelar peças.
+- Bloquear movimentações.
+- Aplicar contadores.
+- Criar efeitos que se propagam durante trocas.
+- Aplicar efeitos que desencadeiam outras coletas.
+- Alterar propriedades de peças.
+- Consumir marcadores para causar dano.
+- Reagir a elementos combinados.
+- Preparar regiões para ativações futuras.
+
+A conversão de gemas é apenas uma das possibilidades. Não transforme todos os monstros em conversores.
+
+Cada operação deverá definir:
+
+- Origem.
+- Proprietário.
+- Destinatário dos recursos.
+- Quantidade de peças.
+- Critério de seleção.
+- Aleatoriedade.
+- Condições.
+- Restrições.
+- Se gera mana.
+- Se gera frutas.
+- Se desencadeia passivas.
+- Se desencadeia bônus de combinação.
+- Se desencadeia cascatas.
+- Se pode provocar novas ativações.
+
+Diferencie conversão, coleta, destruição e combinação natural.
+
+Converter uma gema não concede automaticamente mana.
+
+Coletar seis peças dispersas não equivale necessariamente a realizar uma combinação natural de seis peças.
+
+Não permita que uma habilidade seja erroneamente recompensada com todos os bônus possíveis apenas porque remove várias gemas.
+
+## 9. INTERAÇÕES COM CORES DIFERENTES
+
+Implemente monstros cujas habilidades reagem a elementos que não correspondem ao próprio.
+
+Exemplos conceituais:
+
+- Combinar fogo prepara um bônus ofensivo.
+- Combinar água prepara uma conversão.
+- Combinar terra prepara recuperação.
+- Combinar eletricidade prepara uma coleta especial.
+- Combinar psíquico prepara drenagem.
+- Combinar frutas altera cargas.
+- Combinar o elemento aliado ativa uma reação.
+- Combinar o elemento de um adversário ativa uma condição específica.
+- Combinar determinada sequência de cores altera uma habilidade.
+
+Esses são exemplos de design, não efeitos universais.
+
+As regras devem estar declaradas na definição do monstro.
+
+A regra normal permanece:
+
+Combinações realizadas pelo jogador não concedem mana aos monstros adversários.
+
+Qualquer exceção precisa ser explicitamente representada por uma habilidade, status, cenário ou anomalia.
+
+## 10. SISTEMA AVANÇADO DE MARCADORES
+
+Permita que uma gema possua um elemento e propriedades adicionais.
+
+Exemplos:
+
+- Uma gema azul com marcador ofensivo.
+- Uma gema verde congelada.
+- Uma gema vermelha com contador.
+- Uma gema amarela eletrificada.
+- Uma gema roxa contaminada.
+
+Crie regras específicas para:
+
+- Propriedade do marcador.
+- Aplicação.
+- Propagação.
+- Consumo.
+- Substituição.
+- Coexistência.
+- Duração.
+- Limite de marcadores.
+- Interação com gravidade.
+- Interação com conversão.
+- Interação com coleta.
+- Interação com movimentação.
+
+Não trate todo marcador como um novo elemento.
+
+Permita mecânicas nas quais o adversário possa remover, bloquear ou consumir marcadores para impedir a preparação ofensiva do proprietário.
+
+As informações devem ser visualmente compreensíveis e consultáveis durante a batalha.
+
+## 11. AUDITORIA MATEMÁTICA DO STALLING
+
+Antes de modificar novamente os monstros, identifique a causa real das partidas intermináveis.
+
+Investigue separadamente:
+
+1. Sustentação excessiva por cura.
+2. Sustentação excessiva por escudos.
+3. Redução excessiva de dano.
+4. Reflexão e defesa recursivas.
+5. Geração excessiva de frutas.
+6. Geração excessiva de mana.
+7. Ativações frequentes de habilidades defensivas.
+8. Efeitos de controle que impedem ataques.
+9. Regeneração sem custos proporcionais.
+10. Bônus de cura por combinações.
+11. Ciclos de jogadas adicionais.
+12. Passivas duplicadas.
+13. Escudos que não são consumidos.
+14. Status que não expiram.
+15. Cura periódica processada múltiplas vezes.
+16. Habilidades que não consomem corretamente mana.
+17. IA excessivamente defensiva.
+18. Ausência de condições de encerramento para partidas estagnadas.
+
+Diferencie três problemas distintos:
+
+- Loop técnico: o motor não termina de resolver uma ação.
+- Loop econômico: habilidades recuperam os recursos necessários à própria repetição.
+- Stalling estratégico: jogadores agem normalmente, mas não conseguem produzir progresso suficiente para encerrar a partida.
+
+Cada problema exige uma solução diferente.
+
+Não aplique um limite arbitrário de duração para esconder bugs de resolução.
+
+## 12. MATEMÁTICA DA PRESSÃO OFENSIVA
+
+Continue utilizando os princípios de Transitive Balance, Cost Curves, Power Budget e proporcionalidade estabelecidos anteriormente.
+
+Adicione uma métrica de pressão ofensiva líquida.
+
+Para cada adversário, durante uma janela definida de rodadas:
+
+Pressão líquida = dano efetivamente aplicado à vida − cura efetivamente recebida.
+
+Utilize apenas dano após mitigação e absorção.
+
+Não subtraia novamente escudos que já foram contabilizados na redução do dano efetivo.
+
+Analise separadamente:
+
+- Dano bruto.
+- Dano mitigado.
+- Dano absorvido.
+- Dano efetivo.
+- Cura potencial.
+- Cura efetiva.
+- Sobrecura.
+- Regeneração.
+- Escudos concedidos.
+- Escudos efetivamente consumidos.
+- Escudos desperdiçados.
+- Pressão líquida.
+
+Compare os resultados com a vida máxima, frequência das habilidades e quantidade de oportunidades de ação.
+
+Uma pressão média próxima de zero em confrontos equilibrados prolongados exige investigação.
+
+Também avalie janelas de vários turnos, pois uma estratégia de preparação pode produzir pressão inicialmente baixa e posteriormente elevada.
+
+Não force todos os monstros individualmente a causar mais dano do que curam.
+
+O objetivo é garantir progresso suficiente na partida como um todo e a existência de contramedidas competitivas.
+
+## 13. REBALANCEAMENTO DA CURA
+
+Audite todos os efeitos de recuperação.
+
+Não permita que a cura possua simultaneamente:
+
+- Valor excessivo.
+- Baixo custo de mana.
+- Grande frequência de ativação.
+- Geração de mana.
+- Geração de frutas.
+- Jogadas adicionais.
+- Escudos fortes.
+- Ausência de condições ou penalidades.
+
+Considere o custo de oportunidade de cada efeito.
+
+Uma criatura cuja habilidade causa pouco dano e recupera bastante vida pode ser válida, desde que sua frequência, vulnerabilidades e interações não produzam sustentação infinita.
+
+Avalie diferentes políticas:
+
+- Cura instantânea.
+- Cura periódica.
+- Cura condicionada à vida.
+- Cura condicionada a recursos.
+- Cura por consumo de cargas.
+- Cura por sacrifício.
+- Cura limitada por frequência.
+- Cura com retorno decrescente, quando necessário.
+
+Não aplique todas essas restrições globalmente.
+
+Preserve os curandeiros como opções competitivas.
+
+Não transforme a cura em uma mecânica inútil.
+
+## 14. REBALANCEAMENTO DOS ESCUDOS
+
+Diferencie corretamente:
+
+- Escudo com quantidade de PV.
+- Escudo com cargas.
+- Escudo que bloqueia um ataque completo.
+- Escudo de redução fixa.
+- Escudo de redução percentual.
+- Evasão.
+- Imunidade temporária.
+- Reflexão.
+- Retaliação.
+
+Cada tipo deverá possuir regras próprias de consumo, expiração e acumulação.
+
+Não permita escudos permanentes que se regeneram antes de sofrerem qualquer perda relevante.
+
+Verifique se escudos acumulados excedem indevidamente seus limites.
+
+Não permita que uma combinação de dois monstros mantenha imunidade praticamente permanente sem investimento proporcional.
+
+Uma criatura defensiva pode converter proteção em dano ou em uma oportunidade ofensiva futura.
+
+Não obrigue toda defesa a depender exclusivamente de cura.
+
+## 15. CONTRAMEDIDAS NATURAIS AO STALLING
+
+Crie criaturas e habilidades que funcionem como respostas estratégicas a equipes defensivas.
+
+Exemplos de possibilidades:
+
+- Dano adicional contra adversários com status.
+- Ataques condicionados à presença de escudos.
+- Consumo ou remoção de determinados buffs.
+- Interferência temporária na cura.
+- Ataques que se fortalecem por cargas acumuladas.
+- Dano periódico.
+- Ataques complementares.
+- Efeitos que punem ativações adversárias repetidas.
+- Efeitos que punem determinadas ações.
+- Negação temporária de recursos.
+- Conversão de marcadores em pressão ofensiva.
+- Sacrifício de recursos para preparar ataques pesados.
+
+Não crie um único monstro obrigatório para derrotar equipes defensivas.
+
+Distribua contramedidas entre diferentes elementos e estilos.
+
+Não transforme toda habilidade ofensiva em dano que ignora escudos.
+
+As contramedidas precisam possuir custos, condições, oportunidades de reação e limites.
+
+## 16. PROTEÇÃO EXPLÍCITA CONTRA PARTIDAS INTERMINÁVEIS
+
+Primeiro tente solucionar o stalling por meio do balanceamento estrutural.
+
+Entretanto, partidas competitivas precisam possuir uma condição de encerramento mesmo em situações extremas.
+
+Não encontrei uma regra pública suficientemente detalhada do Plato para resolução antistalling. Portanto, os mecanismos seguintes são propostas próprias do projeto.
+
+Crie uma política configurável de pressão de arena para partidas excepcionalmente longas.
+
+Como configuração experimental inicial:
+
+- Até a 12ª rodada completa: regras normais.
+- A partir da 13ª rodada: redução progressiva da efetividade de cura e novos escudos.
+- A cada nova rodada, redução adicional de 10 pontos percentuais.
+- A redução deve possuir um piso definido e nunca produzir valores negativos.
+- Limite experimental de 24 rodadas completas.
+
+Exemplo:
+
+| Rodada | Efetividade de cura e novos escudos |
+|---|---|
+| 1–12 | 100% |
+| 13 | 90% |
+| 14 | 80% |
+| 15 | 70% |
+| 16 | 60% |
+| 17 | 50% |
+
+Esses valores são hipóteses iniciais para testes.
+
+Compare essa proposta com outras políticas explícitas, como redução progressiva da vida máxima ou morte súbita.
+
+Não acumule diferentes penalidades indiscriminadamente.
+
+Selecione a política que cause menor interferência nas partidas normais.
+
+Caso o limite final seja atingido:
+
+- Termine a rodada completa para preservar oportunidades equivalentes.
+- Compare a proporção de vida restante em relação à vida inicial de cada jogador.
+- Em caso de igualdade, declare empate.
+- Não utilize sorteio oculto para decidir o vencedor.
+
+Teste a justiça desse critério, incluindo a vantagem inicial de 5 PV do segundo jogador.
+
+Defina também um limite técnico explícito de ações manuais consecutivas no mesmo turno, suficientemente alto para não prejudicar combos normais e calibrado por simulações.
+
+Um limite de rodadas sozinho não resolve um turno que nunca termina.
+
+Não contabilize cascatas e habilidades automáticas como novas ações manuais.
+
+A interface deverá informar claramente:
+
+- A existência da política antistalling.
+- Quando ela será ativada.
+- Sua efetividade atual.
+- O limite de rodadas.
+- O critério de encerramento.
+
+Não manipule a geração aleatória para forçar o fim da partida.
+
+Não penalize exclusivamente quem estiver vencendo ou perdendo.
+
+A política deve ser simétrica, previsível e documentada.
+
+## 17. FRUTAS, EVOLUÇÕES E REFORÇOS
+
+Preserve inicialmente:
+
+- Quatro frutas para evolução.
+- Uma jogada para evolução.
+- Quatro frutas para boost.
+- Uma jogada para boost.
+- Quatro unidades de mana concedidas pelo boost.
+
+Investigue especialmente monstros que:
+
+- Geram frutas.
+- Curam ao coletar frutas.
+- Recebem cura ao exceder seu inventário.
+- Transformam peças em frutas.
+- Coletam todas as frutas.
+- Sacrificam frutas.
+- Recuperam jogadas.
+- Geram mana para si mesmos ou aliados.
+
+A combinação dessas propriedades pode permitir ciclos excessivos de cura, evolução e reforço.
+
+Verifique o limite atual de armazenamento de frutas.
+
+Caso o limite original não possa ser confirmado, defina e teste uma política própria, documentando-a.
+
+Frutas excedentes não devem gerar cura automaticamente para todos os monstros.
+
+Esse comportamento deve existir exclusivamente quando fizer parte de uma habilidade específica.
+
+Evite que uma evolução conceda simultaneamente aumento exagerado de dano, cura, geração de mana, frutas e capacidade de jogadas.
+
+## 18. REVISÃO DO MATCH BONUS
+
+Preserve a estrutura de referência:
+
+- Combinação de 3: coleta normal.
+- Combinação de 4: uma jogada adicional.
+- Combinação de 5: uma jogada adicional e recuperação de 5 PV.
+- Combinação de 6 ou mais: uma jogada adicional, recuperação de 5 PV e 5 de dano.
+
+Respeite as diferenças entre o modo Normal e Match Bonus.
+
+Não conceda recompensas de combinações naturais indevidamente a coletas de peças dispersas realizadas por habilidades.
+
+Audite a frequência de combinações de cinco ou mais peças.
+
+Verifique se a cura fornecida pelo Match Bonus está sendo duplicada ou aplicada indevidamente durante cascatas e habilidades.
+
+Não remova essas recompensas simplesmente porque algumas partidas estão demorando demais.
+
+Identifique primeiro se o problema está nas regras, no motor ou nas sinergias.
+
+## 19. RESTRIÇÕES DE SELEÇÃO NO MODO CLÁSSICO
+
+Implemente obrigatoriamente:
+
+- Dois monstros por jogador.
+- Dois elementos diferentes dentro de cada equipe.
+- Proibição da mesma espécie entre os dois jogadores.
+- Proibição de contornar a restrição por skins.
+- Proibição de selecionar diretamente uma forma evoluída que deveria ser obtida durante a partida.
+
+Exemplo válido:
+
+Jogador A: Ignix de fogo e Bubblin de água.
+
+Jogador B: Cindrake de fogo e Pebblor de terra.
+
+Nesse caso, os dois jogadores possuem um monstro de fogo, mas são espécies diferentes.
+
+Exemplo inválido:
+
+Jogador A: Ignix e Bubblin.
+
+Jogador B: Ignix e Pebblor.
+
+A espécie Ignix está duplicada.
+
+### Draft
+
+Preserve a estrutura de seleção alternada.
+
+No Draft clássico, nenhum elemento já selecionado poderá ser repetido por qualquer participante durante a seleção.
+
+Os quatro monstros selecionados deverão possuir quatro elementos distintos.
+
+### Escolha Livre
+
+Permita que adversários selecionem elementos iguais, mas não a mesma espécie.
+
+Se a seleção for simultânea e ocorrer conflito:
+
+- Resolva o conflito no servidor.
+- Utilize um critério imparcial previamente definido.
+- Solicite nova seleção ao participante afetado.
+- Não substitua automaticamente seu monstro sem consentimento.
+- Não revele desnecessariamente as demais escolhas secretas.
+- Não conceda vantagem adicional injustificada a quem possui prioridade.
+
+### Identidade de espécie
+
+Utilize identificadores de família evolutiva, não apenas nome, skin ou ID da aparência.
+
+Uma skin não representa uma espécie diferente.
+
+Mudanças de elemento durante evoluções especiais são permitidas quando fazem parte da mecânica da criatura.
+
+Não invalide retroativamente uma equipe cuja seleção inicial era legítima.
+
+## 20. RESTRIÇÕES PARA MULTIPLAYER EXPANDIDO
+
+Não aplique automaticamente a exclusividade elemental global do Draft clássico em partidas de três a seis jogadores.
+
+Com apenas cinco elementos básicos, essa política poderia tornar a composição das equipes impossível.
+
+Permita configurações independentes para:
+
+- Duplicação de espécies.
+- Duplicação de elementos entre participantes.
+- Duplicação de elementos dentro da própria equipe.
+- Exclusividade entre aliados.
+- Exclusividade global.
+- Criaturas banidas.
+- Draft alternado.
+
+Preserve o modo clássico com suas restrições próprias.
+
+Valide previamente se o catálogo comporta a configuração escolhida.
+
+## 21. REVISÃO DAS SINERGIAS ENTRE MONSTROS
+
+Não avalie apenas habilidades individuais.
+
+Teste combinações como:
+
+- Cura + cura.
+- Cura + escudo.
+- Escudo + reflexão.
+- Cura + geração de frutas.
+- Geração de frutas + boost.
+- Conversão de gemas + geração de mana.
+- Geração de mana + ataques complementares.
+- Controle + controle.
+- Controle + cura.
+- Jogadas adicionais + conversão.
+- Marcadores + coleta.
+- Cargas + ações adicionais.
+- Ataques condicionados a status + aplicação de status.
+
+Uma criatura equilibrada individualmente pode tornar-se excessivamente forte em determinada dupla.
+
+Uma dupla de espécies diferentes ainda pode produzir stalling. A proibição de monstros idênticos não substitui o balanceamento de sinergias.
+
+Investigue ciclos que financiam a própria repetição.
+
+O ganho de recursos de uma habilidade não deve permitir que ela se repita indefinidamente sem custo líquido relevante.
+
+## 22. INTELIGÊNCIA ARTIFICIAL E COMPORTAMENTO DEFENSIVO
+
+Revise a função de avaliação dos bots.
+
+Investigue se a IA está atribuindo peso excessivo a:
+
+- Cura.
+- Escudo.
+- Sobrevivência imediata.
+- Frutas.
+- Bloqueio de mana.
+- Negação de ações.
+
+A IA deve considerar oportunidades de finalizar a partida.
+
+Não permita que o bot escolha indefinidamente ações defensivas quando existe uma alternativa ofensiva claramente vantajosa.
+
+Implemente agentes distintos para testes:
+
+- Atacante.
+- Defensivo.
+- Especialista em stalling.
+- Especialista em frutas.
+- Especialista em combos.
+- Controlador.
+- Estratégia equilibrada.
+- Agente de busca tática.
+
+O agente especializado em stalling deverá tentar encontrar deliberadamente combinações abusivas, ciclos e estados de estagnação.
+
+Não enfraqueça artificialmente os bots para esconder desequilíbrios.
+
+Não conceda conhecimento privilegiado do RNG.
+
+## 23. SIMULAÇÕES E MÉTRICAS
+
+Execute simulações automatizadas utilizando o motor real.
+
+Compare:
+
+1. Estado anterior às correções.
+2. Estado após correção dos bugs.
+3. Estado após rebalanceamento estrutural.
+4. Estado após aplicação da política antistalling, caso necessária.
+
+Meça:
+
+- Duração média.
+- Duração mediana.
+- Percentil 90 de duração.
+- Percentil 95 de duração.
+- Percentil 99 de duração.
+- Frequência de partidas excepcionalmente longas.
+- Frequência de mortes prematuras.
+- Dano efetivo por rodada.
+- Cura efetiva por rodada.
+- Pressão ofensiva líquida.
+- Escudos consumidos.
+- Ativações defensivas consecutivas.
+- Tempo entre ataques.
+- Frequência de evoluções.
+- Frequência de boosts.
+- Ações por turno.
+- Ciclos de recursos.
+- Frequência de ativação da política antistalling.
+- Taxa de empate.
+- Taxa de vitória por arquétipo.
+- Desempenho das duplas defensivas.
+
+Como objetivos experimentais iniciais:
+
+- Duração mediana de cinco a nove rodadas completas.
+- Percentil 95 preferencialmente abaixo de 15 rodadas.
+- Partidas acima de 20 rodadas como eventos raros.
+- Ausência de loops técnicos.
+- Ausência de ciclos econômicos infinitos.
+- Contrajogabilidade contra equipes defensivas.
+- Preservação da competitividade dos curandeiros e defensores.
+- Ausência de retorno ao problema anterior de mortes extremamente precoces.
+
+Essas metas devem ser calibradas, não artificialmente impostas aos resultados.
+
+Execute milhares de partidas, conforme os recursos disponíveis.
+
+Utilize sementes independentes para validar a configuração final.
+
+Não invente números ou resultados.
+
+## 24. REDESENHO DE MONSTROS PROBLEMÁTICOS
+
+Revise todas as espécies e evoluções existentes.
+
+Quando um monstro estiver estruturalmente desbalanceado, permita redesenhar sua habilidade em vez de apenas modificar valores.
+
+Exemplo ilustrativo de habilidade problemática:
+
+- Custo: 4 mana.
+- Cura: 20 PV.
+- Escudo: 10 PV.
+- Geração de mana: 2.
+- Passiva: regeneração automática.
+
+Essa criatura possui múltiplas fontes de sustentação e reciclagem de recursos.
+
+Possível reformulação:
+
+- Habilidade primária: dano moderado.
+- Efeito secundário: cura condicionada.
+- Passiva: acumulação limitada de cargas.
+
+A reformulação deverá respeitar seu arquétipo e orçamento matemático.
+
+Não utilize os valores ilustrativos como parâmetros obrigatórios.
+
+Não modifique monstros que já estejam funcionando corretamente sem justificativa.
+
+Evite transformar todas as habilidades em dano acompanhado de cura ou conversão.
+
+Crie diversidade real.
+
+## 25. APRESENTAÇÃO DAS HABILIDADES
+
+Na seleção de monstros, apresente claramente:
+
+- Elemento.
+- Arquétipo.
+- Custo de mana.
+- Habilidade primária.
+- Efeito secundário.
+- Passiva, quando existente.
+- Mecânica especial, quando existente.
+- Evolução.
+- Condições.
+- Pontos fortes.
+- Limitações.
+- Sinergias.
+
+Na ficha avançada, apresente:
+
+- Fórmulas.
+- Valores.
+- Probabilidades.
+- Durações.
+- Limites de cargas.
+- Custo efetivo.
+- Dano potencial.
+- Cura potencial.
+- Interações com o tabuleiro.
+- Reações às ações adversárias.
+- Exceções.
+
+As informações devem ser derivadas das definições reais do motor.
+
+Não exiba habilidades passivas inexistentes.
+
+Não use descrições vagas como "gera muita energia" ou "causa dano poderoso".
+
+Durante a batalha, permita consultar essas informações rapidamente.
+
+## 26. ANIMAÇÕES E EXPLICAÇÃO DAS NOVAS MECÂNICAS
+
+Toda interação relevante deverá possuir feedback visual.
+
+Conversão:
+
+- Destacar as gemas afetadas.
+- Mostrar a mudança de elemento.
+- Resolver novas combinações.
+
+Coleta:
+
+- Destacar as peças coletadas.
+- Mostrar os recursos efetivamente concedidos.
+- Identificar o destinatário.
+
+Marcadores:
+
+- Mostrar criação.
+- Mostrar propagação.
+- Mostrar consumo.
+- Mostrar expiração.
+
+Passivas:
+
+- Identificar o monstro responsável.
+- Mostrar o efeito desencadeado.
+
+Cargas:
+
+- Exibir contador visível.
+- Animar ganho e consumo.
+
+Alternância de formas:
+
+- Alterar a apresentação visual.
+- Atualizar imediatamente a descrição da habilidade.
+
+Antistalling:
+
+- Informar ativação.
+- Mostrar redução de efetividade.
+- Exibir rodadas restantes.
+
+Preserve o cronômetro individual de 25 segundos por ação, os espaços visuais de jogadas, o feedback de urgência e a fluidez anteriormente solicitada.
+
+## 27. TESTES OBRIGATÓRIOS
+
+Crie e execute testes específicos para:
+
+- Habilidades primárias convencionais com componente ofensivo.
+- Exceções ofensivas condicionais.
+- Alternância entre formas ofensivas e curativas.
+- Cura periódica.
+- Cura acima da vida máxima.
+- Escudos consumíveis.
+- Escudos acumulativos.
+- Expiração de escudos.
+- Reflexão.
+- Retaliação.
+- Dano periódico.
+- Conversão de gemas.
+- Coleta de regiões.
+- Marcadores.
+- Consumo de marcadores.
+- Interações com cores diferentes.
+- Reações a aliados.
+- Reações a adversários.
+- Frutas excedentes.
+- Evolução.
+- Boost.
+- Ciclos de mana.
+- Ciclos de frutas.
+- Ciclos de jogadas.
+- Controle permanente.
+- Duplas defensivas.
+- Equipes com quatro espécies distintas.
+- Duplicação de espécies no clássico.
+- Tentativa de contornar a restrição por skins.
+- Conflitos de seleção simultânea.
+- Restrições do Draft.
+- Evoluções que alteram elemento.
+- Multiplayer com três a seis jogadores.
+- Ativação da política antistalling.
+- Redução de cura.
+- Redução de novos escudos.
+- Encerramento por limite de rodadas.
+- Empates.
+- Turnos excepcionalmente longos.
+- Reconexão durante partidas prolongadas.
+
+Teste particularmente partidas entre dois agentes especializados em sustentação, utilizando equipes válidas e diferentes.
+
+Não declare o stalling resolvido apenas porque uma partida isolada terminou normalmente.
+
+## 28. DOCUMENTAÇÃO PARA AUDITORIA INDEPENDENTE
+
+Crie ou atualize:
+
+- GAME_RULES.md
+- RULES_REFERENCE.md
+- ELEMENT_IDENTITIES.md
+- MONSTER_DESIGN_GUIDE.md
+- MONSTER_SCHEMA.md
+- MONSTER_CATALOG.md
+- BOARD_INTERACTIONS.md
+- STATUS_SYSTEM.md
+- SELECTION_RULES.md
+- POWER_BUDGET.md
+- BALANCING.md
+- ANTISTALLING.md
+- SYNERGY_MATRIX.md
+- SIMULATION_REPORT.md
+- TESTING.md
+- IMPLEMENTATION_STATUS.md
+- KNOWN_ISSUES.md
+- CHANGELOG.md
+
+Diferencie claramente:
+
+- Regras confirmadas do Plato.
+- Tendências observadas no catálogo original.
+- Adaptações próprias.
+- Hipóteses de balanceamento.
+- Resultados medidos.
+- Comportamentos ainda não confirmados.
+
+Inclua versões, sementes, parâmetros, comandos de reprodução e resultados reais.
+
+Prepare o projeto para que o DeepSeek possa verificar os mecanismos independentemente após a exportação ao GitHub.
+
+## 29. CRITÉRIOS DE ACEITAÇÃO
+
+A revisão somente será considerada satisfatória quando:
+
+- As partidas apresentarem progresso ofensivo consistente.
+- Estratégias defensivas não produzirem sustentação indefinida.
+- Cura e escudos continuarem estrategicamente relevantes.
+- Habilidades primárias convencionais possuírem componente ofensivo.
+- Exceções tiverem justificativa e progressão ofensiva.
+- Os cinco elementos possuírem identidades reconhecíveis.
+- Monstros do mesmo elemento apresentarem estilos diferentes.
+- A interação com o tabuleiro for profunda e diversificada.
+- Passivas e habilidades secundárias forem realmente funcionais.
+- O mesmo monstro não puder ser selecionado pelos dois jogadores no clássico.
+- O Draft respeitar suas restrições elementais.
+- Ciclos abusivos forem investigados e corrigidos.
+- As partidas excepcionalmente longas possuírem encerramento explícito.
+- O problema anterior de dano explosivo não retornar.
+- As descrições corresponderem ao motor.
+- Os testes e simulações estiverem documentados.
+
+## 30. INSTRUÇÃO FINAL
+
+Não transforme todos os monstros em atacantes genéricos.
+
+Não elimine curandeiros, defensores ou controladores.
+
+Não force todas as criaturas a possuírem muitas habilidades.
+
+Não trate conversão de gemas como a única interação possível com o tabuleiro.
+
+Não aplique um aumento global de dano.
+
+Não aplique uma redução global de cura sem investigação.
+
+Não introduza vantagens elementais universais não solicitadas.
+
+Não manipule o RNG.
+
+Não utilize uma morte súbita para ocultar bugs.
+
+Não invente resultados de simulação.
+
+Estude profundamente a filosofia estratégica do Match Monsters original e adapte seus princípios ao nosso catálogo, preservando a identidade própria e a arquitetura expansível.
+
+O resultado deve ser um jogo no qual monstros ofensivos, defensivos, controladores, manipuladores e suportes sejam igualmente interessantes, mas nenhuma estratégia consiga impedir indefinidamente o encerramento da partida.
+
+Implemente efetivamente as alterações no projeto existente.
+
+Execute os testes e as simulações disponíveis.
+
+Corrija os problemas encontrados.
+
+Atualize a documentação.
+
+Prepare o projeto para auditoria independente pelo DeepSeek.
+
+Comece imediatamente.

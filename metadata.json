@@ -1,0 +1,6 @@
+{
+  "name": "Match Monsters",
+  "description": "Batalhas estratégicas Match-3 multiplayer em tempo real com 60 monstros elementais, evolução, modos cooperativos e servidor autoritativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
