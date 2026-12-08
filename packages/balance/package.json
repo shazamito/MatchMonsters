@@ -1,0 +1,9 @@
+{
+  "name": "@mm/balance",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "Modelos matemáticos de balanceamento (orçamento de poder, uptime, índice evolutivo).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@mm/engine": "*", "@mm/content": "*" }
+}

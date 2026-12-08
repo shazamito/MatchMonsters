@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "match-monsters",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
+  // Desenvolvimento local: SESSION_SECRET pode vir de .dev.vars (ver .dev.vars.example).
+  "vars": {
+    "ENVIRONMENT": "development",
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173"
+  },
+  "observability": { "enabled": true },
+  "env": {
+    // Preview: publicar somente com autorização explícita do proprietário.
+    // Antes: `npx wrangler secret put SESSION_SECRET --env preview`.
+    "preview": {
+      "name": "match-monsters-preview",
+      "vars": { "ENVIRONMENT": "preview", "ALLOWED_ORIGINS": "" },
+      "durable_objects": {
+        "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }]
+      }
+    }
+  }
+}

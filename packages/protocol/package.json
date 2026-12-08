@@ -1,0 +1,9 @@
+{
+  "name": "@mm/protocol",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "Protocolo versionado cliente/servidor (schemas Zod).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@mm/engine": "*", "zod": "^4.6.7" }
+}

@@ -1,0 +1,2 @@
+# Copie para .dev.vars (não versionado). Gere com: node -e "console.log(crypto.randomBytes(32).toString('hex'))"
+SESSION_SECRET=

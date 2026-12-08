@@ -1,0 +1,13 @@
+{
+  "name": "@mm/content",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "description": "Catálogo versionado de monstros (dados) do Match Monsters.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mm/engine": "*"
+  }
+}
