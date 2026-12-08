@@ -56,6 +56,11 @@ function Home() {
 
   return (
     <main className="home">
+      <nav className="portal-bar" aria-label="Portal Tabletop Apps">
+        <a className="portal-link" href="/">
+          ← Tabletop Apps
+        </a>
+      </nav>
       <header className="hero">
         <div className="hero-gems" aria-hidden="true">
           {(['fire', 'water', 'earth', 'electric', 'psychic', 'fruit'] as const).map((c) => (

@@ -2,7 +2,7 @@
 
 Match-3 tático **multiplayer online para 2 a 4 pessoas** — duelo 1x1, todos contra todos (3 ou 4) e equipes 2x2. Sem bots, modo solo ou adversário de IA. Servidor autoritativo em Cloudflare Workers + Durable Objects; cliente React.
 
-> Estado: **alfa local**. Nada foi implantado em produção ou preview. Detalhes em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+> Estado: **publicado em produção na Cloudflare** (`https://match-monsters.campus-alt.workers.dev/match-monsters/`, preparado para proxy sob `https://ttapps.pages.dev/match-monsters/`). Detalhes em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) e [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Começar
 
@@ -10,10 +10,10 @@ Requisitos: Node ≥ 20.19 (testado com 25.8), Windows/macOS/Linux.
 
 ```
 npx -y npm@11 install      # o npm 10.1 global falha com peer deps
-npm run dev                # Worker http://127.0.0.1:8787 + Vite http://localhost:5173
+npm run dev                # Worker http://127.0.0.1:8787/match-monsters/ + Vite http://localhost:5173/match-monsters/
 ```
 
-Abra http://localhost:5173 em duas janelas/navegadores (sessões diferentes), crie a sala numa e entre com o código na outra.
+Abra http://localhost:5173/match-monsters/ em duas janelas/navegadores (sessões diferentes), crie a sala numa e entre com o código na outra.
 
 ## Comandos
 

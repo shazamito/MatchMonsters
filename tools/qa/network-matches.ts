@@ -1,6 +1,6 @@
 /**
  * QA multiplayer real: clientes WebSocket independentes contra o Worker (wrangler dev ou preview autorizado).
- * Uso: npm run dev:server  (em outro terminal)  e  npm run test:multiplayer [-- --base http://localhost:8787 --actions 10 --modes duel,ffa3]
+ * Uso: npm run dev:server  (em outro terminal)  e  npm run test:multiplayer [-- --base http://127.0.0.1:8787/match-monsters --actions 10 --modes duel,ffa3]
  * Partida completa até eliminação/limite pela rede: --modes duel --actions 1000 (sem desistências se a partida terminar antes).
  * Cobre: duelo, FFA3, FFA4, 2x2; 5º participante sem assento; espectador sem ação; reconexão mantendo prazo;
  * actionId duplicado; convergência de snapshot entre todos os clientes; desistência até o fim;
@@ -16,7 +16,7 @@ const arg = (name: string, def: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] ? args[i + 1]! : def;
 };
-const opts: QaOptions = { base: arg('base', 'http://localhost:8787') };
+const opts: QaOptions = { base: arg('base', 'http://127.0.0.1:8787/match-monsters').replace(/\/+$/, '') };
 const ACTIONS = Number(arg('actions', '8'));
 const MODES = arg('modes', 'duel,ffa3,ffa4,team2v2').split(',') as Mode[];
 

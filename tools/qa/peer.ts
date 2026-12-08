@@ -1,7 +1,7 @@
 /**
  * Participante de QA (somente ferramenta de teste manual/e2e; nunca faz parte do app ou do matchmaking).
  * Entra numa sala existente, fica pronto, escolhe uma equipe válida e faz trocas válidas no próprio turno.
- * Uso: npx tsx tools/qa/peer.ts --code ABC234 [--base http://127.0.0.1:8787] [--name QA] [--minutes 10] [--delay 1500]
+ * Uso: npx tsx tools/qa/peer.ts --code ABC234 [--base http://127.0.0.1:8787/match-monsters] [--name QA] [--minutes 10] [--delay 1500]
  */
 import { CATALOG } from '@mm/content';
 import { validateTeam } from '@mm/engine';
@@ -12,7 +12,7 @@ const arg = (k: string, d: string) => {
   const i = args.indexOf(`--${k}`);
   return i >= 0 && args[i + 1] ? args[i + 1]! : d;
 };
-const base = arg('base', 'http://127.0.0.1:8787');
+const base = arg('base', 'http://127.0.0.1:8787/match-monsters').replace(/\/+$/, '');
 const code = arg('code', '');
 const name = arg('name', 'QA');
 const minutes = Number(arg('minutes', '10'));

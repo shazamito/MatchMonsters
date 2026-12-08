@@ -12,7 +12,8 @@ async function person(browser: Browser, name: string): Promise<Page> {
   page.on('pageerror', (e) => {
     throw new Error(`${name}: erro de página: ${e.message}`);
   });
-  await page.goto('/');
+  await page.goto('/match-monsters/');
+  await expect(page.locator('a.portal-link[href="/"]')).toHaveText('← Tabletop Apps');
   await page.getByPlaceholder('Jogador').fill(name);
   await page.getByPlaceholder('Jogador').blur();
   return page;
@@ -33,11 +34,11 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
 
   // Criar sala (duelo é o padrão) e entrar pelo código.
   await ana.getByRole('button', { name: 'Criar e convidar' }).click();
-  await expect(ana).toHaveURL(/\/sala\/[A-Z0-9]{6}$/);
+  await expect(ana).toHaveURL(/\/match-monsters\/sala\/[A-Z0-9]{6}$/);
   const code = ana.url().split('/').pop()!;
   await beto.getByLabel('Código da sala').fill(code);
   await beto.getByRole('button', { name: 'Entrar' }).click();
-  await expect(beto).toHaveURL(new RegExp(`/sala/${code}$`));
+  await expect(beto).toHaveURL(new RegExp(`/match-monsters/sala/${code}$`));
 
   // Lobby: ambos prontos, anfitrião inicia.
   await expect(ana.getByText('Beto')).toBeVisible();
@@ -90,14 +91,17 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
   expect(out).toContain('replay idêntico');
 });
 
-test('páginas estáticas sem rolagem horizontal no celular', async ({ browser }) => {
+test('páginas estáticas e redirecionamentos sem rolagem horizontal no celular', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  await page.goto('/regras');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/match-monsters\/$/);
+  await page.goto('/match-monsters/regras');
   await expect(page.getByRole('heading', { name: 'Regras e glossário' })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.goto('/monstropedia');
+  await page.goto('/match-monsters/monstropedia');
+  await expect(page.getByRole('heading', { name: 'Monstropédia' })).toBeVisible();
   const overflow2 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow2).toBeLessThanOrEqual(0);
 });

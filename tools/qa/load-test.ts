@@ -4,7 +4,7 @@
  * convergência e erros. Recusa alvos não locais sem --allow-remote (evita carga acidental em produção).
  *
  * Uso: npm run dev:server  (outro terminal)
- *      npm run load-test -- --rooms 20 --actions 12 [--base http://127.0.0.1:8787]
+ *      npm run load-test -- --rooms 20 --actions 12 [--base http://127.0.0.1:8787/match-monsters]
  */
 import { percentiles } from '../simulation/lib/aggregate.ts';
 import { QaClient, createRoom, newSession, type QaOptions } from './client.ts';
@@ -14,7 +14,7 @@ const arg = (k: string, d: string) => {
   const i = args.indexOf(`--${k}`);
   return i >= 0 && args[i + 1] ? args[i + 1]! : d;
 };
-const opts: QaOptions = { base: arg('base', 'http://127.0.0.1:8787') };
+const opts: QaOptions = { base: arg('base', 'http://127.0.0.1:8787/match-monsters').replace(/\/+$/, '') };
 const ROOMS = Number(arg('rooms', '10'));
 const ACTIONS = Number(arg('actions', '10'));
 const host = new URL(opts.base).hostname;

@@ -6,17 +6,18 @@
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/ws/*"]
+    "not_found_handling": "none",
+    "run_worker_first": ["/match-monsters/api/*", "/match-monsters/ws/*", "/api/*", "/ws/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
-  // Desenvolvimento local: SESSION_SECRET pode vir de .dev.vars (ver .dev.vars.example).
+  // Produção: configure SESSION_SECRET via `npx wrangler secret put SESSION_SECRET`.
+  // Dev local: `apps/server/scripts/dev.mjs` sobrescreve ENVIRONMENT=development e ALLOWED_ORIGINS locais.
   "vars": {
-    "ENVIRONMENT": "development",
-    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173"
+    "ENVIRONMENT": "production",
+    "ALLOWED_ORIGINS": "https://ttapps.pages.dev,https://match-monsters.campus-alt.workers.dev"
   },
   "observability": { "enabled": true },
   "env": {
@@ -24,7 +25,10 @@
     // Antes: `npx wrangler secret put SESSION_SECRET --env preview`.
     "preview": {
       "name": "match-monsters-preview",
-      "vars": { "ENVIRONMENT": "preview", "ALLOWED_ORIGINS": "" },
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "ALLOWED_ORIGINS": "https://ttapps.pages.dev"
+      },
       "durable_objects": {
         "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }]
       }

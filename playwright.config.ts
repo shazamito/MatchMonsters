@@ -29,7 +29,7 @@ export default defineConfig({
   webServer: {
     command: 'node apps/server/scripts/dev.mjs',
     env: { PORT: String(PORT) },
-    url: `http://127.0.0.1:${PORT}/api/health`,
+    url: `http://127.0.0.1:${PORT}/match-monsters/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: 'ignore',

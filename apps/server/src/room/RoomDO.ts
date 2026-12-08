@@ -32,11 +32,15 @@ export interface RoomSummary {
  */
 export class RoomDO extends DurableObject<Env> {
   private auth: RoomAuthority | null = null;
+  private scheduledAlarmAt: number | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Keepalive sem acordar o Durable Object da hibernação (economia de cota gratuita).
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
-      const rec = await ctx.storage.get<RoomRecord>(STORAGE_KEY);
+      const [rec, existingAlarm] = await Promise.all([ctx.storage.get<RoomRecord>(STORAGE_KEY), ctx.storage.getAlarm()]);
+      this.scheduledAlarmAt = existingAlarm ?? null;
       if (!rec) return;
       this.auth = new RoomAuthority(rec, realEnv);
       const connected = new Set<string>();
@@ -100,6 +104,14 @@ export class RoomDO extends DurableObject<Env> {
     const att = ws.deserializeAttachment() as Attachment | null;
     if (!att || att.replaced || !this.auth) return;
     const raw = typeof message === 'string' ? message : '';
+    if (raw === 'ping') {
+      try {
+        ws.send('pong');
+      } catch {
+        /* socket encerrando */
+      }
+      return;
+    }
     await this.apply(this.auth.message(att.sessionId, raw));
   }
 
@@ -125,6 +137,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
+    this.scheduledAlarmAt = null;
     if (!this.auth) return;
     await this.apply(this.auth.alarm());
   }
@@ -146,6 +159,7 @@ export class RoomDO extends DurableObject<Env> {
     // Persistir ANTES de notificar: um evento enviado nunca é perdido por reinício.
     if (e.destroy) {
       await this.ctx.storage.deleteAlarm();
+      this.scheduledAlarmAt = null;
       await this.ctx.storage.deleteAll();
     } else if (e.persist) {
       await this.ctx.storage.put(STORAGE_KEY, this.auth.rec);
@@ -176,7 +190,16 @@ export class RoomDO extends DurableObject<Env> {
 
   private async schedule(): Promise<void> {
     const next = this.auth?.nextAlarmAt() ?? null;
-    if (next === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 10));
+    if (next === null) {
+      if (this.scheduledAlarmAt !== null) {
+        await this.ctx.storage.deleteAlarm();
+        this.scheduledAlarmAt = null;
+      }
+      return;
+    }
+    const target = Math.max(next, Date.now() + 10);
+    if (this.scheduledAlarmAt === target) return;
+    await this.ctx.storage.setAlarm(target);
+    this.scheduledAlarmAt = target;
   }
 }

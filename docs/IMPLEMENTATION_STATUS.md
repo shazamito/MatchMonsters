@@ -1,14 +1,14 @@
 # Estado da implementação
 
-Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, Node v25.8.0). **Alfa local**: nada foi implantado em preview nem em produção.
+Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, Node v25.8.0). **Publicada em produção na Cloudflare** (autorizada pelo proprietário): Worker `match-monsters` em `https://match-monsters.campus-alt.workers.dev/match-monsters/`, preparado para proxy sob `https://ttapps.pages.dev/match-monsters/`.
 
 ## Critérios de aceitação (§71)
 
 | Critério | Estado | Código | Verificação |
 |---|---|---|---|
-| 2 humanos criam sala e concluem partida online; FFA3/FFA4/2x2; 5º recusado | **completo (local)** | `apps/server/src/room/*`, `apps/web` | `test:multiplayer` (4 modos; duelo até eliminação pela rede), `test:e2e`, `room.test.ts` |
+| 2 humanos criam sala e concluem partida online; FFA3/FFA4/2x2; 5º recusado | **completo** | `apps/server/src/room/*`, `apps/web` | `test:multiplayer` local (4 modos; duelo até eliminação) + duelo real em produção, `test:e2e`, `room.test.ts` |
 | Sem bots, solo, PvE, IA ou LLM; máx. 4 | completo | protocolo/autoridade limitam a 4 | `room.test.ts` "[R] quinto jogador", auditoria do legado |
-| Autoridade, identidade, prazos, snapshots, RNG, reconexão | completo (local) | `authority.ts`, `session.ts`, `publicView` | integração + fuzz + rede real (idempotência, reconexão, convergência por hash, replay público) |
+| Autoridade, identidade, prazos, snapshots, RNG, reconexão | completo | `authority.ts`, `session.ts`, `publicView`, `RoomDO.ts` | integração + fuzz + rede local + produção Cloudflare (sessão, reconexão, idempotência, convergência por hash, replay público) |
 | 30 espécies / 60 formas, descrições do motor | completo (arte procedural provisória) | `packages/game-content` | `catalog.test.ts`, `validate:content` |
 | Família proibida entre adversários; Draft/Livre | completo | `selection.ts` | `selection.test.ts`, `room.test.ts` |
 | Tabuleiro, troca inválida sem custo, propriedade de recursos | completo | `board.ts`, `engine.ts` | `board.test.ts`, `rules.test.ts` |
@@ -22,9 +22,9 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Layout, gemas, animações, mobile | parcial (sem som) | `apps/web` | E2E (sem rolagem horizontal no celular); inspeção manual no navegador |
 | Fichas 3 níveis, histórico, acessibilidade | parcial (histórico não volta na reconexão) | `MonsterSheet.tsx`, `Battle.tsx` | manual |
 | Testes executados, limitações transparentes | completo | — | abaixo |
-| Build, deploy documentado, sem segredos | parcial | `DEPLOYMENT.md` | build ok; preview **não** executado (exige autorização) |
+| Build, deploy documentado, sem segredos | completo | `DEPLOYMENT.md`, `wrangler.jsonc`, `apps/server/src/http.ts` | build ok; deploy em produção Cloudflare + `SESSION_SECRET` via `wrangler secret put`; validação HTTP/assets/WS/duelo em produção |
 
-Ausentes (fases posteriores): salas públicas/matchmaking, cenários além da Arena Clássica, som, contas TTApps, preview Cloudflare. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Ausentes (fases posteriores): salas públicas/matchmaking, cenários além da Arena Clássica, som, contas TTApps. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Verificação executada
 
@@ -32,11 +32,13 @@ Comandos efetivamente rodados nesta data, com o resultado:
 
 | Comando | Resultado |
 |---|---|
-| `npm run ci` (typecheck + lint + validate:content + test) | ok em 27 s; **11 arquivos, 185 testes, 0 falhas** |
-| `npm run test:multiplayer -- --base http://127.0.0.1:8788` | 4 modos ok (8 ações cada, desistência, replay público reproduzido); 43 s |
-| `npm run test:multiplayer -- --modes duel --actions 1000` | duelo **até eliminação** pela rede: 68 ações, snapshots idênticos em 3 clientes, 68 entradas reproduzidas pelo replay público; 93,7 s |
-| `npm run load-test -- --rooms 20` | 40 clientes, 200 ações; intent→ack P50 9 ms / P95 95 ms / P99 254 ms; 0 erros (servidor local, não a borda) |
-| `npm run test:e2e` | 2/2 testes ok (executado mais cedo nesta data, Edge via canal `msedge`; **não reexecutado** após as últimas mudanças de documentação e do script de QA) |
+| `npm run ci` (typecheck + lint + validate:content + test) | ok em ~9 s; **12 arquivos, 189 testes, 0 falhas** (inclui `http.test.ts` para prefixo `/match-monsters/`, origens e cookies) |
+| `npm run test:e2e` | ok em 25,3 s; **2/2 testes** (Edge via canal `msedge`), cobrindo `/match-monsters/`, redirecionamento `/`, link `← Tabletop Apps`, `/match-monsters/sala/:code`, `/match-monsters/regras`, `/match-monsters/monstropedia`, replay exportado |
+| `npm run test:multiplayer -- --base http://127.0.0.1:8792/match-monsters` | 4 modos ok (`duel` 8,9 s, `ffa3` 9,6 s, `ffa4` 10,3 s, `team2v2` 10,8 s; 8 ações cada, desistência, replay público reproduzido) |
+| `npm run test:multiplayer -- --base https://match-monsters.campus-alt.workers.dev/match-monsters --modes duel --actions 4` | **produção Cloudflare** ok em 8,4 s: 4 ações com snapshots idênticos em 3 clientes, reconexão mantendo assento/prazo, `actionId` duplicado idempotente, forfeit, semente revelada e replay público reproduzindo 5 entradas |
+| Verificação HTTP/assets/WS em produção (`https://match-monsters.campus-alt.workers.dev`) | `/match-monsters/api/health` 200 `{ ok: true }`; `/match-monsters/` 200 HTML com CSP; assets JS/CSS 200 com MIME corretos e `Cache-Control: immutable`; `/match-monsters/sala/K7M2QX` 200 fallback SPA com CSP; asset inexistente 404; `Origin: https://ttapps.pages.dev` e `https://preview-abc1.ttapps.pages.dev` aceitos com `Set-Cookie` (`Path=/match-monsters; HttpOnly; SameSite=Lax; Secure`); `Origin: https://evil.example` 403; keepalive WS `'ping'`→`'pong'` via hibernação ok |
+| `npm run test:multiplayer -- --modes duel --actions 1000` (local, antes do prefixo) | duelo **até eliminação** pela rede: 68 ações, snapshots idênticos em 3 clientes, 68 entradas reproduzidas pelo replay público; 93,7 s |
+| `npm run load-test -- --rooms 20` (local) | 40 clientes, 200 ações; intent→ack P50 9 ms / P95 95 ms / P99 254 ms; 0 erros (servidor local, não a borda) |
 | Simulações | smoke 1k, holdout 1k, triagem 10k (replay 200/200), frutas 5×1k, match-bonus 1k, foco Magmuru 2×1,2k: 0 rejeições/incidentes ([SIMULATION_REPORT.md](SIMULATION_REPORT.md)) |
 
-Não verificado: preview/produção na Cloudflare, dispositivos móveis reais (só emulação), redes distintas reais (só localhost), CI do GitHub Actions (workflow escrito, não executado).
+Não verificado: proxy final no domínio `https://ttapps.pages.dev/match-monsters/` (depende da rota em `pages-proxy/_worker.js` no portal TTApps), dispositivos móveis reais (só emulação), CI do GitHub Actions (workflow escrito, não executado).

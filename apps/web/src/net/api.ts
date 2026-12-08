@@ -1,4 +1,7 @@
 import type { RoomConfig } from '@mm/protocol';
+import { BASE_URL } from '../router.ts';
+
+const API_BASE = `${BASE_URL}/api`;
 
 export interface RoomSummary {
   code: string;
@@ -22,9 +25,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const ensureSession = () => call<{ publicId: string }>('/api/session', { method: 'POST', body: '{}' });
-export const createRoom = (config: RoomConfig) => call<{ code: string }>('/api/rooms', { method: 'POST', body: JSON.stringify({ config }) });
-export const roomInfo = (code: string) => call<RoomSummary>(`/api/rooms/${encodeURIComponent(code)}`);
+export const ensureSession = () => call<{ publicId: string }>(`${API_BASE}/session`, { method: 'POST', body: '{}' });
+export const createRoom = (config: RoomConfig) => call<{ code: string }>(`${API_BASE}/rooms`, { method: 'POST', body: JSON.stringify({ config }) });
+export const roomInfo = (code: string) => call<RoomSummary>(`${API_BASE}/rooms/${encodeURIComponent(code)}`);
 
 export const API_ERROR_TEXT: Record<string, string> = {
   not_found: 'Sala não encontrada ou encerrada.',

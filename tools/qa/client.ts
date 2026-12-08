@@ -6,12 +6,20 @@ import { listValidMoves, type Intent, type PublicMatchView } from '@mm/engine';
 import { PROTOCOL_VERSION, type ClientMessage, type RoomConfig, type RoomView, type ServerMessage, type Timing, type YouView } from '@mm/protocol';
 
 export interface QaOptions {
-  base: string; // ex.: http://localhost:8787
+  base: string; // ex.: http://127.0.0.1:8787/match-monsters
   origin?: string;
 }
 
+function cleanBase(opts: QaOptions): string {
+  return opts.base.replace(/\/+$/, '');
+}
+
+function resolveOrigin(opts: QaOptions): string {
+  return opts.origin ?? new URL(opts.base).origin;
+}
+
 export async function newSession(opts: QaOptions): Promise<{ cookie: string; publicId: string }> {
-  const res = await fetch(`${opts.base}/api/session`, { method: 'POST', headers: { origin: opts.origin ?? opts.base } });
+  const res = await fetch(`${cleanBase(opts)}/api/session`, { method: 'POST', headers: { origin: resolveOrigin(opts) } });
   if (!res.ok) throw new Error(`session ${res.status}`);
   const setCookie = res.headers.get('set-cookie') ?? '';
   const cookie = setCookie.split(';')[0]!;
@@ -21,9 +29,9 @@ export async function newSession(opts: QaOptions): Promise<{ cookie: string; pub
 
 export async function createRoom(opts: QaOptions, cookie: string, config: Partial<RoomConfig>): Promise<string> {
   const full = { mode: 'duel', bonusRule: 'normal', pickMode: 'free', windowSeconds: 25, timeoutPolicy: 'consume_one', allowDuplicates: false, ...config };
-  const res = await fetch(`${opts.base}/api/rooms`, {
+  const res = await fetch(`${cleanBase(opts)}/api/rooms`, {
     method: 'POST',
-    headers: { origin: opts.origin ?? opts.base, cookie, 'content-type': 'application/json' },
+    headers: { origin: resolveOrigin(opts), cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ config: full }),
   });
   if (res.status !== 201) throw new Error(`create room ${res.status} ${await res.text()}`);
@@ -50,10 +58,10 @@ export class QaClient {
   ) {}
 
   async connect(code: string): Promise<void> {
-    const url = `${this.opts.base.replace(/^http/, 'ws')}/ws/${code}`;
+    const url = `${cleanBase(this.opts).replace(/^http/, 'ws')}/ws/${code}`;
     // Node (undici) aceita cabeçalhos extras no WebSocket; navegadores enviam Origin/Cookie sozinhos.
     const Ctor = WebSocket as unknown as new (u: string, init: unknown) => WebSocket;
-    this.ws = new Ctor(url, { headers: { origin: this.opts.origin ?? this.opts.base, cookie: this.cookie } });
+    this.ws = new Ctor(url, { headers: { origin: resolveOrigin(this.opts), cookie: this.cookie } });
     this.closed = false;
     this.ws.addEventListener('message', (ev) => this.onMessage(String(ev.data)));
     this.ws.addEventListener('close', (ev) => {

@@ -15,6 +15,8 @@
 - **Som não implementado** (preferência existe, desligada).
 - **Contas**: somente sessões de convidado; sem integração de contas TTApps, ranking ou moderação de apelidos além da sanitização.
 - **Limite de criação de salas em memória do isolado** do Worker (não global entre isolados).
+- **Cota gratuita compartilhada de Durable Objects**: os limites gratuitos (100k reqs/dia e 100k linhas escritas SQLite/dia) são compartilhados na conta Cloudflare com outros apps (Baker Street, Não Pode); ver estimativa em [DEPLOYMENT.md](DEPLOYMENT.md#auditoria-de-cota-de-durable-objects-plano-gratuito).
+- **Proxy do portal TTApps**: o Worker está publicado em `https://match-monsters.campus-alt.workers.dev/match-monsters/`, mas o acesso em `https://ttapps.pages.dev/match-monsters/` depende de configurar a rota correspondente no `pages-proxy/_worker.js`.
 - **Pacote do cliente**: ~131 kB gzip (inclui Zod e React); sem divisão de código.
 - **Referências [REF] não verificadas** em fonte pública neste ciclo (ver [RULES_REFERENCE.md](RULES_REFERENCE.md)).
 - **GitHub Pages**: o site estático legado continua publicado até que a publicação seja desativada nas configurações do repositório (os workflows já não executam).

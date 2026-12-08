@@ -4,6 +4,7 @@ import { PRESENTATION, inputsFromEvents, type BoardTileView, type GameEvent, typ
 import { PROTOCOL_VERSION, REJECT_TEXT, type ClientMessage, type RoomView, type ServerMessage, type Timing, type YouView } from '@mm/protocol';
 import { describeEvents, type HistoryEntry } from '../game/history.ts';
 import { getPrefs, speedFactor } from '../prefs.ts';
+import { BASE_URL } from '../router.ts';
 
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -126,16 +127,18 @@ export class RoomClient {
   connect(): void {
     this.stopped = false;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws/${this.state.code}`);
+    const ws = new WebSocket(`${proto}://${location.host}${BASE_URL}/ws/${this.state.code}`);
     this.ws = ws;
     this.set({ status: this.retry === 0 ? 'connecting' : 'reconnecting' });
     ws.onopen = () => {
       this.retry = 0;
       this.set({ status: 'open' });
       this.send({ t: 'hello', v: PROTOCOL_VERSION });
+      // Um ping JSON na entrada/reconexão sincroniza o relógio (RTT); depois o keepalive usa texto 'ping'/'pong'
+      // respondido pela hibernação da Cloudflare sem acordar o Durable Object.
       this.ping();
       if (this.pingTimer) clearInterval(this.pingTimer);
-      this.pingTimer = setInterval(() => this.ping(), 20_000);
+      this.pingTimer = setInterval(() => this.keepalive(), 28_000);
     };
     ws.onmessage = (ev) => this.onMessage(String(ev.data));
     ws.onclose = (ev) => {
@@ -172,6 +175,10 @@ export class RoomClient {
     this.send({ t: 'ping', id: ++this.counter, clientTime: Date.now() });
   }
 
+  private keepalive(): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send('ping');
+  }
+
   toast(text: string, tone: Toast['tone'] = 'info'): void {
     const t = { id: ++uid, text, tone };
     this.set({ toasts: [...this.state.toasts.slice(-2), t] });
@@ -195,6 +202,7 @@ export class RoomClient {
   }
 
   private onMessage(raw: string): void {
+    if (raw === 'pong') return;
     let msg: ServerMessage;
     try {
       msg = JSON.parse(raw) as ServerMessage;

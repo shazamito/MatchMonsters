@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { MODES } from '@mm/engine';
 import { ConfigForm } from '../ui/ConfigForm.tsx';
 import type { RoomClient, RoomState } from '../net/room.ts';
-import { navigate } from '../router.ts';
+import { appPath, navigate } from '../router.ts';
 import { SEAT_COLORS } from '../ui/PlayerPanel.tsx';
 
 export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
   const room = st.room!;
   const you = st.you!;
   const [copied, setCopied] = useState(false);
-  const link = `${location.origin}/sala/${room.code}`;
+  const link = `${location.origin}${appPath(`/sala/${room.code}`)}`;
   const info = MODES[room.config.mode];
   const mySeat = you.seat;
   const me = mySeat !== null ? room.seats[mySeat]?.occupant : null;

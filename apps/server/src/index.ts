@@ -1,5 +1,6 @@
 import { DEFAULT_ROOM_CONFIG, roomConfigSchema } from '@mm/protocol';
 import type { Env } from './env.ts';
+import { BASE_PATH, SPA_SECURITY_HEADERS, isOriginAllowed, isSpaFallbackPath, normalizeApiRoute } from './http.ts';
 import { SESSION_COOKIE, issueSession, readCookie, resolveSecret, sessionCookie, verifySession, type Session } from './session.ts';
 
 export { RoomDO } from './room/RoomDO.ts';
@@ -23,15 +24,7 @@ function newRoomCode(): string {
 }
 
 function originAllowed(req: Request, env: Env): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return false;
-  const self = new URL(req.url).origin;
-  if (origin === self) return true;
-  const extra = (env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return extra.includes(origin);
+  return isOriginAllowed(req.headers.get('origin'), new URL(req.url).origin, env.ALLOWED_ORIGINS);
 }
 
 async function currentSession(req: Request, secret: string): Promise<Session | null> {
@@ -58,23 +51,46 @@ async function readJson(req: Request): Promise<unknown> {
   return text ? JSON.parse(text) : {};
 }
 
+async function serveSpaFallback(req: Request, env: Env, url: URL): Promise<Response> {
+  const spa = await env.ASSETS.fetch(new Request(new URL(`${BASE_PATH}/`, url), { method: req.method }));
+  if (!spa.ok) return spa;
+  const headers = new Headers(spa.headers);
+  for (const [k, v] of Object.entries(SPA_SECURITY_HEADERS)) headers.set(k, v);
+  return new Response(spa.body, { status: 200, headers });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
-    if (!path.startsWith('/api/') && !path.startsWith('/ws/')) return env.ASSETS.fetch(req);
+
+    if (path === '/' || path === BASE_PATH) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: `${BASE_PATH}/${url.search}`, 'cache-control': 'no-store' },
+      });
+    }
+
+    const routePath = normalizeApiRoute(path);
+    if (!routePath) {
+      const assetRes = await env.ASSETS.fetch(req);
+      if (assetRes.status === 404 && (req.method === 'GET' || req.method === 'HEAD') && isSpaFallbackPath(path)) {
+        return serveSpaFallback(req, env, url);
+      }
+      return assetRes;
+    }
 
     const secret = resolveSecret(env);
     if (!secret) return json({ error: 'server_misconfigured' }, 500);
 
     // Mutations e WebSocket exigem mesma origem (CSRF / cross-site WebSocket hijacking).
-    if (req.method !== 'GET' || path.startsWith('/ws/')) {
+    if (req.method !== 'GET' || routePath.startsWith('/ws/')) {
       if (!originAllowed(req, env)) return json({ error: 'forbidden_origin' }, 403);
     }
 
-    if (path === '/api/health' && req.method === 'GET') return json({ ok: true });
+    if (routePath === '/api/health' && req.method === 'GET') return json({ ok: true });
 
-    if (path === '/api/session' && req.method === 'POST') {
+    if (routePath === '/api/session' && req.method === 'POST') {
       const existing = await currentSession(req, secret);
       if (existing) return json({ publicId: existing.publicId });
       const { token, session } = await issueSession(secret, Date.now());
@@ -84,7 +100,7 @@ export default {
     const session = await currentSession(req, secret);
     if (!session) return json({ error: 'no_session' }, 401);
 
-    if (path === '/api/rooms' && req.method === 'POST') {
+    if (routePath === '/api/rooms' && req.method === 'POST') {
       if (!allowCreate(session.sessionId)) return json({ error: 'rate_limited' }, 429);
       let config = DEFAULT_ROOM_CONFIG;
       try {
@@ -105,7 +121,7 @@ export default {
       return json({ error: 'try_again' }, 503);
     }
 
-    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{6})$/.exec(path);
+    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{6})$/.exec(routePath);
     if (roomMatch && req.method === 'GET') {
       const code = roomMatch[1]!.toUpperCase();
       if (!CODE_RE.test(code)) return json({ error: 'not_found' }, 404);
@@ -113,7 +129,7 @@ export default {
       return summary ? json(summary) : json({ error: 'not_found' }, 404);
     }
 
-    const wsMatch = /^\/ws\/([A-Za-z0-9]{6})$/.exec(path);
+    const wsMatch = /^\/ws\/([A-Za-z0-9]{6})$/.exec(routePath);
     if (wsMatch && req.method === 'GET') {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected_websocket' }, 426);
       const code = wsMatch[1]!.toUpperCase();
