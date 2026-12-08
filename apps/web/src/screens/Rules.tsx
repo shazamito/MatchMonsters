@@ -1,0 +1,67 @@
+import { DEFAULT_CONFIG, STATUS_INFO, type StatusKind } from '@mm/engine';
+import { navigate } from '../router.ts';
+import { Gem } from '../ui/Gem.tsx';
+
+/** Guia estático de regras e glossário (sem tutorial contra IA). Valores vêm da configuração do motor. */
+export function Rules() {
+  const c = DEFAULT_CONFIG;
+  return (
+    <main className="rules">
+      <header className="topbar">
+        <button className="link" onClick={() => navigate('/')}>
+          ← Início
+        </button>
+        <h1>Regras e glossário</h1>
+        <span />
+      </header>
+      <section className="card prose">
+        <h2>Objetivo</h2>
+        <p>Reduza a vida do lado adversário a zero. Partidas são sempre entre pessoas reais: duelo 1x1, todos contra todos com 3 ou 4 jogadores, ou equipes 2x2. Máximo de 4 jogadores.</p>
+        <h2>Seu turno</h2>
+        <p>
+          Você começa o turno com {c.actionCapacity} jogadas. Cada troca de gemas vizinhas que forme 3 ou mais iguais consome uma jogada. Evoluir ({c.evolveCost} frutas) e Reforço ({c.boostCost} frutas, +{c.boostMana} mana) também consomem uma jogada. Escolher alvo e abrir fichas
+          não consomem.
+        </p>
+        <p>
+          <b>Cronômetro:</b> {Math.round((c.actionWindowMs ?? 25000) / 1000)} segundos para CADA jogada, contados pelo servidor. Uma jogada válida abre um novo prazo completo; jogadas inválidas, reconexão ou recarregar a página não reiniciam o prazo.
+        </p>
+        <h2>Gemas e recursos</h2>
+        <ul className="gem-legend">
+          <li>
+            <Gem cat="fire" size={22} /> Fogo (hexágono) · <Gem cat="water" size={22} /> Água (gota) · <Gem cat="earth" size={22} /> Terra (quadrado facetado) · <Gem cat="electric" size={22} /> Elétrico (octógono) · <Gem cat="psychic" size={22} /> Psíquico (losango)
+          </li>
+          <li>
+            <Gem cat="fruit" size={22} /> Frutas (cacho): até {c.fruitCap}, usadas para evoluir e reforçar.
+          </li>
+        </ul>
+        <p>Combinações dão mana somente aos SEUS monstros do elemento combinado e frutas somente a você — inclusive em cascatas da sua jogada. Ao completar a mana, a habilidade primária (dano) dispara automaticamente.</p>
+        <h2>Regras de bônus</h2>
+        <p>
+          <b>Normal:</b> uma combinação com linha de 4 ou mais devolve +1 jogada, uma vez por turno. <b>Match Bonus:</b> linha de 4 = +1 jogada; 5 = +1 jogada e +{c.matchBonusHeal} PV; 6+ = +1 jogada, +{c.matchBonusHeal} PV e {c.matchBonusDamage} de dano ao alvo. Combinações criadas por habilidades não dão bônus.
+        </p>
+        <h2>Habilidades e recargas</h2>
+        <p>
+          Primária: somente dano, custa mana. Secundárias e passivas têm recarga própria que só começa DEPOIS que todos os efeitos daquela ativação terminam (ex.: regeneração por 2 turnos + recarga 3 = volta no 6º turno). Recargas contam apenas turnos próprios completos e não aceleram com mais
+          jogadores.
+        </p>
+        <h2>Controle</h2>
+        <p>Perda de jogada nunca remove as duas jogadas; no máximo uma por turno, e o alvo fica protegido no turno seguinte. Bloqueio de mana e silêncio não acumulam e têm proteção após terminar.</p>
+        <h2>Fim garantido</h2>
+        <p>
+          A partir da rodada {c.pressureStartRound}, a arena reduz curas e novos escudos em {c.pressureStepPct}% por rodada. Na rodada {c.maxRounds}, vence quem tiver maior proporção de vida (média da equipe no 2x2).
+        </p>
+      </section>
+      <section className="card prose">
+        <h2>Glossário de status</h2>
+        <dl>
+          {(Object.keys(STATUS_INFO) as StatusKind[]).map((k) => (
+            <div key={k}>
+              <dt>{STATUS_INFO[k].label}</dt>
+              <dd>{STATUS_INFO[k].text(10, 1).replace('10', 'X')}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </main>
+  );
+}

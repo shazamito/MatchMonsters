@@ -426,9 +426,10 @@ export class RoomAuthority {
     const formIds = [...new Set(msg.formIds)];
     if (formIds.some((id) => !CATALOG.forms[id] || CATALOG.forms[id]!.stage !== 1)) return this.reject(e, sessionId, null, 'INVALID_PICK');
     if (msg.confirm && validateTeam(CATALOG, m.seat, formIds).length > 0) return this.reject(e, sessionId, null, 'INVALID_PICK');
+    // Espécies já perdidas por prioridade nesta seleção continuam indisponíveis para este jogador.
+    if (msg.confirm && formIds.some((id) => (sel.conflicts[m.seat!] ?? []).includes(id))) return this.reject(e, sessionId, null, 'INVALID_PICK');
     sel.picks[m.seat] = formIds;
     sel.confirmed[m.seat] = msg.confirm;
-    if (msg.confirm) delete sel.conflicts[m.seat];
     e.persist = true;
     this.tryFinishFreePick(e);
     if (rec.phase === 'selection') this.broadcastRoom(e);
@@ -446,7 +447,7 @@ export class RoomAuthority {
     if (conflicts.size > 0) {
       for (const [seat, bad] of conflicts) {
         sel.confirmed[seat] = false;
-        sel.conflicts[seat] = bad;
+        sel.conflicts[seat] = [...new Set([...(sel.conflicts[seat] ?? []), ...bad])];
       }
       return;
     }
@@ -493,7 +494,8 @@ export class RoomAuthority {
   /** Escolha aleatória válida (fonte segura) usada somente em timeout de seleção [D]. */
   private randomValidPick(seat: number, current: Map<number, string[]>): string | null {
     const rng = this.secureRng();
-    const ids = rng.shuffle(CATALOG.baseFormIds.slice());
+    const lost = this.rec.selection?.conflicts[seat] ?? [];
+    const ids = rng.shuffle(CATALOG.baseFormIds.filter((id) => !lost.includes(id)));
     for (const id of ids) if (!checkDraftPick(CATALOG, this.selectionOpts(), seat, id, current)) return id;
     return null;
   }
@@ -526,7 +528,6 @@ export class RoomAuthority {
         }
         sel.picks[seat] = keep;
         sel.confirmed[seat] = keep.length === 2;
-        delete sel.conflicts[seat];
         settled.set(seat, keep);
       }
       this.tryFinishFreePick(e);
@@ -765,7 +766,8 @@ export class RoomAuthority {
           acted = true;
         }
       }
-      if (rec.phase === 'lobby' || rec.phase === 'finished') {
+      // No lobby, ausentes além da tolerância liberam o assento. No resultado, mantêm-se (nomes no placar).
+      if (rec.phase === 'lobby') {
         for (const [sid, m] of Object.entries(rec.members)) {
           if (m.disconnectedAt !== null && now - m.disconnectedAt >= POLICY.disconnectGraceMs) {
             delete rec.members[sid];
@@ -806,7 +808,7 @@ export class RoomAuthority {
     if (rec.phase === 'selection' && rec.selection) times.push(rec.selection.deadlineAt);
     for (const m of Object.values(rec.members)) {
       if (m.disconnectedAt === null) continue;
-      if (rec.phase === 'lobby' || rec.phase === 'finished') times.push(m.disconnectedAt + POLICY.disconnectGraceMs);
+      if (rec.phase === 'lobby') times.push(m.disconnectedAt + POLICY.disconnectGraceMs);
       else if (rec.phase === 'selection' && m.seat !== null) times.push(m.disconnectedAt + POLICY.disconnectGraceMs);
       else if (rec.phase === 'battle' && m.seat !== null && rec.match && !rec.match.players[m.seat]?.eliminated) {
         times.push(m.disconnectedAt + POLICY.disconnectGraceMs);
@@ -814,7 +816,7 @@ export class RoomAuthority {
     }
     if (rec.phase !== 'battle' && rec.hostSession && this.hasOtherConnected(rec.hostSession)) {
       const h = rec.members[rec.hostSession];
-      if (h?.disconnectedAt != null) times.push(h.disconnectedAt + POLICY.hostTransferMs);
+      if (h && h.disconnectedAt !== null) times.push(h.disconnectedAt + POLICY.hostTransferMs);
     }
     const anyConnected = Object.values(rec.members).some((m) => m.connections > 0);
     if (!anyConnected && rec.phase !== 'battle') times.push(rec.lastActivityAt + POLICY.idleCleanupMs);

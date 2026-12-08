@@ -87,12 +87,13 @@ export function checkInvariants(s: MatchState, events: GameEvent[]): void {
 /** Executa uma sequência de escolhas (índices) sobre as intenções legais; retorna estado final e eventos. */
 export function playScript(mode: Mode, seed: string, choices: number[], check = true): { state: MatchState; events: GameEvent[] } {
   const teams = TEAMS[mode];
-  let { state, events } = createMatch(
+  const created = createMatch(
     { matchId: `p-${seed}`, config: { ...DEFAULT_CONFIG, mode }, seats: teams.map((formIds, seat) => ({ seat, formIds })) },
     CATALOG,
     seedFromString(seed),
   );
-  const all: GameEvent[] = [...events];
+  let state = created.state;
+  const all: GameEvent[] = [...created.events];
   let k = 0;
   for (const choice of choices) {
     if (state.phase === 'finished') break;

@@ -101,7 +101,7 @@ describe('[R CRÍTICO] recarga começa somente após o fim do efeito', () => {
   });
 
   it('número de jogadores não acelera a recarga (mesma contagem em FFA4)', () => {
-    let r = createMatch(
+    const r = createMatch(
       {
         matchId: 'ffa',
         config: { ...DEFAULT_CONFIG, mode: 'ffa4', timeoutPolicy: 'end_turn' },

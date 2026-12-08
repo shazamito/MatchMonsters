@@ -1,0 +1,1655 @@
+{
+  "meta": {
+    "label": "fruit-0.12",
+    "startedAt": "2026-12-08T20:29:59.264Z",
+    "command": "npx tsx tools/simulation/run.ts --matches 1000 --label fruit-0.12 --modes duel:1 --config fruitWeight=0.12 --verify-replay 10",
+    "matches": 1000,
+    "seedBase": "mm-sim-v1",
+    "engineVersion": "2.0.0-alpha.1",
+    "rulesVersion": "mm-rules-2.0.0-alpha.1",
+    "catalogVersion": "catalog-2.0.0-alpha.1",
+    "configOverrides": {
+      "fruitWeight": 0.12
+    },
+    "strategies": [
+      "random",
+      "attack",
+      "defense",
+      "stall",
+      "mana",
+      "fruits",
+      "combo",
+      "cc",
+      "denial",
+      "tactical"
+    ],
+    "node": "v25.8.0",
+    "durationMs": 30649
+  },
+  "health": {
+    "matches": 1000,
+    "rejectedIntents": 0,
+    "rejectedSamples": [],
+    "stepLimitHits": 0,
+    "incidents": 0,
+    "incidentSamples": [],
+    "technicalResults": 0,
+    "replayChecked": 10,
+    "replayMismatches": 0
+  },
+  "byMode": {
+    "duel": {
+      "matches": 1000,
+      "reasons": {
+        "elimination": 989,
+        "round_limit": 11
+      },
+      "draws": 1,
+      "rounds": {
+        "p50": 9,
+        "p90": 12,
+        "p95": 13,
+        "p99": 24,
+        "max": 24,
+        "mean": 8.99,
+        "n": 1000
+      },
+      "roundsOver20": 11,
+      "reachedRoundLimit": 11,
+      "seatWinRate": [
+        {
+          "n": 1000,
+          "wins": 524,
+          "rate": 0.524,
+          "ci95": [
+            0.493,
+            0.5548
+          ]
+        },
+        {
+          "n": 1000,
+          "wins": 475,
+          "rate": 0.475,
+          "ci95": [
+            0.4442,
+            0.506
+          ]
+        }
+      ],
+      "firstMoverWinRate": {
+        "n": 1000,
+        "wins": 524,
+        "rate": 0.524,
+        "ci95": [
+          0.493,
+          0.5548
+        ]
+      },
+      "msPerMatch": {
+        "p50": 22.7,
+        "p90": 58.9,
+        "p95": 68.8,
+        "p99": 83.4,
+        "max": 159.7,
+        "mean": 30.27,
+        "n": 1000
+      },
+      "rootDamage": {
+        "p50": 9,
+        "p90": 14,
+        "p95": 18,
+        "p99": 24,
+        "max": 43,
+        "mean": 9.64,
+        "n": 14129
+      },
+      "maxRootDamagePerMatch": {
+        "p50": 18,
+        "p90": 25,
+        "p95": 28,
+        "p99": 34,
+        "max": 43,
+        "mean": 18.42,
+        "n": 1000
+      },
+      "earlyBigChains": 1,
+      "earlyKills": 0,
+      "killsFromNearFull": 0,
+      "firstPrimaryRound": 1,
+      "lost25Round": 4,
+      "lost50Round": 6,
+      "firstEvolutionRound": 4,
+      "secondEvolutionRound": 6,
+      "evolvedByRound1Pct": 5.55,
+      "evolvedByRound2Pct": 19.6,
+      "winRateEvolvedByR2": {
+        "n": 392,
+        "wins": 256,
+        "rate": 0.6531,
+        "ci95": [
+          0.6047,
+          0.6985
+        ]
+      },
+      "winRateNotEvolvedByR2": {
+        "n": 1608,
+        "wins": 745,
+        "rate": 0.4633,
+        "ci95": [
+          0.4391,
+          0.4877
+        ]
+      },
+      "perSeatAvg": {
+        "fruitsGained": 10.65,
+        "evolutions": 1.33,
+        "boosts": 0.59,
+        "extraActions": 3.63,
+        "primaries": 7.07,
+        "triggered": 3.8,
+        "damageDealt": 68.1,
+        "healed": 1.15,
+        "shieldAbsorbed": 1.12,
+        "actionsLostToCc": 0.1,
+        "timeouts": 0.66,
+        "manualActions": 20.05
+      },
+      "maxManualInTurn": 4,
+      "capHits": 0,
+      "shuffles": 19,
+      "timeouts": 1322
+    }
+  },
+  "duelByStrategy": {
+    "fruits": {
+      "n": 166,
+      "wins": 89,
+      "rate": 0.5361,
+      "ci95": [
+        0.4603,
+        0.6103
+      ]
+    },
+    "combo": {
+      "n": 196,
+      "wins": 106,
+      "rate": 0.5408,
+      "ci95": [
+        0.4709,
+        0.6091
+      ]
+    },
+    "defense": {
+      "n": 238,
+      "wins": 143,
+      "rate": 0.6008,
+      "ci95": [
+        0.5375,
+        0.661
+      ]
+    },
+    "tactical": {
+      "n": 214,
+      "wins": 143,
+      "rate": 0.6682,
+      "ci95": [
+        0.6027,
+        0.7279
+      ]
+    },
+    "denial": {
+      "n": 212,
+      "wins": 137,
+      "rate": 0.6462,
+      "ci95": [
+        0.5798,
+        0.7075
+      ]
+    },
+    "stall": {
+      "n": 174,
+      "wins": 12,
+      "rate": 0.069,
+      "ci95": [
+        0.0399,
+        0.1167
+      ]
+    },
+    "cc": {
+      "n": 192,
+      "wins": 118,
+      "rate": 0.6146,
+      "ci95": [
+        0.5441,
+        0.6805
+      ]
+    },
+    "mana": {
+      "n": 218,
+      "wins": 104,
+      "rate": 0.4771,
+      "ci95": [
+        0.4117,
+        0.5432
+      ]
+    },
+    "attack": {
+      "n": 212,
+      "wins": 122,
+      "rate": 0.5755,
+      "ci95": [
+        0.5082,
+        0.6401
+      ]
+    },
+    "random": {
+      "n": 178,
+      "wins": 25,
+      "rate": 0.1404,
+      "ci95": [
+        0.097,
+        0.1991
+      ]
+    }
+  },
+  "duelStrategyMatrix": {
+    "fruits": {
+      "combo": {
+        "n": 12,
+        "wins": 8,
+        "rate": 0.6667,
+        "ci95": [
+          0.3906,
+          0.8619
+        ]
+      },
+      "cc": {
+        "n": 32,
+        "wins": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.3363,
+          0.6637
+        ]
+      },
+      "tactical": {
+        "n": 22,
+        "wins": 8,
+        "rate": 0.3636,
+        "ci95": [
+          0.1973,
+          0.5705
+        ]
+      },
+      "attack": {
+        "n": 10,
+        "wins": 6,
+        "rate": 0.6,
+        "ci95": [
+          0.3127,
+          0.8318
+        ]
+      },
+      "defense": {
+        "n": 16,
+        "wins": 5,
+        "rate": 0.3125,
+        "ci95": [
+          0.1416,
+          0.556
+        ]
+      },
+      "denial": {
+        "n": 14,
+        "wins": 6,
+        "rate": 0.4286,
+        "ci95": [
+          0.2138,
+          0.6741
+        ]
+      },
+      "mana": {
+        "n": 24,
+        "wins": 14,
+        "rate": 0.5833,
+        "ci95": [
+          0.3883,
+          0.7553
+        ]
+      },
+      "random": {
+        "n": 10,
+        "wins": 10,
+        "rate": 1,
+        "ci95": [
+          0.7225,
+          1
+        ]
+      },
+      "stall": {
+        "n": 6,
+        "wins": 6,
+        "rate": 1,
+        "ci95": [
+          0.6097,
+          1
+        ]
+      }
+    },
+    "combo": {
+      "fruits": {
+        "n": 12,
+        "wins": 4,
+        "rate": 0.3333,
+        "ci95": [
+          0.1381,
+          0.6094
+        ]
+      },
+      "defense": {
+        "n": 22,
+        "wins": 7,
+        "rate": 0.3182,
+        "ci95": [
+          0.1636,
+          0.5268
+        ]
+      },
+      "mana": {
+        "n": 18,
+        "wins": 7,
+        "rate": 0.3889,
+        "ci95": [
+          0.203,
+          0.6138
+        ]
+      },
+      "tactical": {
+        "n": 24,
+        "wins": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.3143,
+          0.6857
+        ]
+      },
+      "random": {
+        "n": 18,
+        "wins": 18,
+        "rate": 1,
+        "ci95": [
+          0.8241,
+          1
+        ]
+      },
+      "cc": {
+        "n": 14,
+        "wins": 6,
+        "rate": 0.4286,
+        "ci95": [
+          0.2138,
+          0.6741
+        ]
+      },
+      "attack": {
+        "n": 20,
+        "wins": 8,
+        "rate": 0.4,
+        "ci95": [
+          0.2188,
+          0.6134
+        ]
+      },
+      "denial": {
+        "n": 14,
+        "wins": 9,
+        "rate": 0.6429,
+        "ci95": [
+          0.3876,
+          0.8366
+        ]
+      },
+      "stall": {
+        "n": 18,
+        "wins": 18,
+        "rate": 1,
+        "ci95": [
+          0.8241,
+          1
+        ]
+      }
+    },
+    "defense": {
+      "combo": {
+        "n": 22,
+        "wins": 15,
+        "rate": 0.6818,
+        "ci95": [
+          0.4732,
+          0.8364
+        ]
+      },
+      "fruits": {
+        "n": 16,
+        "wins": 11,
+        "rate": 0.6875,
+        "ci95": [
+          0.444,
+          0.8584
+        ]
+      },
+      "tactical": {
+        "n": 32,
+        "wins": 13,
+        "rate": 0.4063,
+        "ci95": [
+          0.2552,
+          0.5774
+        ]
+      },
+      "stall": {
+        "n": 20,
+        "wins": 20,
+        "rate": 1,
+        "ci95": [
+          0.8389,
+          1
+        ]
+      },
+      "random": {
+        "n": 28,
+        "wins": 26,
+        "rate": 0.9286,
+        "ci95": [
+          0.7735,
+          0.9802
+        ]
+      },
+      "cc": {
+        "n": 8,
+        "wins": 3,
+        "rate": 0.375,
+        "ci95": [
+          0.1368,
+          0.6943
+        ]
+      },
+      "denial": {
+        "n": 30,
+        "wins": 13,
+        "rate": 0.4333,
+        "ci95": [
+          0.2738,
+          0.608
+        ]
+      },
+      "attack": {
+        "n": 22,
+        "wins": 9,
+        "rate": 0.4091,
+        "ci95": [
+          0.2326,
+          0.6127
+        ]
+      },
+      "mana": {
+        "n": 20,
+        "wins": 13,
+        "rate": 0.65,
+        "ci95": [
+          0.4329,
+          0.8188
+        ]
+      }
+    },
+    "tactical": {
+      "denial": {
+        "n": 22,
+        "wins": 10,
+        "rate": 0.4545,
+        "ci95": [
+          0.2692,
+          0.6534
+        ]
+      },
+      "stall": {
+        "n": 22,
+        "wins": 22,
+        "rate": 1,
+        "ci95": [
+          0.8513,
+          1
+        ]
+      },
+      "fruits": {
+        "n": 22,
+        "wins": 14,
+        "rate": 0.6364,
+        "ci95": [
+          0.4295,
+          0.8027
+        ]
+      },
+      "defense": {
+        "n": 32,
+        "wins": 19,
+        "rate": 0.5938,
+        "ci95": [
+          0.4226,
+          0.7448
+        ]
+      },
+      "combo": {
+        "n": 24,
+        "wins": 12,
+        "rate": 0.5,
+        "ci95": [
+          0.3143,
+          0.6857
+        ]
+      },
+      "random": {
+        "n": 20,
+        "wins": 19,
+        "rate": 0.95,
+        "ci95": [
+          0.7639,
+          0.9911
+        ]
+      },
+      "mana": {
+        "n": 20,
+        "wins": 14,
+        "rate": 0.7,
+        "ci95": [
+          0.481,
+          0.8545
+        ]
+      },
+      "cc": {
+        "n": 18,
+        "wins": 13,
+        "rate": 0.7222,
+        "ci95": [
+          0.4913,
+          0.875
+        ]
+      },
+      "attack": {
+        "n": 22,
+        "wins": 14,
+        "rate": 0.6364,
+        "ci95": [
+          0.4295,
+          0.8027
+        ]
+      }
+    },
+    "denial": {
+      "tactical": {
+        "n": 22,
+        "wins": 12,
+        "rate": 0.5455,
+        "ci95": [
+          0.3466,
+          0.7308
+        ]
+      },
+      "attack": {
+        "n": 32,
+        "wins": 21,
+        "rate": 0.6563,
+        "ci95": [
+          0.4831,
+          0.7959
+        ]
+      },
+      "fruits": {
+        "n": 14,
+        "wins": 8,
+        "rate": 0.5714,
+        "ci95": [
+          0.3259,
+          0.7862
+        ]
+      },
+      "mana": {
+        "n": 24,
+        "wins": 20,
+        "rate": 0.8333,
+        "ci95": [
+          0.6415,
+          0.9332
+        ]
+      },
+      "cc": {
+        "n": 22,
+        "wins": 12,
+        "rate": 0.5455,
+        "ci95": [
+          0.3466,
+          0.7308
+        ]
+      },
+      "random": {
+        "n": 16,
+        "wins": 14,
+        "rate": 0.875,
+        "ci95": [
+          0.6398,
+          0.965
+        ]
+      },
+      "defense": {
+        "n": 30,
+        "wins": 17,
+        "rate": 0.5667,
+        "ci95": [
+          0.392,
+          0.7262
+        ]
+      },
+      "stall": {
+        "n": 18,
+        "wins": 18,
+        "rate": 1,
+        "ci95": [
+          0.8241,
+          1
+        ]
+      },
+      "combo": {
+        "n": 14,
+        "wins": 5,
+        "rate": 0.3571,
+        "ci95": [
+          0.1634,
+          0.6124
+        ]
+      }
+    },
+    "stall": {
+      "tactical": {
+        "n": 22,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1487
+        ]
+      },
+      "mana": {
+        "n": 24,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.138
+        ]
+      },
+      "random": {
+        "n": 12,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.2425
+        ]
+      },
+      "defense": {
+        "n": 20,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1611
+        ]
+      },
+      "cc": {
+        "n": 16,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1936
+        ]
+      },
+      "denial": {
+        "n": 18,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1759
+        ]
+      },
+      "attack": {
+        "n": 14,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.2153
+        ]
+      },
+      "combo": {
+        "n": 18,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1759
+        ]
+      },
+      "fruits": {
+        "n": 6,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.3903
+        ]
+      }
+    },
+    "cc": {
+      "fruits": {
+        "n": 32,
+        "wins": 16,
+        "rate": 0.5,
+        "ci95": [
+          0.3363,
+          0.6637
+        ]
+      },
+      "mana": {
+        "n": 24,
+        "wins": 19,
+        "rate": 0.7917,
+        "ci95": [
+          0.5953,
+          0.9076
+        ]
+      },
+      "defense": {
+        "n": 8,
+        "wins": 5,
+        "rate": 0.625,
+        "ci95": [
+          0.3057,
+          0.8632
+        ]
+      },
+      "denial": {
+        "n": 22,
+        "wins": 10,
+        "rate": 0.4545,
+        "ci95": [
+          0.2692,
+          0.6534
+        ]
+      },
+      "combo": {
+        "n": 14,
+        "wins": 8,
+        "rate": 0.5714,
+        "ci95": [
+          0.3259,
+          0.7862
+        ]
+      },
+      "stall": {
+        "n": 16,
+        "wins": 16,
+        "rate": 1,
+        "ci95": [
+          0.8064,
+          1
+        ]
+      },
+      "random": {
+        "n": 16,
+        "wins": 16,
+        "rate": 1,
+        "ci95": [
+          0.8064,
+          1
+        ]
+      },
+      "attack": {
+        "n": 18,
+        "wins": 11,
+        "rate": 0.6111,
+        "ci95": [
+          0.3862,
+          0.797
+        ]
+      },
+      "tactical": {
+        "n": 18,
+        "wins": 5,
+        "rate": 0.2778,
+        "ci95": [
+          0.125,
+          0.5087
+        ]
+      }
+    },
+    "mana": {
+      "stall": {
+        "n": 24,
+        "wins": 24,
+        "rate": 1,
+        "ci95": [
+          0.862,
+          1
+        ]
+      },
+      "combo": {
+        "n": 18,
+        "wins": 11,
+        "rate": 0.6111,
+        "ci95": [
+          0.3862,
+          0.797
+        ]
+      },
+      "attack": {
+        "n": 24,
+        "wins": 9,
+        "rate": 0.375,
+        "ci95": [
+          0.2116,
+          0.5729
+        ]
+      },
+      "cc": {
+        "n": 24,
+        "wins": 5,
+        "rate": 0.2083,
+        "ci95": [
+          0.0924,
+          0.4047
+        ]
+      },
+      "random": {
+        "n": 20,
+        "wins": 18,
+        "rate": 0.9,
+        "ci95": [
+          0.699,
+          0.9721
+        ]
+      },
+      "fruits": {
+        "n": 24,
+        "wins": 10,
+        "rate": 0.4167,
+        "ci95": [
+          0.2447,
+          0.6117
+        ]
+      },
+      "denial": {
+        "n": 24,
+        "wins": 4,
+        "rate": 0.1667,
+        "ci95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "tactical": {
+        "n": 20,
+        "wins": 6,
+        "rate": 0.3,
+        "ci95": [
+          0.1455,
+          0.519
+        ]
+      },
+      "defense": {
+        "n": 20,
+        "wins": 7,
+        "rate": 0.35,
+        "ci95": [
+          0.1812,
+          0.5671
+        ]
+      }
+    },
+    "attack": {
+      "random": {
+        "n": 30,
+        "wins": 28,
+        "rate": 0.9333,
+        "ci95": [
+          0.7868,
+          0.9815
+        ]
+      },
+      "denial": {
+        "n": 32,
+        "wins": 11,
+        "rate": 0.3438,
+        "ci95": [
+          0.2041,
+          0.5169
+        ]
+      },
+      "fruits": {
+        "n": 10,
+        "wins": 4,
+        "rate": 0.4,
+        "ci95": [
+          0.1682,
+          0.6873
+        ]
+      },
+      "mana": {
+        "n": 24,
+        "wins": 15,
+        "rate": 0.625,
+        "ci95": [
+          0.4271,
+          0.7884
+        ]
+      },
+      "defense": {
+        "n": 22,
+        "wins": 13,
+        "rate": 0.5909,
+        "ci95": [
+          0.3873,
+          0.7674
+        ]
+      },
+      "cc": {
+        "n": 18,
+        "wins": 7,
+        "rate": 0.3889,
+        "ci95": [
+          0.203,
+          0.6138
+        ]
+      },
+      "combo": {
+        "n": 20,
+        "wins": 12,
+        "rate": 0.6,
+        "ci95": [
+          0.3866,
+          0.7812
+        ]
+      },
+      "tactical": {
+        "n": 22,
+        "wins": 8,
+        "rate": 0.3636,
+        "ci95": [
+          0.1973,
+          0.5705
+        ]
+      },
+      "stall": {
+        "n": 14,
+        "wins": 14,
+        "rate": 1,
+        "ci95": [
+          0.7847,
+          1
+        ]
+      }
+    },
+    "random": {
+      "attack": {
+        "n": 30,
+        "wins": 2,
+        "rate": 0.0667,
+        "ci95": [
+          0.0185,
+          0.2132
+        ]
+      },
+      "stall": {
+        "n": 12,
+        "wins": 12,
+        "rate": 1,
+        "ci95": [
+          0.7575,
+          1
+        ]
+      },
+      "defense": {
+        "n": 28,
+        "wins": 2,
+        "rate": 0.0714,
+        "ci95": [
+          0.0198,
+          0.2265
+        ]
+      },
+      "combo": {
+        "n": 18,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1759
+        ]
+      },
+      "mana": {
+        "n": 20,
+        "wins": 2,
+        "rate": 0.1,
+        "ci95": [
+          0.0279,
+          0.301
+        ]
+      },
+      "tactical": {
+        "n": 20,
+        "wins": 1,
+        "rate": 0.05,
+        "ci95": [
+          0.0089,
+          0.2361
+        ]
+      },
+      "denial": {
+        "n": 16,
+        "wins": 2,
+        "rate": 0.125,
+        "ci95": [
+          0.035,
+          0.3602
+        ]
+      },
+      "cc": {
+        "n": 16,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.1936
+        ]
+      },
+      "fruits": {
+        "n": 10,
+        "wins": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.2775
+        ]
+      }
+    }
+  },
+  "bySpecies": {
+    "ignix": {
+      "name": "Ignix",
+      "element": "fire",
+      "duel": {
+        "n": 132,
+        "wins": 83,
+        "rate": 0.6288,
+        "ci95": [
+          0.5438,
+          0.7065
+        ]
+      },
+      "allModesSeats": 132,
+      "primariesPerSeat": 3.15,
+      "triggeredPerSeat": 1.83,
+      "evolvedPct": 62.1
+    },
+    "magmuru": {
+      "name": "Magmuru",
+      "element": "fire",
+      "duel": {
+        "n": 128,
+        "wins": 56,
+        "rate": 0.4375,
+        "ci95": [
+          0.3546,
+          0.524
+        ]
+      },
+      "allModesSeats": 128,
+      "primariesPerSeat": 2.45,
+      "triggeredPerSeat": 1.6,
+      "evolvedPct": 60.9
+    },
+    "emberpaw": {
+      "name": "Emberpaw",
+      "element": "fire",
+      "duel": {
+        "n": 148,
+        "wins": 78,
+        "rate": 0.527,
+        "ci95": [
+          0.4469,
+          0.6058
+        ]
+      },
+      "allModesSeats": 148,
+      "primariesPerSeat": 5.15,
+      "triggeredPerSeat": 0.64,
+      "evolvedPct": 56.1
+    },
+    "flarelisk": {
+      "name": "Flarelisk",
+      "element": "fire",
+      "duel": {
+        "n": 130,
+        "wins": 58,
+        "rate": 0.4462,
+        "ci95": [
+          0.3635,
+          0.5319
+        ]
+      },
+      "allModesSeats": 130,
+      "primariesPerSeat": 3.66,
+      "triggeredPerSeat": 1.85,
+      "evolvedPct": 57.7
+    },
+    "cindrake": {
+      "name": "Cindrake",
+      "element": "fire",
+      "duel": {
+        "n": 136,
+        "wins": 59,
+        "rate": 0.4338,
+        "ci95": [
+          0.3535,
+          0.5178
+        ]
+      },
+      "allModesSeats": 136,
+      "primariesPerSeat": 2.53,
+      "triggeredPerSeat": 3.1,
+      "evolvedPct": 69.1
+    },
+    "blazebun": {
+      "name": "Blazebun",
+      "element": "fire",
+      "duel": {
+        "n": 134,
+        "wins": 70,
+        "rate": 0.5224,
+        "ci95": [
+          0.4384,
+          0.6052
+        ]
+      },
+      "allModesSeats": 134,
+      "primariesPerSeat": 3.89,
+      "triggeredPerSeat": 1.96,
+      "evolvedPct": 52.2
+    },
+    "bubblin": {
+      "name": "Bubblin",
+      "element": "water",
+      "duel": {
+        "n": 122,
+        "wins": 61,
+        "rate": 0.5,
+        "ci95": [
+          0.4126,
+          0.5874
+        ]
+      },
+      "allModesSeats": 122,
+      "primariesPerSeat": 3.7,
+      "triggeredPerSeat": 1.8,
+      "evolvedPct": 51.6
+    },
+    "krakenit": {
+      "name": "Krakenit",
+      "element": "water",
+      "duel": {
+        "n": 124,
+        "wins": 46,
+        "rate": 0.371,
+        "ci95": [
+          0.291,
+          0.4587
+        ]
+      },
+      "allModesSeats": 124,
+      "primariesPerSeat": 2.56,
+      "triggeredPerSeat": 1.67,
+      "evolvedPct": 62.1
+    },
+    "mistfin": {
+      "name": "Mistfin",
+      "element": "water",
+      "duel": {
+        "n": 134,
+        "wins": 69,
+        "rate": 0.5149,
+        "ci95": [
+          0.4311,
+          0.5979
+        ]
+      },
+      "allModesSeats": 134,
+      "primariesPerSeat": 3.88,
+      "triggeredPerSeat": 1.86,
+      "evolvedPct": 56
+    },
+    "droplet": {
+      "name": "Droplet",
+      "element": "water",
+      "duel": {
+        "n": 154,
+        "wins": 95,
+        "rate": 0.6169,
+        "ci95": [
+          0.5381,
+          0.6899
+        ]
+      },
+      "allModesSeats": 154,
+      "primariesPerSeat": 3.86,
+      "triggeredPerSeat": 1.84,
+      "evolvedPct": 59.1
+    },
+    "shelloo": {
+      "name": "Shelloo",
+      "element": "water",
+      "duel": {
+        "n": 132,
+        "wins": 61,
+        "rate": 0.4621,
+        "ci95": [
+          0.3793,
+          0.547
+        ]
+      },
+      "allModesSeats": 132,
+      "primariesPerSeat": 3.99,
+      "triggeredPerSeat": 2.8,
+      "evolvedPct": 51.5
+    },
+    "frostip": {
+      "name": "Frostip",
+      "element": "water",
+      "duel": {
+        "n": 150,
+        "wins": 61,
+        "rate": 0.4067,
+        "ci95": [
+          0.3313,
+          0.4867
+        ]
+      },
+      "allModesSeats": 150,
+      "primariesPerSeat": 3.33,
+      "triggeredPerSeat": 1.7,
+      "evolvedPct": 48.7
+    },
+    "mossling": {
+      "name": "Mossling",
+      "element": "earth",
+      "duel": {
+        "n": 132,
+        "wins": 62,
+        "rate": 0.4697,
+        "ci95": [
+          0.3866,
+          0.5545
+        ]
+      },
+      "allModesSeats": 132,
+      "primariesPerSeat": 3.83,
+      "triggeredPerSeat": 1.51,
+      "evolvedPct": 62.1
+    },
+    "pebblor": {
+      "name": "Pebblor",
+      "element": "earth",
+      "duel": {
+        "n": 142,
+        "wins": 78,
+        "rate": 0.5493,
+        "ci95": [
+          0.4672,
+          0.6288
+        ]
+      },
+      "allModesSeats": 142,
+      "primariesPerSeat": 3.59,
+      "triggeredPerSeat": 2.48,
+      "evolvedPct": 62
+    },
+    "thornip": {
+      "name": "Thornip",
+      "element": "earth",
+      "duel": {
+        "n": 134,
+        "wins": 65,
+        "rate": 0.4851,
+        "ci95": [
+          0.4021,
+          0.5689
+        ]
+      },
+      "allModesSeats": 134,
+      "primariesPerSeat": 3.57,
+      "triggeredPerSeat": 1.75,
+      "evolvedPct": 54.5
+    },
+    "sproutle": {
+      "name": "Sproutle",
+      "element": "earth",
+      "duel": {
+        "n": 138,
+        "wins": 64,
+        "rate": 0.4638,
+        "ci95": [
+          0.3827,
+          0.5468
+        ]
+      },
+      "allModesSeats": 138,
+      "primariesPerSeat": 3.46,
+      "triggeredPerSeat": 1.99,
+      "evolvedPct": 69.6
+    },
+    "mudmunch": {
+      "name": "Mudmunch",
+      "element": "earth",
+      "duel": {
+        "n": 130,
+        "wins": 69,
+        "rate": 0.5308,
+        "ci95": [
+          0.4453,
+          0.6144
+        ]
+      },
+      "allModesSeats": 130,
+      "primariesPerSeat": 4.07,
+      "triggeredPerSeat": 1.92,
+      "evolvedPct": 48.5
+    },
+    "fungaloo": {
+      "name": "Fungaloo",
+      "element": "earth",
+      "duel": {
+        "n": 138,
+        "wins": 65,
+        "rate": 0.471,
+        "ci95": [
+          0.3896,
+          0.554
+        ]
+      },
+      "allModesSeats": 138,
+      "primariesPerSeat": 3.33,
+      "triggeredPerSeat": 1.7,
+      "evolvedPct": 59.4
+    },
+    "sparkyx": {
+      "name": "Sparkyx",
+      "element": "electric",
+      "duel": {
+        "n": 132,
+        "wins": 63,
+        "rate": 0.4773,
+        "ci95": [
+          0.3939,
+          0.5619
+        ]
+      },
+      "allModesSeats": 132,
+      "primariesPerSeat": 2.99,
+      "triggeredPerSeat": 0.68,
+      "evolvedPct": 62.1
+    },
+    "voltik": {
+      "name": "Voltik",
+      "element": "electric",
+      "duel": {
+        "n": 134,
+        "wins": 48,
+        "rate": 0.3582,
+        "ci95": [
+          0.282,
+          0.4423
+        ]
+      },
+      "allModesSeats": 134,
+      "primariesPerSeat": 2.74,
+      "triggeredPerSeat": 1.47,
+      "evolvedPct": 57.5
+    },
+    "zappit": {
+      "name": "Zappit",
+      "element": "electric",
+      "duel": {
+        "n": 150,
+        "wins": 85,
+        "rate": 0.5667,
+        "ci95": [
+          0.4867,
+          0.6433
+        ]
+      },
+      "allModesSeats": 150,
+      "primariesPerSeat": 4.9,
+      "triggeredPerSeat": 2.15,
+      "evolvedPct": 54.7
+    },
+    "electroo": {
+      "name": "Electroo",
+      "element": "electric",
+      "duel": {
+        "n": 120,
+        "wins": 60,
+        "rate": 0.5,
+        "ci95": [
+          0.4119,
+          0.5881
+        ]
+      },
+      "allModesSeats": 120,
+      "primariesPerSeat": 3.42,
+      "triggeredPerSeat": 1.24,
+      "evolvedPct": 56.7
+    },
+    "nimbus": {
+      "name": "Nimbus",
+      "element": "electric",
+      "duel": {
+        "n": 138,
+        "wins": 78,
+        "rate": 0.5652,
+        "ci95": [
+          0.4818,
+          0.6451
+        ]
+      },
+      "allModesSeats": 138,
+      "primariesPerSeat": 3.77,
+      "triggeredPerSeat": 1.93,
+      "evolvedPct": 55.8
+    },
+    "coilit": {
+      "name": "Coilit",
+      "element": "electric",
+      "duel": {
+        "n": 136,
+        "wins": 85,
+        "rate": 0.625,
+        "ci95": [
+          0.5413,
+          0.7019
+        ]
+      },
+      "allModesSeats": 136,
+      "primariesPerSeat": 3.31,
+      "triggeredPerSeat": 4.33,
+      "evolvedPct": 68.4
+    },
+    "mindle": {
+      "name": "Mindle",
+      "element": "psychic",
+      "duel": {
+        "n": 124,
+        "wins": 63,
+        "rate": 0.5081,
+        "ci95": [
+          0.4212,
+          0.5945
+        ]
+      },
+      "allModesSeats": 124,
+      "primariesPerSeat": 3.54,
+      "triggeredPerSeat": 1.73,
+      "evolvedPct": 53.2
+    },
+    "phantix": {
+      "name": "Phantix",
+      "element": "psychic",
+      "duel": {
+        "n": 116,
+        "wins": 51,
+        "rate": 0.4397,
+        "ci95": [
+          0.3527,
+          0.5305
+        ]
+      },
+      "allModesSeats": 116,
+      "primariesPerSeat": 3.53,
+      "triggeredPerSeat": 2.03,
+      "evolvedPct": 52.6
+    },
+    "dreamlet": {
+      "name": "Dreamlet",
+      "element": "psychic",
+      "duel": {
+        "n": 124,
+        "wins": 62,
+        "rate": 0.5,
+        "ci95": [
+          0.4133,
+          0.5867
+        ]
+      },
+      "allModesSeats": 124,
+      "primariesPerSeat": 3.28,
+      "triggeredPerSeat": 1.62,
+      "evolvedPct": 74.2
+    },
+    "orbiton": {
+      "name": "Orbiton",
+      "element": "psychic",
+      "duel": {
+        "n": 130,
+        "wins": 64,
+        "rate": 0.4923,
+        "ci95": [
+          0.4078,
+          0.5772
+        ]
+      },
+      "allModesSeats": 130,
+      "primariesPerSeat": 3.45,
+      "triggeredPerSeat": 1.93,
+      "evolvedPct": 52.3
+    },
+    "illusip": {
+      "name": "Illusip",
+      "element": "psychic",
+      "duel": {
+        "n": 120,
+        "wins": 73,
+        "rate": 0.6083,
+        "ci95": [
+          0.5189,
+          0.691
+        ]
+      },
+      "allModesSeats": 120,
+      "primariesPerSeat": 3.59,
+      "triggeredPerSeat": 1.73,
+      "evolvedPct": 60.8
+    },
+    "voidling": {
+      "name": "Voidling",
+      "element": "psychic",
+      "duel": {
+        "n": 138,
+        "wins": 66,
+        "rate": 0.4783,
+        "ci95": [
+          0.3966,
+          0.5611
+        ]
+      },
+      "allModesSeats": 138,
+      "primariesPerSeat": 3.05,
+      "triggeredPerSeat": 1.62,
+      "evolvedPct": 64.5
+    }
+  },
+  "duelByElement": {
+    "water": {
+      "n": 816,
+      "wins": 393,
+      "rate": 0.4816,
+      "ci95": [
+        0.4475,
+        0.5159
+      ]
+    },
+    "psychic": {
+      "n": 752,
+      "wins": 379,
+      "rate": 0.504,
+      "ci95": [
+        0.4683,
+        0.5396
+      ]
+    },
+    "electric": {
+      "n": 810,
+      "wins": 419,
+      "rate": 0.5173,
+      "ci95": [
+        0.4829,
+        0.5515
+      ]
+    },
+    "fire": {
+      "n": 808,
+      "wins": 404,
+      "rate": 0.5,
+      "ci95": [
+        0.4656,
+        0.5344
+      ]
+    },
+    "earth": {
+      "n": 814,
+      "wins": 403,
+      "rate": 0.4951,
+      "ci95": [
+        0.4608,
+        0.5294
+      ]
+    }
+  },
+  "coverage": {
+    "duelPairsSeen": 360,
+    "duelPairsTotal": 360,
+    "speciesSeen": 30,
+    "speciesTotal": 30,
+    "modes": {
+      "duel": 1000
+    }
+  }
+}

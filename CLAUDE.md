@@ -28,8 +28,12 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 4 humanos** (T
 - Testes: `npm test` (Vitest; projetos `unit` e `integration`)
 - Typecheck: `npm run typecheck` · Lint: `npm run lint`
 - Dev (servidor + web): `npm run dev` → web em http://localhost:5173, Worker em :8787
-- Multiplayer real (requer `npm run dev:server` ativo): `npm run test:multiplayer`
-- Simulação: `npm run simulate -- --matches 1000` · Validar catálogo: `npm run validate:content`
+- Multiplayer real (requer `npm run dev:server` ativo): `npm run test:multiplayer` (4 modos + auditoria de replay público) · Carga local: `npm run load-test -- --rooms 20`
+- E2E com dois navegadores: `npm run test:e2e` (build + Worker local + Playwright; no Windows usa o Edge instalado via canal `msedge`, em CI o Chromium do Playwright; `PW_CHANNEL` força outro)
+- Simulação: `npm run simulate -- --matches 1000 [--modes duel:1] [--config chave=valor] [--focus especie] [--seed s] [--verify-replay n]` · Tabela por monstro: `npm run balance:report -- --sim docs/simulation/triagem-10k.json`
+- Replay de partida exportada (semente revelada no fim): `npm run replay -- --export arquivo.json` · Validar catálogo: `npm run validate:content` · Regerar `docs/MONSTER_CATALOG.md`: `npm run docs:catalog`
+- Windows: `npm run dev:server` usa `apps/server/scripts/dev.mjs` (TMP/TEMP próprios para o workerd; executa o wrangler via node, sem shell).
+- Ao mudar o catálogo: rode antes/depois com a mesma semente (`--seed`) e confirme numa semente de holdout; registre em `docs/SIMULATION_REPORT.md` e `docs/BALANCING.md`. Uma mudança por vez.
 - Deploy de preview: somente com autorização explícita do proprietário (`npm run deploy:preview`).
 
 ## Fluxo

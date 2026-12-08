@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { DEFAULT_ROOM_CONFIG, MODE_VALUES, type RoomConfig } from '@mm/protocol';
+import { DEFAULT_ROOM_CONFIG, type MODE_VALUES, type RoomConfig } from '@mm/protocol';
 import { MODES } from '@mm/engine';
 import type { Env } from '../env.ts';
 import { RoomAuthority, createRoomRecord, type AuthorityEnv, type Effects, type RoomRecord } from './authority.ts';

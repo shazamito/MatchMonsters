@@ -16,6 +16,7 @@ import type {
   AbilityRuntime,
   Catalog,
   Category,
+  Coord,
   DamageEffect,
   DamageKind,
   Effect,
@@ -697,7 +698,8 @@ function finishIfDecided(ctx: Ctx): void {
   const teams = new Set(alive.map((p) => p.team));
   if (teams.size === 1) {
     const team = [...teams][0]!;
-    const reason = ctx.s.players.some((p) => p.eliminatedReason === 'hp') ? 'elimination' : 'abandon';
+    const reasons = ctx.s.players.map((p) => p.eliminatedReason);
+    const reason = reasons.includes('hp') ? 'elimination' : reasons.includes('forfeit') ? 'forfeit' : 'abandon';
     finish(ctx, {
       winners: ctx.s.players.filter((p) => p.team === team).map((p) => p.seat),
       winningTeam: team,
@@ -1543,7 +1545,7 @@ export function publicView(s: MatchState): PublicMatchView {
 // ---------------------------------------------------------------------------
 
 export interface LegalSummary {
-  swaps: [import('./types.ts').Coord, import('./types.ts').Coord][];
+  swaps: [Coord, Coord][];
   evolve: number[];
   boost: number[];
   /** Motivo de indisponibilidade de evolução/reforço por slot (para a interface). */

@@ -5,10 +5,10 @@
   "type": "module",
   "description": "Autoridade de partida: Cloudflare Worker + Durable Objects (WebSocket com hibernação, alarmes).",
   "scripts": {
-    "dev": "wrangler dev --port 8787",
+    "dev": "node scripts/dev.mjs",
     "deploy:preview": "wrangler deploy --env preview",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": { "@mm/engine": "*", "@mm/content": "*", "@mm/protocol": "*" },
-  "devDependencies": { "@cloudflare/workers-types": "^5.20261207.1", "wrangler": "4.171.1" }
+  "devDependencies": { "@cloudflare/workers-types": "^5.20261207.1", "wrangler": "^4.172.0" }
 }

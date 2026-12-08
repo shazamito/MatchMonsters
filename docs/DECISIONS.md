@@ -1,0 +1,39 @@
+# Decisões próprias [D]
+
+Cada decisão é provisória, reversível e ligada a código/teste. Formato: decisão — motivo — alternativa considerada.
+
+## Plataforma e arquitetura
+
+1. **Cloudflare Workers + Durable Objects (um DO por sala)** — estado serializado por sala, WebSocket com hibernação, alarmes e storage transacional sem servidor dedicado; latência de borda. — Node/Express com estado em memória (legado): perde partidas em reinício e não escala.
+2. **Motor puro + autoridade pura com relógio/aleatoriedade injetados** — testes determinísticos com relógio virtual, replay e simulação usando exatamente o mesmo código. — Lógica dentro do DO: impossível testar prazos sem esperar tempo real.
+3. **Persistir antes de notificar** — um reinício nunca mostra ao cliente um estado que não foi gravado.
+4. **Um único alarme por sala** (`nextAlarmAt`) e `processDue` idempotente — alarmes repetidos ou atrasados não aplicam timeout duas vezes.
+5. **Sessões de convidado HMAC em cookie HttpOnly** — identidade sem conta; o cliente nunca declara quem é. `publicId` derivado por hash para exibição.
+6. **Zod `.strict()` no protocolo** — mensagens extras/malformadas são rejeitadas na borda.
+7. **npm workspaces + TypeScript estrito + Vitest** — um repositório, tipos compartilhados entre motor, servidor, cliente e ferramentas.
+
+## Regras
+
+8. **Nível de bônus pelo maior segmento reto** (L/T/cruz não somam segmentos) — evita fabricar “combinação de 5” com duas trincas.
+9. **Combinação causada por peça tocada por habilidade não dá bônus nem gatilhos de combinação**, mas credita ao responsável — preserva a regra de propriedade e evita laços de ação extra.
+10. **Máximo 2 primárias por monstro por ação raiz** — impede laços infinitos de mana devolvida sem apagar combos legítimos.
+11. **Mana armazenável = 2× custo** — guarda econômica; excedente registrado.
+12. **Timeout consome 1 ação** (sala pode escolher encerrar o turno) — penaliza sem encerrar abruptamente.
+13. **Pressão da arena a partir da rodada 13 (−10 p.p./rodada) e limite de 24 rodadas** com desempate por proporção de vida — fim garantido sem morte súbita mascarando bugs; o simulador mostra P95 de 12–16 rodadas e ≤ 1,2% das partidas no limite (ver [SIMULATION_REPORT.md](SIMULATION_REPORT.md)).
+14. **2x2 com assentos alternados** (0+2 vs 1+3) — ordem de turno intercalada entre equipes.
+15. **FFA/2x2: espécies únicas por padrão**; duplicatas só por opção da sala; aliados nunca repetem.
+16. **Seleção livre secreta com prioridade sorteada no servidor**; espécie perdida em conflito fica bloqueada para aquele assento até o fim da seleção (evita ciclos de conflito).
+17. **Apresentação obrigatória antes de abrir a janela** (250–4500 ms, 2 s de introdução) — ninguém perde prazo assistindo animações; o cliente acelera para caber.
+18. **Abandono após 90 s desconectado**; partida continua em FFA se restarem dois lados; transferência de anfitrião após 20 s se outro membro estiver conectado; limpeza de sala ociosa em 30 min.
+
+## Balanceamento
+
+19. **Sparkyx — passiva com linha de 4 (antes 5) e 2 golpes de 2/3** — a linha de 5 disparava 0,02 vez por assento/partida (passiva morta) no smoke de 1.000 partidas; após o ajuste: 0,71.
+20. **Magmuru — Erupção com 2 de dano por gema própria destruída (antes 1)** — a habilidade destrói o próprio combustível; em simulação focada (1.200 duelos, mesmas sementes) a vitória foi de 44,1% (IC95 41,3–46,9%) para 49,1% (46,3–51,9%). Uma mudança por vez.
+21. **Peso de frutas mantido em 12%** — a comparação 8%–16,67% não mostrou efeito claro na duração (P50 8–9, P95 13); ver [SIMULATION_REPORT.md](SIMULATION_REPORT.md#economia-de-frutas).
+
+## Interface
+
+22. **Arte procedural SVG** (corpos, traços, olhos por espécie) — identidade visual consistente sem ativos licenciados; arte final é pendência.
+23. **Gemas com silhuetas distintas por elemento** (hexágono, gota, quadrado facetado, octógono, losango, cacho) — legível para daltonismo.
+24. **Histórico explicável gerado dos eventos** (resumido/detalhado) e ficha em três níveis (Resumo/Detalhes/Cálculos com o modelo [H]).

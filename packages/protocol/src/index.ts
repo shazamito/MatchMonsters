@@ -93,6 +93,7 @@ export function parseClientMessage(raw: string | ArrayBuffer): ParseResult {
 export function sanitizeName(raw: string): string {
   const cleaned = raw
     .normalize('NFKC')
+    // eslint-disable-next-line no-control-regex -- remover caracteres de controle é a intenção
     .replace(/[\u0000-\u001f\u007f<>&"'`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()

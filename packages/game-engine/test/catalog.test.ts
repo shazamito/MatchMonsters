@@ -130,9 +130,13 @@ describe('passivas por gatilho', () => {
     expect(ofType(r3.events, 'ABILITY').filter((e) => e.key === 'emberpaw.pas' && e.cascade === 0)).toHaveLength(0);
   });
 
-  it('Sparkyx: linha de 5 elétrica dispara Arco Voltaico', () => {
-    const s = withBoard(makeMatch({ teams: [['sparkyx', 'bubblin'], ['ignix', 'mossling']] }), lineRows('L', 5, 'EPW'));
-    expect(ofType(mustAct(s, 0, SWAP).events, 'ABILITY').some((e) => e.key === 'sparkyx.pas')).toBe(true);
+  it('Sparkyx: linha de 4 elétrica dispara Arco Voltaico (2 golpes de 2), linha de 3 não', () => {
+    const s = withBoard(makeMatch({ teams: [['sparkyx', 'bubblin'], ['ignix', 'mossling']] }), lineRows('L', 4, 'EPW'));
+    const r = mustAct(s, 0, SWAP);
+    expect(ofType(r.events, 'ABILITY').some((e) => e.key === 'sparkyx.pas' && e.cascade === 0)).toBe(true);
+    expect(ofType(r.events, 'DAMAGE').filter((d) => d.source === 0 && d.kind === 'ability' && d.cascade === 0 && d.requested === 2).length).toBeGreaterThanOrEqual(2);
+    const s3 = withBoard(makeMatch({ teams: [['sparkyx', 'bubblin'], ['ignix', 'mossling']] }), lineRows('L', 3, 'EPW'));
+    expect(ofType(mustAct(s3, 0, SWAP).events, 'ABILITY').filter((e) => e.key === 'sparkyx.pas' && e.cascade === 0)).toHaveLength(0);
   });
 
   it('Cindrake: trinca de fogo concede 1 carga; primária consome cargas (+5 cada)', () => {

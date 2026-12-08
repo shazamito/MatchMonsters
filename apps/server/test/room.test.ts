@@ -116,6 +116,9 @@ describe('seleção', () => {
     const loser = sel.priority[1]!;
     const loserSid = room.sidOfSeat(loser);
     expect(room.last(loserSid, 'room')!.room.selection!.yourConflicts).toEqual(['ignix']);
+    // Repetir a espécie perdida continua recusado (lista acumulada durante a seleção).
+    room.send(loserSid, { t: 'pick', formIds: ['ignix', loser === 0 ? 'bubblin' : 'pebblor'], confirm: true });
+    expect(room.last(loserSid, 'rejected')!.reason).toBe('INVALID_PICK');
     room.send(loserSid, { t: 'pick', formIds: [loser === 0 ? 'magmuru' : 'cindrake', loser === 0 ? 'bubblin' : 'pebblor'], confirm: true });
     expect(room.auth.rec.phase).toBe('battle');
   });

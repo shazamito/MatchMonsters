@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, conteúdo, testes, simulação, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npx -y npm@11 ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run validate:content
+      - run: npm test
+      # Falha se houver intenção rejeitada, limite de passos, incidente técnico ou replay divergente.
+      - run: npx tsx tools/simulation/run.ts --matches 300 --label ci --out reports/tmp --verify-replay 30
+      - run: npm run build
+
+  e2e:
+    name: Rede real + E2E (Worker local)
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npx -y npm@11 ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Partidas multiplayer reais (4 modos)
+        run: |
+          PORT=8787 node apps/server/scripts/dev.mjs > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/health && break; sleep 2; done
+          npm run test:multiplayer -- --base http://127.0.0.1:8787
+          npm run load-test -- --base http://127.0.0.1:8787 --rooms 10 --actions 8
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            test-results/
+            wrangler.log
+          retention-days: 7

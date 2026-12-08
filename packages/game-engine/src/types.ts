@@ -380,7 +380,7 @@ export interface MatchResult {
   winners: number[];
   winningTeam: number | null;
   draw: boolean;
-  reason: 'elimination' | 'round_limit' | 'technical' | 'abandon';
+  reason: 'elimination' | 'round_limit' | 'technical' | 'abandon' | 'forfeit';
 }
 
 export interface RngState {

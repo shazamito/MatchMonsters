@@ -1,0 +1,233 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CATALOG } from '@mm/content';
+import { MODES, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
+import { REJECT_TEXT } from '@mm/protocol';
+import type { RoomClient, RoomState } from '../net/room.ts';
+import { setPrefs, usePrefs } from '../prefs.ts';
+import { navigate } from '../router.ts';
+import { Board } from '../ui/Board.tsx';
+import { MonsterSheet } from '../ui/MonsterSheet.tsx';
+import { CompactPlayer, PlayerPanel, SEAT_COLORS } from '../ui/PlayerPanel.tsx';
+import { TurnBar } from '../ui/TurnBar.tsx';
+import { Result } from './Result.tsx';
+
+const RULE_LABEL = { normal: 'Normal', match_bonus: 'Match Bonus' } as const;
+
+export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
+  const room = st.room!;
+  const you = st.you!;
+  const shown = st.shown ?? st.match;
+  const match = st.match;
+  const prefs = usePrefs();
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [detailed, setDetailed] = useState(false);
+  const [hint, setHint] = useState<[Coord, Coord] | null>(null);
+  const [confirmForfeit, setConfirmForfeit] = useState(false);
+  const serverNow = useCallback(() => client.serverNow(), [client]);
+  const [, force] = useState(0);
+
+  const mySeat = you.seat;
+  const timing = st.timing;
+  const isMyTurn = !!match && mySeat !== null && match.turn.seat === mySeat && match.phase !== 'finished';
+  const windowOpen = !!timing && serverNow() >= timing.openedAt;
+
+  // Re-render quando a janela abrir (para habilitar o tabuleiro no instante certo).
+  useEffect(() => {
+    if (!timing) return;
+    const wait = timing.openedAt - serverNow();
+    if (wait <= 0) return;
+    const id = setTimeout(() => force((x) => x + 1), wait + 10);
+    return () => clearTimeout(id);
+  }, [timing, serverNow]);
+
+  const interactive = isMyTurn && windowOpen && !st.presenting && !st.pending && room.phase === 'battle';
+
+  const legal = useMemo(() => (match && mySeat !== null ? legalSummary(match as unknown as MatchState, mySeat, CATALOG) : null), [match, mySeat]);
+
+  // Assistência opcional: sugere uma troca válida após inatividade no próprio turno.
+  useEffect(() => {
+    setHint(null);
+    if (!interactive || !prefs.hints || !shown) return;
+    const id = setTimeout(() => setHint(listValidMoves(shown.board, 1)[0] ?? null), 9000);
+    return () => clearTimeout(id);
+  }, [interactive, prefs.hints, shown]);
+
+  if (!shown || !match) return <main className="center">Carregando partida…</main>;
+
+  const info = MODES[match.config.mode];
+  const names = (s: number) => room.seats[s]?.occupant?.name ?? `Assento ${s + 1}`;
+  const connected = (s: number) => room.seats[s]?.occupant?.connected ?? false;
+  const viewSeat = mySeat ?? 0;
+  const myTeam = info.teams[viewSeat]!;
+  const others = match.order.filter((s) => s !== viewSeat);
+  const allies = others.filter((s) => info.teams[s] === myTeam);
+  const rivals = others.filter((s) => info.teams[s] !== myTeam);
+  const myTarget = match.players[viewSeat]?.targetSeat ?? null;
+  // pressurePct = eficácia de curas/novos escudos (100 = sem redução).
+  const pressure = 100 - ((match as { pressurePct?: number }).pressurePct ?? 100);
+
+  const onSwap = (a: Coord, b: Coord) => {
+    setHint(null);
+    const why = checkSwap(shown.board, a, b);
+    if (why !== 'OK') {
+      client.toast(REJECT_TEXT[why] ?? 'Troca inválida.', 'warn');
+      client.shakeBoard();
+      return;
+    }
+    client.intent({ kind: 'swap', a, b });
+  };
+  const onEvolve = (slot: number) => client.intent({ kind: 'evolve', slot });
+  const onBoost = (slot: number) => client.intent({ kind: 'boost', slot });
+  const onTarget = (seat: number) => client.intent({ kind: 'set_target', seat });
+
+  const duel = match.config.mode === 'duel';
+  const history = detailed ? st.history : st.history.filter((h) => h.major);
+
+  return (
+    <main className={`battle mode-${match.config.mode}`}>
+      <header className="battle-head">
+        <button className="link" onClick={() => navigate('/')} aria-label="Sair para o início (a partida continua)">
+          ←
+        </button>
+        <span>
+          Arena clássica · {RULE_LABEL[match.config.bonusRule]} · Rodada {match.turn.round}/{match.config.maxRounds}
+          {pressure > 0 ? <b className="pressure"> · Pressão −{pressure}%</b> : null}
+        </span>
+        <span className="head-tools">
+          <select aria-label="Velocidade das animações" value={prefs.speed} onChange={(e) => setPrefs({ speed: e.target.value as typeof prefs.speed })}>
+            <option value="normal">Animação normal</option>
+            <option value="fast">Rápida</option>
+            <option value="reduced">Reduzida</option>
+          </select>
+          <label className="check small">
+            <input type="checkbox" checked={prefs.hints} onChange={(e) => setPrefs({ hints: e.target.checked })} /> Dicas
+          </label>
+          <button className="link" onClick={() => setHistoryOpen((v) => !v)}>
+            Histórico
+          </button>
+          {mySeat !== null && room.phase === 'battle' && !match.players[mySeat]!.eliminated ? (
+            <button className="link danger" onClick={() => setConfirmForfeit(true)}>
+              Desistir
+            </button>
+          ) : null}
+        </span>
+      </header>
+
+      <div className="battle-grid">
+        <div className="arena">
+          <div className={`teams${duel ? ' duel' : ' multi'}`}>
+            <div className="team-col left">
+              <PlayerPanel
+                match={shown}
+                seat={viewSeat}
+                name={names(viewSeat)}
+                label={mySeat === null ? 'Assistindo' : 'VOCÊ'}
+                local={mySeat !== null}
+                active={shown.turn.seat === viewSeat}
+                connected={connected(viewSeat)}
+                legal={legal}
+                floats={st.floats}
+                onInfo={setSheet}
+                {...(mySeat !== null ? { onEvolve, onBoost } : {})}
+              />
+              {allies.map((s) => (
+                <CompactPlayer key={s} match={shown} seat={s} name={names(s)} ally active={shown.turn.seat === s} targeted={false} canTarget={false} connected={connected(s)} floats={st.floats} onTarget={onTarget} onInfo={setSheet} />
+              ))}
+            </div>
+            <div className="team-col right">
+              {duel ? (
+                <PlayerPanel match={shown} seat={rivals[0]!} name={names(rivals[0]!)} label="ADVERSÁRIO" local={false} active={shown.turn.seat === rivals[0]} connected={connected(rivals[0]!)} legal={null} floats={st.floats} onInfo={setSheet} />
+              ) : (
+                rivals.map((s) => (
+                  <CompactPlayer
+                    key={s}
+                    match={shown}
+                    seat={s}
+                    name={names(s)}
+                    ally={false}
+                    active={shown.turn.seat === s}
+                    targeted={myTarget === s}
+                    canTarget={isMyTurn && room.phase === 'battle' && !st.pending}
+                    connected={connected(s)}
+                    floats={st.floats}
+                    onTarget={onTarget}
+                    onInfo={setSheet}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+
+          <TurnBar
+            timing={room.phase === 'battle' ? timing : null}
+            serverNow={serverNow}
+            isMine={isMyTurn}
+            activeName={names(match.turn.seat)}
+            player={shown.players[shown.turn.seat]}
+            presenting={st.presenting}
+            pending={!!st.pending}
+            normalRule={match.config.bonusRule === 'normal'}
+            finished={room.phase === 'finished'}
+          />
+
+          <div className="board-wrap" style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
+            <Board board={shown.board} interactive={interactive} highlight={st.highlight} removing={st.removing} hint={hint} shake={st.shake} seatColor={(s) => SEAT_COLORS[s] ?? '#fff'} onSwap={onSwap} />
+            <div className="banners" aria-live="polite">
+              {st.banners.map((b) => (
+                <div key={b.id} className={`banner ${b.tone}`}>
+                  {b.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <aside className={`history${historyOpen ? ' open' : ''}`} aria-label="Histórico da partida">
+          <header>
+            <b>Histórico</b>
+            <label className="check small">
+              <input type="checkbox" checked={detailed} onChange={(e) => setDetailed(e.target.checked)} /> Detalhado
+            </label>
+            <button className="link close-mobile" onClick={() => setHistoryOpen(false)} aria-label="Fechar histórico">
+              ✕
+            </button>
+          </header>
+          <ol>
+            {history
+              .slice(-120)
+              .reverse()
+              .map((h) => (
+                <li key={h.key} className={`h-${h.kind}`} style={h.seat !== null ? { ['--seat' as string]: SEAT_COLORS[h.seat] } : undefined}>
+                  {h.text}
+                  {detailed && h.detail ? <small>{h.detail}</small> : null}
+                </li>
+              ))}
+          </ol>
+        </aside>
+      </div>
+
+      {sheet ? <MonsterSheet formId={sheet} onClose={() => setSheet(null)} /> : null}
+      {confirmForfeit ? (
+        <div className="modal-backdrop" onClick={() => setConfirmForfeit(false)}>
+          <div className="modal small" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p>Desistir desta partida? Você será eliminado e não poderá voltar.</p>
+            <div className="row">
+              <button onClick={() => setConfirmForfeit(false)}>Continuar jogando</button>
+              <button
+                className="danger"
+                onClick={() => {
+                  client.intent({ kind: 'forfeit' });
+                  setConfirmForfeit(false);
+                }}
+              >
+                Desistir
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {room.phase === 'finished' && !st.presenting ? <Result client={client} st={st} /> : null}
+    </main>
+  );
+}

@@ -106,13 +106,15 @@ const FIRE: SpeciesSpec[] = [
       id: 'magmuru', name: 'Magmuru', flavor: 'Bolota de magma que explode trechos do campo quando se irrita.',
       art: art('golem', '#e85d04', '#faa307', '#6a2c00', ['crystals'], 'sleepy'),
       cost: 7, primaryName: 'Punho de Magma', primary: [dmg(10)],
-      abilities: [sec('magmuru.sec', 'Erupção', 2, [{ k: 'destroy_region', w: 2, h: 2, select: 'densest_self', dmgPerSelfTile: 1 }])],
+      // 2 de dano por gema própria (antes 1): a Erupção consome o próprio combustível (fogo) sem crédito; com 1/gema
+      // o Magmuru venceu 44,1% (IC95 41,3–46,9%, n=1200, simulação focada). Ver docs/BALANCING.md.
+      abilities: [sec('magmuru.sec', 'Erupção', 2, [{ k: 'destroy_region', w: 2, h: 2, select: 'densest_self', dmgPerSelfTile: 2 }])],
     },
     evo: {
       id: 'volcanor', name: 'Volcanor', flavor: 'Montanha viva; cada passo abre uma cratera.',
       art: art('golem', '#dc2f02', '#ffba08', '#370617', ['crystals', 'crown', 'spikes'], 'sharp'),
       cost: 7, primaryName: 'Pancada Vulcânica', primary: [dmg(13)],
-      abilities: [sec('magmuru.sec', 'Grande Erupção', 2, [{ k: 'destroy_region', w: 3, h: 3, select: 'densest_self', dmgPerSelfTile: 1 }])],
+      abilities: [sec('magmuru.sec', 'Grande Erupção', 2, [{ k: 'destroy_region', w: 3, h: 3, select: 'densest_self', dmgPerSelfTile: 2 }])],
     },
   },
   {
@@ -421,13 +423,14 @@ const ELECTRIC: SpeciesSpec[] = [
       id: 'sparkyx', name: 'Sparkyx', flavor: 'Morceguinho de faíscas que golpeia em sequência.',
       art: art('bat', '#ffd60a', '#fff3b0', '#5c4d00', ['bolts']),
       cost: 6, primaryName: 'Faíscas em Cadeia', primary: [dmg(3, { hits: 3 })],
-      abilities: [pas('sparkyx.pas', 'Arco Voltaico', { on: 'match', element: 'self', minLine: 5 }, 1, [dmg(5)])],
+      // Linha de 4 (antes 5): na simulação smoke a linha de 5 disparou ~0,02 vez/partida (passiva morta). Golpes em sequência.
+      abilities: [pas('sparkyx.pas', 'Arco Voltaico', { on: 'match', element: 'self', minLine: 4 }, 1, [dmg(2, { hits: 2 })])],
     },
     evo: {
       id: 'thunderix', name: 'Thunderix', flavor: 'Ave-trovão cujos raios saltam de alvo em alvo.',
       art: art('bird', '#ffc300', '#fffacd', '#4d3b00', ['wings', 'bolts', 'crown'], 'sharp'),
       cost: 7, primaryName: 'Tempestade em Cadeia', primary: [dmg(4, { hits: 4 })],
-      abilities: [pas('sparkyx.pas', 'Arco Trovejante', { on: 'match', element: 'self', minLine: 5 }, 1, [dmg(7)])],
+      abilities: [pas('sparkyx.pas', 'Arco Trovejante', { on: 'match', element: 'self', minLine: 4 }, 1, [dmg(3, { hits: 2 })])],
     },
   },
   {

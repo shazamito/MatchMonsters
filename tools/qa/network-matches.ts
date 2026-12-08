@@ -1,11 +1,14 @@
 /**
  * QA multiplayer real: clientes WebSocket independentes contra o Worker (wrangler dev ou preview autorizado).
- * Uso: npm run dev:server  (em outro terminal)  e  npm run test:multiplayer [-- --base http://localhost:8787 --actions 10]
+ * Uso: npm run dev:server  (em outro terminal)  e  npm run test:multiplayer [-- --base http://localhost:8787 --actions 10 --modes duel,ffa3]
+ * Partida completa até eliminação/limite pela rede: --modes duel --actions 1000 (sem desistências se a partida terminar antes).
  * Cobre: duelo, FFA3, FFA4, 2x2; 5º participante sem assento; espectador sem ação; reconexão mantendo prazo;
- * actionId duplicado; convergência de snapshot entre todos os clientes; desistência até o fim.
+ * actionId duplicado; convergência de snapshot entre todos os clientes; desistência até o fim;
+ * auditoria: o espectador reconstrói as entradas pelos eventos públicos e reproduz a partida com a semente revelada.
  */
 import { createHash } from 'node:crypto';
-import type { Mode } from '@mm/engine';
+import { CATALOG } from '@mm/content';
+import { inputsFromEvents, replayMatch, seedFromHex, type GameEvent, type Mode, type PublicMatchView } from '@mm/engine';
 import { QaClient, createRoom, newSession, type QaOptions } from './client.ts';
 
 const args = process.argv.slice(2);
@@ -15,6 +18,7 @@ const arg = (name: string, def: string) => {
 };
 const opts: QaOptions = { base: arg('base', 'http://localhost:8787') };
 const ACTIONS = Number(arg('actions', '8'));
+const MODES = arg('modes', 'duel,ffa3,ffa4,team2v2').split(',') as Mode[];
 
 const TEAMS: Record<number, string[]> = { 0: ['ignix', 'bubblin'], 1: ['coilit', 'pebblor'], 2: ['magmuru', 'voltik'], 3: ['mindle', 'droplet'] };
 const PLAYERS: Record<Mode, number> = { duel: 2, ffa3: 3, ffa4: 4, team2v2: 4 };
@@ -59,6 +63,7 @@ async function runMode(mode: Mode): Promise<string[]> {
   const bySeat = (seat: number) => players.find((p) => p.you!.seat === seat)!;
   let reconnectChecked = false;
   let duplicateChecked = false;
+  let played = 0;
   for (let i = 0; i < ACTIONS; i++) {
     const ref = players[0]!;
     if (ref.match!.phase === 'finished') break;
@@ -94,8 +99,9 @@ async function runMode(mode: Mode): Promise<string[]> {
     await Promise.all([...players, extra].map((p) => p.waitFor(() => p.match!.stateVersion >= target, 8000, 'convergência')));
     const hashes = new Set([...players, extra].map(hashView));
     assert(hashes.size === 1, `snapshots convergentes (${[...hashes].join(',')})`);
+    played++;
   }
-  notes.push(`${ACTIONS} ações com snapshots idênticos em ${n + 1} clientes`);
+  notes.push(`${played} ações com snapshots idênticos em ${n + 1} clientes`);
 
   // Encerramento: desistências até restar um lado.
   for (const p of players) {
@@ -109,6 +115,20 @@ async function runMode(mode: Mode): Promise<string[]> {
   assert(room.result !== null, 'resultado presente');
   assert(/^[0-9a-f]{32}$/.test(room.revealedSeed ?? ''), 'semente revelada somente após o fim');
   notes.push(`fim: ${room.result!.reason}, vencedores ${JSON.stringify(room.result!.winners)}`);
+
+  // Auditoria por replay a partir do que um cliente público viu (espectador conectado desde o lobby).
+  const initial = extra.messages.find((m): m is Extract<typeof m, { t: 'room' }> => m.t === 'room' && m.match !== null)!.match as PublicMatchView;
+  assert(initial.stateVersion === 1, 'espectador viu o estado inicial (versão 1)');
+  const events = extra.messages.flatMap((m) => (m.t === 'events' ? (m.events as GameEvent[]) : []));
+  const inputs = inputsFromEvents(events);
+  const picks = Object.fromEntries(initial.players.map((p) => [p.seat, p.monsters.map((m) => m.formId)]));
+  const final = extra.match!;
+  const replayed = [null, initial.turn.seat].map((firstSeat) =>
+    replayMatch({ matchId: initial.matchId, config: initial.config, picks, firstSeat, seed: seedFromHex(room.revealedSeed!), inputs }, CATALOG),
+  );
+  const ok = replayed.find((r) => r.failures.length === 0 && JSON.stringify(r.state.result) === JSON.stringify(room.result) && JSON.stringify(r.state.players.map((p) => p.hp)) === JSON.stringify(final.players.map((p) => p.hp)) && r.state.stateVersion === final.stateVersion);
+  assert(ok, 'replay público reproduz resultado, vida final e versão de estado');
+  notes.push(`replay público com semente revelada: ${inputs.length} entradas reproduzidas`);
   for (const p of [...players, extra]) p.close();
   return notes;
 }
@@ -123,7 +143,7 @@ async function main() {
   const bad = await fetch(`${opts.base}/api/session`, { method: 'POST', headers: { origin: 'https://evil.example' } });
   assert(bad.status === 403, 'origem externa recusada');
   let failed = 0;
-  for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2'] as Mode[]) {
+  for (const mode of MODES) {
     const t0 = Date.now();
     try {
       const notes = await runMode(mode);
