@@ -64,6 +64,8 @@ type ActiveScreen =
   | 'admin'
   | 'meta';
 
+const localOnlyBuild = import.meta.env.VITE_LOCAL_ONLY === 'true';
+
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfile>(() =>
     loadPlayerProfile()
@@ -147,6 +149,7 @@ export default function App() {
 
   // Conexão WebSocket Autoritativa com reconexão automática
   useEffect(() => {
+    if (localOnlyBuild) return;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let isUnmounted = false;
 
@@ -602,12 +605,17 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     soundEngine.playUiClick();
+                    if (localOnlyBuild) {
+                      setToastMessage('Esta prévia é local: jogue contra a IA. Salas online precisam de um servidor.');
+                      setTimeout(() => setToastMessage(null), 4500);
+                      return;
+                    }
                     setScreen('online_hub');
                   }}
                   className="px-6 py-4 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border-2 border-sky-500/60 text-white font-display font-bold text-base flex items-center gap-2.5 cursor-pointer"
                 >
                   <Users className="w-5 h-5 text-sky-400" />
-                  <span>Multiplayer Online (2–6 Jogadores)</span>
+                  <span>{localOnlyBuild ? 'Online indisponível nesta prévia' : 'Multiplayer Online (2–6 Jogadores)'}</span>
                 </button>
 
                 <button
@@ -814,6 +822,7 @@ export default function App() {
       {screen === 'battle' && currentBattleState && (
         <BattleArenaScreen
           battleState={currentBattleState}
+          serverClock={Boolean(activeRoom)}
           localPlayerId={profile.id}
           colorblindMode={settings.colorblindMode}
           muted={settings.muted}

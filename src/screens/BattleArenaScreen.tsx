@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActiveStatus,
   BattleState,
@@ -29,6 +29,7 @@ import { MatchBoard } from '../components/MatchBoard';
 import { MonsterBattleCard } from '../components/MonsterBattleCard';
 import { AbilityLifecyclePanel } from '../components/AbilityLifecyclePanel';
 import { useResolutionPlayback } from '../ui/useResolutionPlayback';
+import { actionSecondsRemaining } from '../ui/actionClock';
 import {
   ActionJewelSvg,
   ELEMENT_THEME,
@@ -61,6 +62,7 @@ import {
 
 interface BattleArenaScreenProps {
   battleState: BattleState;
+  serverClock?: boolean;
   localPlayerId: string;
   colorblindMode: boolean;
   muted: boolean;
@@ -253,6 +255,7 @@ const STATUS_META: Record<StatusType, StatusMetadata> = {
 
 export function BattleArenaScreen({
   battleState,
+  serverClock = false,
   localPlayerId,
   colorblindMode,
   muted,
@@ -289,7 +292,8 @@ export function BattleArenaScreen({
   const [hintPair, setHintPair] = useState<[BoardCoord, BoardCoord] | null>(
     null
   );
-  const [timeLeft, setTimeLeft] = useState(battleState.rules.turnTimeSeconds);
+  const [clock, setClock] = useState<{ id: string; seconds: number }>();
+  const timeoutSent = useRef<string | undefined>(undefined);
 
   // Estados visuais para animações explicativas (§18)
   const [floatingFeedback, setFloatingFeedback] = useState<{
@@ -381,58 +385,64 @@ export function BattleArenaScreen({
     `t${battleState.turnNumber}_m${battleState.movesRemaining}`;
 
   useEffect(() => {
-    setTimeLeft(battleState.rules.turnTimeSeconds);
     setHintPair(null);
-  }, [currentActionWindowId, battleState.rules.turnTimeSeconds]);
+  }, [currentActionWindowId]);
+
+  const turnSeconds = battleState.rules.turnTimeSeconds;
+  const serverDeadline = battleState.actionWindow?.deadlineAt;
+  const timeLeft = clock?.id === currentActionWindowId
+    ? clock.seconds
+    : serverClock && serverDeadline !== undefined
+      ? actionSecondsRemaining(serverDeadline, Date.now(), turnSeconds)
+      : turnSeconds;
 
   useEffect(() => {
     if (
       battleState.status !== 'playing' ||
-      isPausedModalOpen ||
+      (!serverClock && isPausedModalOpen) ||
       battleState.rules.mode === 'training' ||
-      battleState.rules.turnTimeSeconds <= 0
-    ) {
-      return;
+      turnSeconds <= 0
+    ) return;
+
+    if (serverClock && serverDeadline !== undefined) {
+      // The server consumes expired actions. The client only displays its deadline.
+      const tick = () => setClock({
+        id: currentActionWindowId,
+        seconds: actionSecondsRemaining(serverDeadline, Date.now(), turnSeconds),
+      });
+      tick();
+      const timer = setInterval(tick, 200);
+      return () => clearInterval(timer);
     }
+
+    // A new action window gets its own full interval. Pause keeps the local clock value.
     const timer = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1));
+      setClock(prev => ({
+        id: currentActionWindowId,
+        seconds: Math.max(0, (prev?.id === currentActionWindowId ? prev.seconds : turnSeconds) - 1),
+      }));
     }, 1000);
     return () => clearInterval(timer);
   }, [
-    battleState.status,
-    battleState.rules.mode,
-    battleState.rules.turnTimeSeconds,
-    isPausedModalOpen,
+    battleState.status, battleState.rules.mode, turnSeconds, isPausedModalOpen,
+    currentActionWindowId, serverClock, serverDeadline,
   ]);
 
   useEffect(() => {
     if (
-      timeLeft > 0 ||
-      battleState.status !== 'playing' ||
-      isPausedModalOpen ||
-      battleState.rules.mode === 'training' ||
-      battleState.rules.turnTimeSeconds <= 0
-    ) {
-      return;
-    }
-    setTimeLeft(battleState.rules.turnTimeSeconds);
-    if (isMyTurn) {
-      onDispatchAction({
-        type: 'END_TURN_TIMEOUT',
-        actionId: `timeout_${localPlayer.id}_${currentActionWindowId}`,
-        playerId: localPlayer.id,
-      });
-    }
+      serverClock || !isMyTurn || timeLeft > 0 || isPausedModalOpen ||
+      battleState.rules.mode === 'training' || turnSeconds <= 0 ||
+      timeoutSent.current === currentActionWindowId
+    ) return;
+    timeoutSent.current = currentActionWindowId;
+    onDispatchAction({
+      type: 'END_TURN_TIMEOUT',
+      actionId: `timeout_${localPlayer.id}_${currentActionWindowId}`,
+      playerId: localPlayer.id,
+    });
   }, [
-    timeLeft,
-    battleState.status,
-    currentActionWindowId,
-    battleState.rules.turnTimeSeconds,
-    battleState.rules.mode,
-    isPausedModalOpen,
-    isMyTurn,
-    localPlayer.id,
-    onDispatchAction,
+    serverClock, isMyTurn, timeLeft, isPausedModalOpen, battleState.rules.mode,
+    turnSeconds, currentActionWindowId, localPlayer.id, onDispatchAction,
   ]);
 
   // Animações explicativas de gameplay (§18) baseadas nos eventos mais recentes do turno
@@ -2480,13 +2490,14 @@ export function BattleArenaScreen({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Partida Pausada"
+          aria-label={serverClock ? "Menu da partida" : "Partida Pausada"}
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-6 text-center space-y-5 shadow-2xl">
             <h2 className="text-2xl font-bold font-display text-white">
-              Partida Pausada
+              {serverClock ? "Menu da partida" : "Partida Pausada"}
             </h2>
+            {serverClock && <p className="text-sm text-slate-300">O tempo da partida online continua correndo.</p>}
             <div className="grid grid-cols-2 gap-3 text-left">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
                 <div className="text-[11px] text-slate-400">Turno Atual</div>

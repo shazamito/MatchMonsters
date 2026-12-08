@@ -1,13 +1,13 @@
 name: Deploy (Cloudflare Pages)
 
-# Publica o jogo em ttapps.pages.dev direto do GitHub:
+# Publica a prévia em um projeto Pages dedicado, nunca na suíte ttapps.
 #   push na main -> lint + testes -> build -> `wrangler pages deploy`
 #
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN  (token com permissão "Cloudflare Pages: Edit")
 #   CLOUDFLARE_ACCOUNT_ID (ID da conta Cloudflare)
-# Variável opcional:
-#   CF_PAGES_PROJECT      (nome do projeto Pages; padrão: ttapps)
+# Variável necessária para publicar:
+#   CF_PAGES_PROJECT      (nome do projeto Pages dedicado)
 #
 # Sem os segredos o workflow NÃO falha: ele gera o build e anexa o artefato
 # `dist` para download manual.
@@ -31,7 +31,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'ttapps' }}
+      CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
 
     steps:
       - name: Checkout
@@ -46,12 +46,16 @@ jobs:
       - name: Detectar credenciais de deploy
         id: creds
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ "$CF_PAGES_PROJECT" = "ttapps" ]; then
+            echo "::error::A publicação independente não pode usar o projeto da suíte ttapps."
+            exit 1
+          fi
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$CF_PAGES_PROJECT" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
             echo "Credenciais encontradas — o deploy será executado."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::CLOUDFLARE_API_TOKEN e/ou CLOUDFLARE_ACCOUNT_ID ausentes. O build será gerado e o artefato publicado, mas o deploy no Cloudflare Pages será pulado."
+            echo "::warning::Credenciais e/ou CF_PAGES_PROJECT ausentes. O build será gerado e o artefato publicado, mas o deploy no Cloudflare Pages será pulado."
           fi
 
       - name: Instalar dependências
@@ -67,6 +71,7 @@ jobs:
       - name: Build de produção
         run: npm run build
         env:
+          VITE_LOCAL_ONLY: 'true'
           VITE_BASE_PATH: '/'
 
       - name: Anexar build (download manual / fallback)
@@ -93,7 +98,7 @@ jobs:
             if [ "${{ steps.creds.outputs.ready }}" = "true" ]; then
               echo "- Deploy: **executado** (URL do projeto: https://$CF_PAGES_PROJECT.pages.dev)"
             else
-              echo "- Deploy: **pulado** (faltam os segredos \`CLOUDFLARE_API_TOKEN\` e \`CLOUDFLARE_ACCOUNT_ID\`)"
+              echo "- Deploy: **pulado** (faltam credenciais ou projeto dedicado)"
               echo "- O artefato \`match-monsters-dist\` está disponível na aba Actions deste run."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
