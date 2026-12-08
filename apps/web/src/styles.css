@@ -1615,16 +1615,28 @@ h4 {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
     min-height: 0;
     gap: 0;
   }
   .arena {
     flex: 1 1 auto;
-    gap: 0.28rem;
+    width: 100%;
+    gap: 0.3rem;
     min-height: 0;
   }
   .teams {
-    gap: 0.25rem;
+    width: 100%;
+    gap: 0.28rem;
+    align-items: stretch;
+  }
+  .team-col {
+    height: 100%;
+  }
+  .teams.duel .panel {
+    flex: 1;
+    justify-content: space-between;
   }
   .panel,
   .cpanel {
@@ -1776,9 +1788,8 @@ h4 {
     margin-top: 0.18rem;
   }
   .board-wrap {
-    flex: 1 1 auto;
-    align-items: center;
-    min-height: 0;
+    width: 100%;
+    margin-top: 0.1rem;
   }
   .board {
     width: min(100%, calc(100dvh - 235px));
@@ -1787,9 +1798,9 @@ h4 {
     border-radius: 12px;
   }
   .turn-wait-pill {
-    top: 8px;
-    font-size: 0.72rem;
-    padding: 0.22rem 0.6rem;
+    top: 10px;
+    font-size: 0.74rem;
+    padding: 0.24rem 0.65rem;
   }
   /* 3–4 jogadores no celular: local em largura total, rivais lado a lado (compactos). */
   .teams.multi {
