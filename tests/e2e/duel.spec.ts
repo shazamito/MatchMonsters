@@ -60,6 +60,10 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
   const active = anaTurn ? ana : beto;
   const other = anaTurn ? beto : ana;
   await expect(active.locator('.turnbar.mine')).toBeVisible();
+  await expect(active.locator('.board.live')).toBeVisible();
+  await expect(active.locator('.board.waiting')).toHaveCount(0);
+  await expect(other.locator('.board.waiting')).toBeVisible();
+  await expect(other.locator('.turn-wait-pill')).toBeVisible();
   await expect(active.locator('.clock')).toHaveText(/^00:\d\d$/);
 
   // Jogada válida pela dica (aparece após 9 s de inatividade): toque-toque nas duas gemas sugeridas.
@@ -70,10 +74,15 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
   await expect(active.locator('.history')).toContainText('trocou', { timeout: 15_000 });
   await expect(other.locator('.history')).toContainText('trocou', { timeout: 15_000 });
 
-  // Batalha no celular: sem rolagem horizontal.
+  // Batalha no celular: sem rolagem horizontal nem vertical (cabe toda na tela).
   await other.setViewportSize({ width: 375, height: 812 });
   await expect(other.locator('.board')).toBeVisible();
-  expect(await other.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  const dims = await other.evaluate(() => ({
+    dx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    dy: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  }));
+  expect(dims.dx).toBeLessThanOrEqual(0);
+  expect(dims.dy).toBeLessThanOrEqual(4);
   await other.setViewportSize({ width: 1280, height: 860 });
 
   // O outro jogador desiste (confirmação explícita) → resultado para os dois com semente revelada.

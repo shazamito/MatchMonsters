@@ -111,13 +111,15 @@ export function MonsterCard({
         {legal && onEvolve && onBoost ? (
           <div className="ctx-actions">
             {m.stage === 1 && f.evolvesTo ? (
-              <button className="mini" disabled={!!blocked?.evolve} title={blocked?.evolve ?? `Evoluir (${DEFAULT_CONFIG.evolveCost} frutas, 1 ação)`} onClick={() => onEvolve(m.slot)}>
-                Evoluir · {DEFAULT_CONFIG.evolveCost} frutas
+              <button className={`mini${!blocked?.evolve ? ' ready' : ''}`} disabled={!!blocked?.evolve} title={blocked?.evolve ?? `Evoluir (${DEFAULT_CONFIG.evolveCost} frutas, 1 ação)`} onClick={() => onEvolve(m.slot)}>
+                Evoluir · {DEFAULT_CONFIG.evolveCost}
+                <span className="hide-sm"> frutas</span>
               </button>
             ) : null}
             {m.stage === 2 ? (
-              <button className="mini" disabled={!!blocked?.boost} title={blocked?.boost ?? `Reforço: +${DEFAULT_CONFIG.boostMana} mana (${DEFAULT_CONFIG.boostCost} frutas, 1 ação)`} onClick={() => onBoost(m.slot)}>
-                Reforço · {DEFAULT_CONFIG.boostCost} frutas
+              <button className={`mini${!blocked?.boost ? ' ready' : ''}`} disabled={!!blocked?.boost} title={blocked?.boost ?? `Reforço: +${DEFAULT_CONFIG.boostMana} mana (${DEFAULT_CONFIG.boostCost} frutas, 1 ação)`} onClick={() => onBoost(m.slot)}>
+                Reforço · {DEFAULT_CONFIG.boostCost}
+                <span className="hide-sm"> frutas</span>
               </button>
             ) : null}
           </div>

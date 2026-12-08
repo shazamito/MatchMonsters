@@ -21,6 +21,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const prefs = usePrefs();
   const [sheet, setSheet] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const [detailed, setDetailed] = useState(false);
   const [hint, setHint] = useState<[Coord, Coord] | null>(null);
   const [confirmForfeit, setConfirmForfeit] = useState(false);
@@ -42,6 +43,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   }, [timing, serverNow]);
 
   const interactive = isMyTurn && windowOpen && !st.presenting && !st.pending && room.phase === 'battle';
+  const opponentTurn = !isMyTurn && mySeat !== null && room.phase === 'battle';
 
   const legal = useMemo(() => (match && mySeat !== null ? legalSummary(match as unknown as MatchState, mySeat, CATALOG) : null), [match, mySeat]);
 
@@ -90,19 +92,33 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         <button className="link" onClick={() => navigate('/')} aria-label="Sair para o início (a partida continua)">
           ←
         </button>
-        <span>
-          Arena clássica · {RULE_LABEL[match.config.bonusRule]} · Rodada {match.turn.round}/{match.config.maxRounds}
-          {pressure > 0 ? <b className="pressure"> · Pressão −{pressure}%</b> : null}
+        <span className="head-meta">
+          <span className="hide-sm">Arena clássica · </span>
+          {RULE_LABEL[match.config.bonusRule]} · <span className="hide-sm">Rodada </span>
+          <span className="show-sm">R</span>
+          {match.turn.round}/{match.config.maxRounds}
+          {pressure > 0 ? <b className="pressure"> · −{pressure}%</b> : null}
         </span>
         <span className="head-tools">
-          <select aria-label="Velocidade das animações" value={prefs.speed} onChange={(e) => setPrefs({ speed: e.target.value as typeof prefs.speed })}>
-            <option value="normal">Animação normal</option>
-            <option value="fast">Rápida</option>
-            <option value="reduced">Reduzida</option>
-          </select>
-          <label className="check small">
-            <input type="checkbox" checked={prefs.hints} onChange={(e) => setPrefs({ hints: e.target.checked })} /> Dicas
-          </label>
+          <span className={`head-prefs${prefsOpen ? ' open' : ''}`}>
+            <select aria-label="Velocidade das animações" value={prefs.speed} onChange={(e) => setPrefs({ speed: e.target.value as typeof prefs.speed })}>
+              <option value="normal">Animação normal</option>
+              <option value="fast">Rápida</option>
+              <option value="reduced">Reduzida</option>
+            </select>
+            <label className="check small">
+              <input type="checkbox" checked={prefs.hints} onChange={(e) => setPrefs({ hints: e.target.checked })} /> Dicas
+            </label>
+          </span>
+          <button
+            className="link prefs-toggle"
+            onClick={() => setPrefsOpen((v) => !v)}
+            aria-expanded={prefsOpen}
+            aria-label="Opções de animação e dicas"
+            title="Opções"
+          >
+            ⚙
+          </button>
           <button className="link" onClick={() => setHistoryOpen((v) => !v)}>
             Histórico
           </button>
@@ -171,8 +187,24 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
             finished={room.phase === 'finished'}
           />
 
-          <div className="board-wrap" style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
-            <Board board={shown.board} interactive={interactive} highlight={st.highlight} removing={st.removing} hint={hint} shake={st.shake} seatColor={(s) => SEAT_COLORS[s] ?? '#fff'} onSwap={onSwap} />
+          <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
+            <Board
+              board={shown.board}
+              interactive={interactive}
+              waiting={opponentTurn}
+              highlight={st.highlight}
+              removing={st.removing}
+              hint={hint}
+              shake={st.shake}
+              seatColor={(s) => SEAT_COLORS[s] ?? '#fff'}
+              onSwap={onSwap}
+            />
+            {opponentTurn && !st.presenting ? (
+              <div className="turn-wait-pill" aria-hidden="true">
+                <span className="wait-dot" />
+                Turno de {names(match.turn.seat)}
+              </div>
+            ) : null}
             <div className="banners" aria-live="polite">
               {st.banners.map((b) => (
                 <div key={b.id} className={`banner ${b.tone}`}>

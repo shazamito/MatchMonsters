@@ -5,6 +5,7 @@ import { Gem } from './Gem.tsx';
 interface Props {
   board: BoardT;
   interactive: boolean;
+  waiting?: boolean;
   highlight: ReadonlySet<number>;
   removing: ReadonlySet<number>;
   hint: [Coord, Coord] | null;
@@ -51,7 +52,7 @@ const TileView = memo(function TileView({
  * então trocas, remoções e gravidade animam sem desmontar o tabuleiro.
  * Entrada: toque-toque, arrastar (limiar) ou teclado (setas + Enter/Espaço).
  */
-export function Board({ board, interactive, highlight, removing, hint, shake, seatColor, onSwap }: Props) {
+export function Board({ board, interactive, waiting = false, highlight, removing, hint, shake, seatColor, onSwap }: Props) {
   const [sel, setSel] = useState<Coord | null>(null);
   const [focus, setFocus] = useState<Coord>({ r: 0, c: 0 });
   const [kbd, setKbd] = useState(false);
@@ -150,10 +151,10 @@ export function Board({ board, interactive, highlight, removing, hint, shake, se
   return (
     <div
       ref={ref}
-      className={`board${interactive ? ' live' : ''}`}
+      className={`board${interactive ? ' live' : ''}${waiting ? ' waiting' : ''}`}
       style={{ ['--rows' as string]: board.rows, ['--cols' as string]: board.cols }}
       role="grid"
-      aria-label={`Tabuleiro ${board.rows} por ${board.cols}${interactive ? ', sua vez' : ''}`}
+      aria-label={`Tabuleiro ${board.rows} por ${board.cols}${interactive ? ', sua vez' : waiting ? ', aguardando oponente' : ''}`}
       aria-activedescendant={undefined}
       tabIndex={0}
       onKeyDown={onKey}
