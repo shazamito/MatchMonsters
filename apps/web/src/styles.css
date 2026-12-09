@@ -2429,7 +2429,7 @@ h4 {
   position: relative;
   --fig: 68px;
   --board-max: 560px;
-  --board-reserve: 308px;
+  --board-reserve: 320px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -2447,7 +2447,7 @@ h4 {
 .arena-hud {
   grid-area: hud;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
   gap: 0.4rem;
 }
@@ -3150,6 +3150,75 @@ h4 {
   border-color: var(--active, #6f5fc0);
 }
 
+.arena-board-stack[data-urgency='amber'] .board-clock,
+.arena-board-stack[data-urgency='amber'] .board,
+.arena-board-stack[data-urgency='amber'] .board-timebar {
+  animation: boardUrgencyAmber 0.85s ease-in-out infinite;
+}
+.arena-board-stack[data-urgency='red'] .board-clock,
+.arena-board-stack[data-urgency='red'] .board,
+.arena-board-stack[data-urgency='red'] .board-timebar {
+  animation: boardUrgencyRed 0.45s ease-in-out infinite;
+}
+.arena-board-stack[data-urgency='red'] .board {
+  animation: boardUrgencyRed 0.45s ease-in-out infinite, boardUrgentVibe 0.32s linear infinite;
+}
+@keyframes boardUrgencyAmber {
+  0%,
+  100% {
+    border-color: #ff9800;
+    box-shadow: 0 0 12px rgba(255, 152, 0, 0.35);
+  }
+  50% {
+    border-color: #ffd166;
+    box-shadow: 0 0 24px rgba(255, 176, 32, 0.72);
+  }
+}
+@keyframes boardUrgencyRed {
+  0%,
+  100% {
+    border-color: #e62139;
+    box-shadow: 0 0 14px rgba(230, 33, 57, 0.45);
+  }
+  50% {
+    border-color: #ff8a93;
+    box-shadow: 0 0 28px rgba(255, 59, 82, 0.85);
+  }
+}
+@keyframes boardUrgentVibe {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-1.5px, 0.6px);
+  }
+  50% {
+    transform: translate(1.5px, -0.6px);
+  }
+  75% {
+    transform: translate(-1px, -0.5px);
+  }
+}
+.speed-reduced .arena-board-stack[data-urgency='amber'] .board-clock,
+.speed-reduced .arena-board-stack[data-urgency='amber'] .board,
+.speed-reduced .arena-board-stack[data-urgency='amber'] .board-timebar,
+.speed-reduced .arena-board-stack[data-urgency='red'] .board-clock,
+.speed-reduced .arena-board-stack[data-urgency='red'] .board,
+.speed-reduced .arena-board-stack[data-urgency='red'] .board-timebar,
+.speed-reduced .board-alarm {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-board-stack[data-urgency='amber'] .board-clock,
+  .arena-board-stack[data-urgency='amber'] .board,
+  .arena-board-stack[data-urgency='amber'] .board-timebar,
+  .arena-board-stack[data-urgency='red'] .board-clock,
+  .arena-board-stack[data-urgency='red'] .board,
+  .arena-board-stack[data-urgency='red'] .board-timebar {
+    animation: none !important;
+  }
+}
 /* Popover de explicação rápida de habilidade */
 .arena-skill-tip {
   position: absolute;
@@ -3223,7 +3292,7 @@ h4 {
   }
   .arena {
     --fig: 50px;
-    --board-reserve: 304px;
+    --board-reserve: 320px;
     gap: 0.2rem 0.3rem;
   }
   .team {
@@ -3287,12 +3356,6 @@ h4 {
   .hud-fruit b {
     font-size: 0.92rem;
   }
-  .hud-center {
-    min-width: 88px;
-  }
-  .hud-timer {
-    font-size: 2rem;
-  }
   .board-timebar {
     height: 8px;
     border-width: 2px;
@@ -3322,43 +3385,33 @@ h4 {
 /* PC: monstros nas laterais do tabuleiro, de pé na cena. */
 @media (min-width: 900px) {
   .arena {
-    --fig: clamp(72px, 12dvh, 112px);
+    --fig: clamp(64px, 10.5dvh, 98px);
     --board-max: 580px;
-    --board-reserve: 256px;
+    --board-reserve: 212px;
     grid-template-columns: minmax(228px, 1fr) auto minmax(228px, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'hud hud hud'
       'mine board rival';
-    gap: 0.45rem 1rem;
+    gap: 0.4rem 1rem;
   }
   .arena-hud {
-    grid-template-columns: minmax(0, 340px) auto minmax(0, 340px);
+    grid-template-columns: minmax(0, 340px) minmax(0, 340px);
     justify-content: space-between;
   }
   .hud-avatar {
-    width: 46px;
-    height: 46px;
-    font-size: 1.35rem;
-  }
-  .hud-stats b {
-    font-size: 1.85rem;
-  }
-  .hud-fruit b {
+    width: 44px;
+    height: 44px;
     font-size: 1.3rem;
   }
-  .hud-timer {
-    font-size: 3.1rem;
+  .hud-stats b {
+    font-size: 1.75rem;
   }
-  .hud-label {
-    font-size: 0.9rem;
-  }
-  .move-gem {
-    width: 32px;
-    height: 32px;
+  .hud-fruit b {
+    font-size: 1.25rem;
   }
   .hud-status {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
   .arena-board-stack {
     width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 540px));
@@ -3405,7 +3458,8 @@ h4 {
     flex: 1;
     text-align: left;
   }
-  .arena-skill-tip {
+  /* Popover de explicação rápida de habilidade */
+.arena-skill-tip {
     top: 156px;
   }
 }

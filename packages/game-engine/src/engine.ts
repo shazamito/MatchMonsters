@@ -773,7 +773,7 @@ function resolveBoard(ctx: Ctx, actorSeat: number): void {
               ctx,
               actorSeat,
               m,
-              (t) => t.on === 'match' && g.maxLine >= t.minLine && (t.element === 'self' ? m.element : t.element) === g.cat,
+              (t) => t.on === 'match' && g.maxLine >= t.minLine && (t.element === 'any' || (t.element === 'self' ? m.element : t.element) === g.cat),
               resolveTarget(s, actorSeat),
               null,
             );

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CATALOG } from '@mm/content';
 import { DEFAULT_CONFIG, describePrimary, describeTriggered, primaryDamageProfile, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
@@ -125,7 +125,9 @@ function SkillPips({
         <span className="pip-name">{f.primary.name}</span>
         <span className="pip-val">{dmg}</span>
       </button>
-      {f.abilities.map((def) => {
+      {[...f.abilities]
+        .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'secondary' ? -1 : 1))
+        .map((def) => {
         const rt = m.abilities.find((a) => a.key === def.key);
         const lc = rt?.lifecycle ?? 'READY';
         const state = lc === 'READY' ? 'Pronta para ativar' : lc === 'COOLDOWN' ? `Em recarga (${rt?.cooldownRemaining ?? def.cooldown} turno(s))` : 'Efeito ativo';
@@ -256,8 +258,8 @@ function Figure({
 
 /**
  * Relógio da Arena acoplado ao tabuleiro: tempo, joias de jogadas e status logo acima da barra regressiva,
- * mais a moldura de alerta em volta do tabuleiro quando o prazo está acabando. Re-renderiza isolado a cada
- * tick (monstros e tabuleiro não re-renderizam).
+ * mais a moldura de alerta e vibração em volta do tabuleiro quando o prazo está acabando. Re-renderiza
+ * isolado a cada tick (monstros e tabuleiro não re-renderizam).
  */
 function BoardClock({
   timing,
@@ -269,6 +271,7 @@ function BoardClock({
   activeName,
   actor,
   bonusRule,
+  stackRef,
 }: {
   timing: Timing | null;
   serverNow: () => number;
@@ -279,6 +282,7 @@ function BoardClock({
   activeName: string;
   actor: PlayerState | undefined;
   bonusRule: BonusRule;
+  stackRef: RefObject<HTMLDivElement | null>;
 }) {
   const now = useServerNow(serverNow);
   const clock = clockOf(timing, now);
@@ -292,8 +296,19 @@ function BoardClock({
   const hasExtra = Boolean(a && a.available > a.capacity);
   const seconds = timing?.unlimited ? '∞' : String(Math.ceil(clock.secs));
   const live = clock.open && !presenting && !finished && !timing?.unlimited;
-  // Alerta: âmbar nos últimos 10 s, vermelho nos últimos 5 s; forte quando é a SUA vez.
+  // Alerta: âmbar nos últimos 10 s, vermelho nos últimos 5 s; forte e com vibração quando é a SUA vez.
   const alarm = live && (clock.band === 'red' || clock.band === 'amber') ? `${clock.band}${isMine ? ' mine' : ''}` : '';
+  const urgency = live && isMine && (clock.band === 'red' || clock.band === 'amber') ? clock.band : 'calm';
+  const prevUrgency = useRef<string>('calm');
+
+  useEffect(() => {
+    if (stackRef.current) stackRef.current.dataset.urgency = urgency;
+    if (urgency === 'red' && prevUrgency.current !== 'red' && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(35);
+    }
+    prevUrgency.current = urgency;
+  }, [urgency, stackRef]);
+
   return (
     <>
       <div className={`board-clock band-${clock.band}${isMine ? ' mine' : ''}`} role="status" aria-live="polite">
@@ -330,6 +345,7 @@ function BoardClock({
 export function Arena(props: Props) {
   const { match, viewSeat, rivalSeat, names, connected, legal, floats, timing, serverNow, isMine, presenting, pending, finished, onInfo, onEvolve, onBoost, local } = props;
   const [activeTip, setActiveTip] = useState<SkillTipInfo | null>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
   const turnSeat = match.turn.seat;
 
   useEffect(() => {
@@ -384,7 +400,7 @@ export function Arena(props: Props) {
       {team(viewSeat, 'mine')}
       {team(rivalSeat, 'rival')}
       <div className="arena-board">
-        <div className="arena-board-stack">
+        <div ref={stackRef} className="arena-board-stack" data-urgency="calm">
           <BoardClock
             timing={timing}
             serverNow={serverNow}
@@ -395,6 +411,7 @@ export function Arena(props: Props) {
             activeName={names(turnSeat)}
             actor={match.players[turnSeat]}
             bonusRule={match.config.bonusRule}
+            stackRef={stackRef}
           />
           {props.children}
         </div>

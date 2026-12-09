@@ -120,7 +120,7 @@ export type EffectKind = Effect['k'];
 export type Trigger =
   | { on: 'primary' }
   | { on: 'turn_start' }
-  | { on: 'match'; element: Element | 'self'; minLine: number }
+  | { on: 'match'; element: Category | 'self' | 'any'; minLine: number }
   | { on: 'cascade'; minDepth: number }
   | { on: 'damaged'; minAmount: number };
 

@@ -56,6 +56,13 @@ describe('catálogo inicial', () => {
     expect(new Set(forms.map((f) => f.name)).size).toBe(60);
     expect(new Set(bases.map((f) => f.familyId)).size).toBe(30);
   });
+
+  it('todas as 60 formas possuem secundária vinculada à primária e passiva independente', () => {
+    for (const f of forms) {
+      expect(f.abilities.some((a) => a.kind === 'secondary' && a.trigger.on === 'primary')).toBe(true);
+      expect(f.abilities.some((a) => a.kind === 'passive' && a.trigger.on !== 'primary')).toBe(true);
+    }
+  });
 });
 
 /** Monta duelo em que A tem a forma testada no slot 0 e tabuleiro com trinca do elemento pronta para (6,2)<->(7,2). */

@@ -123,8 +123,10 @@ export function describeTrigger(t: Trigger): string {
       return 'Após a primária';
     case 'turn_start':
       return 'No início do turno próprio';
-    case 'match':
-      return `Ao combinar ${t.minLine}+ em linha de ${t.element === 'self' ? 'seu elemento' : ELEMENT_LABEL[t.element]} (combinação natural)`;
+    case 'match': {
+      const el = t.element === 'self' ? 'seu elemento' : t.element === 'any' ? 'qualquer elemento' : ELEMENT_LABEL[t.element];
+      return `Ao combinar ${t.minLine}+ em linha de ${el} (combinação natural)`;
+    }
     case 'cascade':
       return `Ao atingir ${t.minDepth} cascatas na própria ação`;
     case 'damaged':
