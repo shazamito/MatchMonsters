@@ -130,51 +130,50 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         </span>
       </header>
 
-      <div className="battle-grid">
-        <div className="arena">
-          <div className={`teams${duel ? ' duel' : ' multi'}`}>
-            <div className="team-col left">
-              <PlayerPanel
-                match={shown}
-                seat={viewSeat}
-                name={names(viewSeat)}
-                label={mySeat === null ? 'Assistindo' : 'VOCÊ'}
-                local={mySeat !== null}
-                active={shown.turn.seat === viewSeat}
-                connected={connected(viewSeat)}
-                legal={legal}
-                floats={st.floats}
-                onInfo={setSheet}
-                {...(mySeat !== null ? { onEvolve, onBoost } : {})}
-              />
-              {allies.map((s) => (
-                <CompactPlayer key={s} match={shown} seat={s} name={names(s)} ally active={shown.turn.seat === s} targeted={false} canTarget={false} connected={connected(s)} floats={st.floats} onTarget={onTarget} onInfo={setSheet} />
-              ))}
-            </div>
-            <div className="team-col right">
-              {duel ? (
-                <PlayerPanel match={shown} seat={rivals[0]!} name={names(rivals[0]!)} label="ADVERSÁRIO" local={false} active={shown.turn.seat === rivals[0]} connected={connected(rivals[0]!)} legal={null} floats={st.floats} onInfo={setSheet} />
-              ) : (
-                rivals.map((s) => (
-                  <CompactPlayer
-                    key={s}
-                    match={shown}
-                    seat={s}
-                    name={names(s)}
-                    ally={false}
-                    active={shown.turn.seat === s}
-                    targeted={myTarget === s}
-                    canTarget={isMyTurn && room.phase === 'battle' && !st.pending}
-                    connected={connected(s)}
-                    floats={st.floats}
-                    onTarget={onTarget}
-                    onInfo={setSheet}
-                  />
-                ))
-              )}
-            </div>
-          </div>
+      <div className={`battle-grid${duel ? ' duel' : ' multi'}`}>
+        <div className="side mine">
+          <PlayerPanel
+            match={shown}
+            seat={viewSeat}
+            name={names(viewSeat)}
+            label={mySeat === null ? 'Assistindo' : 'VOCÊ'}
+            local={mySeat !== null}
+            active={shown.turn.seat === viewSeat}
+            connected={connected(viewSeat)}
+            legal={legal}
+            floats={st.floats}
+            onInfo={setSheet}
+            {...(mySeat !== null ? { onEvolve, onBoost } : {})}
+          />
+          {allies.map((s) => (
+            <CompactPlayer key={s} match={shown} seat={s} name={names(s)} ally active={shown.turn.seat === s} targeted={false} canTarget={false} connected={connected(s)} floats={st.floats} onTarget={onTarget} onInfo={setSheet} />
+          ))}
+        </div>
 
+        <div className="side rivals">
+          {duel ? (
+            <PlayerPanel match={shown} seat={rivals[0]!} name={names(rivals[0]!)} label="ADVERSÁRIO" local={false} active={shown.turn.seat === rivals[0]} connected={connected(rivals[0]!)} legal={null} floats={st.floats} onInfo={setSheet} />
+          ) : (
+            rivals.map((s) => (
+              <CompactPlayer
+                key={s}
+                match={shown}
+                seat={s}
+                name={names(s)}
+                ally={false}
+                active={shown.turn.seat === s}
+                targeted={myTarget === s}
+                canTarget={isMyTurn && room.phase === 'battle' && !st.pending}
+                connected={connected(s)}
+                floats={st.floats}
+                onTarget={onTarget}
+                onInfo={setSheet}
+              />
+            ))
+          )}
+        </div>
+
+        <div className="battle-center">
           <TurnBar
             timing={room.phase === 'battle' ? timing : null}
             serverNow={serverNow}
