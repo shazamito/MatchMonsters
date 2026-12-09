@@ -7,7 +7,8 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Critério | Estado | Código | Verificação |
 |---|---|---|---|
 | 2 humanos criam sala e concluem partida online; FFA3/FFA4/2x2; 5º recusado | **completo** | `apps/server/src/room/*`, `apps/web` | `test:multiplayer` local (4 modos; duelo até eliminação) + duelo real em produção, `test:e2e`, `room.test.ts` |
-| Sem bots, solo, PvE, IA ou LLM; máx. 4 | completo | protocolo/autoridade limitam a 4 | `room.test.ts` "[R] quinto jogador", auditoria do legado |
+| Sem bots, solo, PvE, IA ou LLM; máx. 6 (ampliado de 4 em 2026-12-09) | completo | protocolo/autoridade limitam a 6 | `room.test.ts` "[R] sétimo jogador", auditoria do legado |
+| FFA5, FFA6 e Equipes 3x3 | completo (local: `test:multiplayer` com 7 clientes por sala OK; falta produção e E2E com 6 navegadores no CI) | `config.ts`, `authority.ts`, `Battle.tsx` (classe `crowded`) | propriedades/replay/seleção do motor, `room.test.ts`, simulação `seis-jogadores`, capturas locais com 6 navegadores |
 | Autoridade, identidade, prazos, snapshots, RNG, reconexão | completo | `authority.ts`, `session.ts`, `publicView`, `RoomDO.ts` | integração + fuzz + rede local + produção Cloudflare (sessão, reconexão, idempotência, convergência por hash, replay público) |
 | 30 espécies / 60 formas, descrições do motor | completo (arte procedural provisória) | `packages/game-content` | `catalog.test.ts`, `validate:content` |
 | Família proibida entre adversários; Draft/Livre | completo | `selection.ts` | `selection.test.ts`, `room.test.ts` |

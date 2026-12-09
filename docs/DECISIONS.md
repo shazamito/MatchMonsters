@@ -25,6 +25,7 @@ Cada decisão é provisória, reversível e ligada a código/teste. Formato: dec
 16. **Seleção livre secreta com prioridade sorteada no servidor**; espécie perdida em conflito fica bloqueada para aquele assento até o fim da seleção (evita ciclos de conflito).
 17. **Apresentação obrigatória antes de abrir a janela** (250–4500 ms, 2 s de introdução) — ninguém perde prazo assistindo animações; o cliente acelera para caber.
 18. **Abandono após 90 s desconectado**; partida continua em FFA se restarem dois lados; transferência de anfitrião após 20 s se outro membro estiver conectado; limpeza de sala ociosa em 30 min.
+19. **Até 6 jogadores: FFA5, FFA6 e Equipes 3x3** (pedido do proprietário em 2026-12-09, substitui o limite [R] de 4) — 3x3 reaproveita a alternância do 2x2 (pares contra ímpares) e o desempate por média de vida do time; FFA5/FFA6 usam as regras do FFA3/FFA4 sem compensação por posição. Nenhum parâmetro de equilíbrio mudou: 3.000 partidas simuladas (`docs/simulation/seis-jogadores.md`) terminam com P95 de 13–17 rodadas, ≤ 0,5% no limite de 24 e vantagem do primeiro a jogar dentro do observado no 2x2. — Alternativa: limite de rodadas maior para 5–6 jogadores; desnecessário pelos dados.
 
 ## Balanceamento
 

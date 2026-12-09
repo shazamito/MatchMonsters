@@ -8,14 +8,14 @@ Seções que cumprem os entregáveis do §70: **BOARD_INTERACTIONS** (§3), **EV
 
 | Item | Valor | Classe |
 |---|---|---|
-| Jogadores | 2 a 4 humanos; modos Duelo 1x1, FFA 3, FFA 4, Equipes 2x2 (assentos 0+2 vs 1+3) | [R] |
+| Jogadores | 2 a 6 humanos; modos Duelo 1x1, FFA 3 a 6, Equipes 2x2 (assentos 0+2 vs 1+3) e 3x3 (0+2+4 vs 1+3+5) | [R] |
 | Bots / solo / PvE / LLM no app | inexistentes | [R] |
 | Vida | 80 por jogador (vida compartilhada pelos 2 monstros); no duelo o segundo jogador começa com 85 | [REF/H] |
 | Equipe | 2 formas base de elementos diferentes e espécies diferentes | [R] |
 | Exclusividade | duelo: a mesma família não pode estar nos dois lados; FFA/2x2: espécies únicas na sala, duplicatas só com opção explícita da sala | [R]/[D] |
-| Seleção | livre (secreta até confirmar; conflito resolvido por prioridade sorteada no servidor) ou draft (duelo A-B-B-A, 4 elementos distintos; 3–4 jogadores em serpente) | [REF]/[D] |
+| Seleção | livre (secreta até confirmar; conflito resolvido por prioridade sorteada no servidor) ou draft (duelo A-B-B-A, 4 elementos distintos; 3–6 jogadores em serpente) | [REF]/[D] |
 | Tabuleiro | 8x8, 5 elementos + frutas (peso de frutas 12%) | [D]/[H] |
-| Vitória | eliminar o lado adversário; limite de rodadas com desempate por proporção de vida (média do time no 2x2) | [D] |
+| Vitória | eliminar o lado adversário; limite de rodadas com desempate por proporção de vida (média do time no 2x2/3x3) | [D] |
 
 ## 2. Turno e ações
 
@@ -98,7 +98,7 @@ Em FFA o alvo padrão é o próximo inimigo vivo na ordem; mirar (`set_target`) 
 
 - Teto de **30 ações manuais por turno** [H] (cascatas/habilidades não contam); ao atingir, a ação termina e o turno se encerra (`ACTION_CAP_REACHED`, métrica de investigação).
 - **Pressão da arena** a partir da rodada 13: curas e novos escudos −10% por rodada [D/H].
-- **Limite de 24 rodadas** [D/H]: vence a maior proporção de vida (média do time no 2x2); empate possível.
+- **Limite de 24 rodadas** [D/H]: vence a maior proporção de vida (média do time no 2x2/3x3); empate possível.
 - Abandono: desconexão por 90 s durante a batalha elimina o assento (a partida continua se restarem dois lados); desistência confirmada elimina na hora.
 - Medido no simulador: ver [SIMULATION_REPORT.md](SIMULATION_REPORT.md) (partidas que chegam ao limite, P95 de rodadas, teto atingido).
 

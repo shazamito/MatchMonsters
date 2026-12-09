@@ -4,6 +4,18 @@ Todas as execuções usam o **mesmo motor e catálogo do servidor** (`packages/g
 
 Nenhum número abaixo é estimado: tudo foi copiado dos relatórios gerados em 2026-12-08 (Node v25.8.0, Windows 11).
 
+## Até 6 jogadores (2026-12-09)
+
+`npm run simulate -- --matches 3000 --modes ffa5:1,ffa6:1,team3v3:1 --seed seis-2026-12-09 --label seis-jogadores` (Linux, Node v22). Zero rejeições, incidentes ou divergências de replay (50/50).
+
+| Modo | n | Rodadas P50 | P95 | Limite de 24 | Vitória de quem começa |
+|---|---|---|---|---|---|
+| FFA5 | 1000 | 12 | 17 | 2 | 22,0% (justo: 20%) |
+| FFA6 | 1000 | 12 | 17 | 5 | 18,9% (justo: 16,7%) |
+| 3x3 | 1000 | 10 | 13 | 1 | 54,8% (2x2: 56,1%) |
+
+Nenhum parâmetro mudou para esses modos. Mais jogadores não alongam a partida em rodadas, porque cada alvo sofre ataques de mais adversários; o tempo real cresce com o número de turnos por rodada (até 5 turnos alheios de espera no FFA6).
+
 ## Método
 
 - **Estratégias de QA** (10): `random`, `attack`, `defense`, `stall`, `mana`, `fruits`, `combo`, `cc`, `denial`, `tactical`. Cada assento recebe uma estratégia sorteada pela semente. `stall` deixa todo prazo vencer (timeout imediato) e mede o antistalling.

@@ -1,9 +1,9 @@
 # Match Monsters 2.0 — instruções para agentes
 
-Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 4 humanos** (TTApps). A especificação integral e prevalente está em [docs/MASTER_SPEC.md](docs/MASTER_SPEC.md); decisões próprias em [docs/DECISIONS.md](docs/DECISIONS.md); estado real em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 6 humanos** (TTApps). A especificação integral e prevalente está em [docs/MASTER_SPEC.md](docs/MASTER_SPEC.md); decisões próprias em [docs/DECISIONS.md](docs/DECISIONS.md); estado real em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Regras inegociáveis
-- Máximo de 4 jogadores por partida. Nunca implementar 5/6 jogadores, 3x3, modo solo, bots jogáveis, PvE, preenchimento por bots ou dependência de LLM no jogo.
+- Máximo de 6 jogadores por partida (ampliado de 4 pelo proprietário em 2026-12-09: FFA5, FFA6 e Equipes 3x3). Nunca implementar mais de 6, modo solo, bots jogáveis, PvE, preenchimento por bots ou dependência de LLM no jogo.
 - Automação só em `tools/` (QA/simulação headless), nunca no app, menu ou matchmaking.
 - Servidor autoritativo: o cliente envia intenções; RNG, combinações, dano, recursos, prazos e resultado são calculados só no servidor. Nunca enviar `state.rng`/semente ao cliente (use `publicView`).
 - Mana/frutas de combinação vão somente ao jogador responsável pela ação.
@@ -28,7 +28,7 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 4 humanos** (T
 - Testes: `npm test` (Vitest; projetos `unit` e `integration`)
 - Typecheck: `npm run typecheck` · Lint: `npm run lint`
 - Dev (servidor + web): `npm run dev` → web em http://localhost:5173, Worker em :8787
-- Multiplayer real (requer `npm run dev:server` ativo): `npm run test:multiplayer` (4 modos + auditoria de replay público) · Carga local: `npm run load-test -- --rooms 20`
+- Multiplayer real (requer `npm run dev:server` ativo): `npm run test:multiplayer` (7 modos + auditoria de replay público) · Carga local: `npm run load-test -- --rooms 20`
 - E2E com dois navegadores: `npm run test:e2e` (build + Worker local + Playwright; no Windows usa o Edge instalado via canal `msedge`, em CI o Chromium do Playwright; `PW_CHANNEL` força outro)
 - Simulação: `npm run simulate -- --matches 1000 [--modes duel:1] [--config chave=valor] [--focus especie] [--seed s] [--verify-replay n]` · Tabela por monstro: `npm run balance:report -- --sim docs/simulation/triagem-10k.json`
 - Replay de partida exportada (semente revelada no fim): `npm run replay -- --export arquivo.json` · Validar catálogo: `npm run validate:content` · Regerar `docs/MONSTER_CATALOG.md`: `npm run docs:catalog`

@@ -5,7 +5,7 @@ import type { Float } from '../net/room.ts';
 import { GEM_COLORS, Gem } from './Gem.tsx';
 import { MonsterArt } from './MonsterArt.tsx';
 
-export const SEAT_COLORS = ['#4fd1c5', '#f6ad55', '#b794f4', '#f687b3'];
+export const SEAT_COLORS = ['#4fd1c5', '#f6ad55', '#b794f4', '#f687b3', '#68d391', '#63b3ed'];
 
 function statusTurnsLeft(s: StatusInstance, p: PlayerState, activeSeat: number): number {
   return Math.max(1, s.lastCoveredTurn - p.ownTurnNo + (activeSeat === p.seat ? 1 : 0));

@@ -87,7 +87,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const history = detailed ? st.history : st.history.filter((h) => h.major);
 
   return (
-    <main className={`battle mode-${match.config.mode}`}>
+    <main className={`battle mode-${match.config.mode}${info.players >= 5 ? ' crowded' : ''}`}>
       <header className="battle-head">
         <button className="link" onClick={() => navigate('/')} aria-label="Sair para o início (a partida continua)">
           ←

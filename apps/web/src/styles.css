@@ -1811,7 +1811,7 @@ h4 {
   align-self: stretch;
 }
 
-/* Compactos (aliados e rivais em 3–4 jogadores) */
+/* Compactos (aliados e rivais em 3–6 jogadores) */
 .monsters.compact {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.3rem;
@@ -1872,6 +1872,16 @@ h4 {
   transform: skewY(-4deg);
   padding: 0.35rem 0;
   text-shadow: 0 3px 6px #000;
+}
+
+/* 5–6 jogadores no PC: rivais em duas colunas para caber sem rolagem */
+.battle.crowded .battle-grid {
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(420px, 540px);
+}
+.battle.crowded .battle-grid.multi .side.rivals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
 }
 
 /* Tablet: jogadores lado a lado, tabuleiro embaixo */
@@ -2059,7 +2069,7 @@ h4 {
     bottom: calc(0.5rem + env(safe-area-inset-bottom));
     font-size: 0.82rem;
   }
-  /* 3–4 jogadores: rivais compactos lado a lado */
+  /* 3–6 jogadores: rivais compactos lado a lado */
   .battle-grid.multi .side.rivals {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
@@ -2104,7 +2114,8 @@ h4 {
   }
   .battle.mode-ffa3,
   .battle.mode-ffa4,
-  .battle.mode-team2v2 {
+  .battle.mode-team2v2,
+  .battle.crowded {
     --board-reserve: 488px;
   }
   .board {
@@ -2115,6 +2126,19 @@ h4 {
     top: 10px;
     font-size: 0.74rem;
     padding: 0.24rem 0.65rem;
+  }
+}
+/* 5–6 jogadores no celular: três rivais por linha, só retrato e mana (toque no “i” para habilidades) */
+@media (max-width: 640px) {
+  .battle.crowded .battle-grid.multi .side.rivals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .battle.crowded .battle-grid.multi .cpanel .monster.compact .skills {
+    display: none;
+  }
+  .battle.crowded .battle-grid.multi .cpanel .monsters.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

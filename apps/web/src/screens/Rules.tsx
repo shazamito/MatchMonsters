@@ -16,7 +16,7 @@ export function Rules() {
       </header>
       <section className="card prose">
         <h2>Objetivo</h2>
-        <p>Reduza a vida do lado adversário a zero. Partidas são sempre entre pessoas reais: duelo 1x1, todos contra todos com 3 ou 4 jogadores, ou equipes 2x2. Máximo de 4 jogadores.</p>
+        <p>Reduza a vida do lado adversário a zero. Partidas são sempre entre pessoas reais: duelo 1x1, todos contra todos com 3 a 6 jogadores, ou equipes 2x2 e 3x3. Máximo de 6 jogadores.</p>
         <h2>Seu turno</h2>
         <p>
           Você começa o turno com {c.actionCapacity} jogadas. Cada troca de gemas vizinhas que forme 3 ou mais iguais consome uma jogada. Evoluir ({c.evolveCost} frutas) e Reforço ({c.boostCost} frutas, +{c.boostMana} mana) também consomem uma jogada. Escolher alvo e abrir fichas

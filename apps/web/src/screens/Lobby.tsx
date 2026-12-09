@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MODES } from '@mm/engine';
+import { MODES, isTeamMode } from '@mm/engine';
 import { ConfigForm } from '../ui/ConfigForm.tsx';
 import type { RoomClient, RoomState } from '../net/room.ts';
 import { appPath, navigate } from '../router.ts';
@@ -37,7 +37,7 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
         <button onClick={copy}>{copied ? 'Link copiado!' : 'Copiar convite'}</button>
       </header>
       <p className="muted center-text">
-        Convide pelo código ou link. {info.label} · {info.players} jogadores · máximo de 4 por partida.
+        Convide pelo código ou link. {info.label} · {info.players} jogadores · máximo de 6 por partida.
       </p>
       <section className="seats">
         {room.seats.map((s) => {
@@ -47,7 +47,7 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
               <div className="seat-head">
                 <span className="seat-dot" />
                 Assento {s.seat + 1}
-                {room.config.mode === 'team2v2' ? <span className="tag">Equipe {s.team === 0 ? 'A' : 'B'}</span> : null}
+                {isTeamMode(room.config.mode) ? <span className="tag">Equipe {s.team === 0 ? 'A' : 'B'}</span> : null}
               </div>
               {s.occupant ? (
                 <div className="seat-body">
