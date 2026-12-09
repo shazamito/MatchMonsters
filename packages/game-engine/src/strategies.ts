@@ -336,3 +336,24 @@ export const STRATEGIES: Record<string, Strategy> = Object.fromEntries(
 
 export const STRATEGY_IDS = Object.keys(STRATEGIES);
 
+export type PracticeLevel = 'easy' | 'normal' | 'hard';
+
+/** Chance de a IA do Treino fazer uma jogada aleatória válida em vez da tática, por dificuldade [D/H, calibrada por simulação]. */
+export const PRACTICE_BLUNDER: Record<PracticeLevel, number> = { easy: 0.7, normal: 0.35, hard: 0 };
+
+/** Adversário do modo Treino: a busca tática, que às vezes troca por uma jogada aleatória válida conforme a dificuldade. */
+export function practiceStrategy(level: PracticeLevel): Strategy {
+  const p = PRACTICE_BLUNDER[level];
+  return {
+    id: `practice-${level}`,
+    label: `Treino (${level})`,
+    decide(ctx) {
+      if (p > 0 && ctx.rng.next() < p) {
+        const d = random.decide({ ...ctx, targetedThisTurn: true });
+        if (d.kind !== 'wait') return d;
+      }
+      return tactical.decide(ctx);
+    },
+  };
+}
+

@@ -3,7 +3,7 @@ import {
   DEFAULT_CONFIG,
   MAX_PLAYERS,
   MODES,
-  STRATEGIES,
+  practiceStrategy,
   legalSummary,
   Rng,
   checkDraftPick,
@@ -454,7 +454,7 @@ export class RoomAuthority {
     const now = this.env.now();
     if (due === null || now < due || now >= rec.timing!.deadlineAt) return false;
     const match = rec.match!;
-    const decision = STRATEGIES.tactical!.decide({
+    const decision = practiceStrategy(rec.config.practiceLevel ?? 'normal').decide({
       view: publicView(match),
       seat,
       legal: legalSummary(match, seat, CATALOG),

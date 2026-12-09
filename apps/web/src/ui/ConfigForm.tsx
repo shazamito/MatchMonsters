@@ -53,6 +53,16 @@ export function ConfigForm({ value, onChange, disabled }: { value: RoomConfig; o
           Treino contra IA (o outro assento é da IA)
         </label>
       ) : null}
+      {value.mode === 'duel' && value.practice ? (
+        <label>
+          Dificuldade da IA
+          <select disabled={disabled} value={value.practiceLevel ?? 'normal'} onChange={(e) => set('practiceLevel', e.target.value as NonNullable<RoomConfig['practiceLevel']>)}>
+            <option value="easy">Fácil</option>
+            <option value="normal">Normal</option>
+            <option value="hard">Difícil</option>
+          </select>
+        </label>
+      ) : null}
       {value.mode !== 'duel' ? (
         <label className="check">
           <input type="checkbox" disabled={disabled} checked={value.allowDuplicates} onChange={(e) => set('allowDuplicates', e.target.checked)} />

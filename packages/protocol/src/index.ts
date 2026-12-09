@@ -33,6 +33,8 @@ export const roomConfigSchema = z
     allowDuplicates: z.boolean(),
     /** Modo Treino [D do proprietário]: somente duelo; o assento 2 é ocupado pela IA do servidor. */
     practice: z.boolean().optional(),
+    /** Dificuldade da IA do Treino (padrão: normal). */
+    practiceLevel: z.enum(['easy', 'normal', 'hard']).optional(),
   })
   .strict();
 
