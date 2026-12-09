@@ -243,13 +243,14 @@ export class RoomClient {
         }
         this.lastVersion = msg.match?.stateVersion ?? null;
         // Snapshot completo: substitui a visão sem reexecutar recompensas/animações antigas.
-        const presenting = this.running && !matchChanged;
+        // Durante a apresentação, o tabuleiro, o turno e o cronômetro exibidos continuam os da jogada
+        // em curso; a fila aplica o estado/prazo novos quando chegar a vez deles.
+        const presenting = (this.running || this.queue.length > 0) && !matchChanged;
         this.set({
           room: msg.room,
           you: msg.you,
           match: msg.match,
-          timing: msg.timing,
-          ...(presenting ? {} : { shown: msg.match }),
+          ...(presenting ? {} : { shown: msg.match, timing: msg.timing }),
           ...(this.state.offset === 0 ? { offset: msg.serverNow - Date.now() } : {}),
         });
         break;
@@ -261,7 +262,10 @@ export class RoomClient {
           this.replay.inputs.push(...inputsFromEvents(msg.events));
         }
         this.lastVersion = msg.match.stateVersion;
-        this.set({ match: msg.match, timing: msg.timing });
+        // Só o estado autoritativo avança aqui (intenções usam a versão mais recente). Turno, jogadas e
+        // cronômetro exibidos seguem a apresentação: trocar já para "seu turno" fazia o tabuleiro
+        // continuar mexendo (última jogada da IA) depois que o turno dela parecia encerrado.
+        this.set({ match: msg.match });
         this.queue.push({ events: msg.events, match: msg.match, timing: msg.timing });
         this.addHistory(msg.events, msg.match);
         void this.run();
@@ -368,6 +372,8 @@ export class RoomClient {
       const available = item.timing.openedAt - this.serverNow() - 60;
       if (available < plan) factor *= Math.max(0.05, available / plan);
     }
+    // O prazo desta resolução passa a valer agora (a janela seguinte abre ao fim da animação).
+    this.set({ timing: item.timing });
     const shown = structuredClone(base);
     const me = this.state.you?.seat ?? null;
     const commit = (extra: Partial<RoomState> = {}) => this.set({ shown: { ...shown, board: { ...shown.board, cells: [...shown.board.cells] }, players: [...shown.players] }, ...extra });
@@ -413,7 +419,7 @@ export class RoomClient {
         case 'CONTROL_APPLIED': {
           const p = shown.players[e.seat];
           if (p) p.actions = { ...p.actions, available: e.available };
-          if (e.type === 'EXTRA_ACTION' && e.granted) this.banner('+1 JOGADA', 'good');
+          if (e.type === 'EXTRA_ACTION' && e.granted) this.banner(e.seat === me ? '+1 JOGADA' : `${this.names(e.seat).toUpperCase()}: +1 JOGADA`, e.seat === me ? 'good' : 'info');
           if (e.type === 'CONTROL_APPLIED') this.banner('JOGADA BLOQUEADA', 'bad');
           commit();
           break;
@@ -480,6 +486,15 @@ export class RoomClient {
     }
     this.set({ shown: item.match, timing: item.timing, highlight: new Set(), removing: new Set() });
   }
+}
+
+/**
+ * Assento cujo turno a tela deve mostrar: o do estado apresentado. Enquanto a fila anima a última
+ * jogada do adversário/IA, o turno ainda é dele, mesmo que o servidor já tenha passado a vez.
+ */
+export function displayedTurnSeat(st: Pick<RoomState, 'shown' | 'match'>): number | null {
+  const m = st.shown ?? st.match;
+  return m && m.phase !== 'finished' ? m.turn.seat : null;
 }
 
 export function useRoom(client: RoomClient): RoomState {

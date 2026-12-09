@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CATALOG } from '@mm/content';
 import { MODES, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
 import { REJECT_TEXT } from '@mm/protocol';
-import type { RoomClient, RoomState } from '../net/room.ts';
+import { displayedTurnSeat, type RoomClient, type RoomState } from '../net/room.ts';
 import { setPrefs, usePrefs } from '../prefs.ts';
 import { navigate } from '../router.ts';
 import { Board } from '../ui/Board.tsx';
@@ -30,7 +30,9 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
 
   const mySeat = you.seat;
   const timing = st.timing;
-  const isMyTurn = !!match && mySeat !== null && match.turn.seat === mySeat && match.phase !== 'finished';
+  // Turno exibido = o da apresentação (não o autoritativo mais recente), para o tabuleiro nunca
+  // parecer liberado enquanto ainda anima a última jogada do adversário/IA.
+  const isMyTurn = mySeat !== null && displayedTurnSeat(st) === mySeat;
   const windowOpen = !!timing && serverNow() >= timing.openedAt;
 
   // Re-render quando a janela abrir (para habilitar o tabuleiro no instante certo).
@@ -42,7 +44,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     return () => clearTimeout(id);
   }, [timing, serverNow]);
 
-  const interactive = isMyTurn && windowOpen && !st.presenting && !st.pending && room.phase === 'battle';
+  const interactive = isMyTurn && match?.turn.seat === mySeat && windowOpen && !st.presenting && !st.pending && room.phase === 'battle';
   const opponentTurn = !isMyTurn && mySeat !== null && room.phase === 'battle';
 
   const legal = useMemo(() => (match && mySeat !== null ? legalSummary(match as unknown as MatchState, mySeat, CATALOG) : null), [match, mySeat]);
@@ -178,7 +180,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
             timing={room.phase === 'battle' ? timing : null}
             serverNow={serverNow}
             isMine={isMyTurn}
-            activeName={names(match.turn.seat)}
+            activeName={names(shown.turn.seat)}
             player={shown.players[shown.turn.seat]}
             presenting={st.presenting}
             pending={!!st.pending}
@@ -201,7 +203,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
             {opponentTurn && !st.presenting ? (
               <div className="turn-wait-pill" aria-hidden="true">
                 <span className="wait-dot" />
-                Turno de {names(match.turn.seat)}
+                Turno de {names(shown.turn.seat)}
               </div>
             ) : null}
             <div className="banners" aria-live="polite">
