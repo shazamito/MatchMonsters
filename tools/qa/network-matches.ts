@@ -117,7 +117,8 @@ async function runMode(mode: Mode): Promise<string[]> {
     const id = p.intent({ kind: 'forfeit' });
     await p.reply(id);
   }
-  await Promise.all(players.map((p) => p.waitFor(() => p.room?.phase === 'finished', 8000, 'fim')));
+  // O espectador também precisa ter recebido os eventos finais antes da auditoria por replay.
+  await Promise.all([...players, extra].map((p) => p.waitFor(() => p.room?.phase === 'finished' && p.match?.phase === 'finished', 8000, 'fim')));
   const room = players[0]!.room!;
   assert(room.result !== null, 'resultado presente');
   assert(/^[0-9a-f]{32}$/.test(room.revealedSeed ?? ''), 'semente revelada somente após o fim');
