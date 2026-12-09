@@ -19,17 +19,13 @@ function fmt(ms: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Relógio do servidor atualizado a cada quadro. */
+/** Relógio do servidor atualizado a cada 100 ms (evita re-render a 60 fps). */
 export function useServerNow(serverNow: () => number): number {
   const [now, setNow] = useState(serverNow());
-  const raf = useRef(0);
   useEffect(() => {
-    const tick = () => {
-      setNow(serverNow());
-      raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
+    setNow(serverNow());
+    const id = setInterval(() => setNow(serverNow()), 100);
+    return () => clearInterval(id);
   }, [serverNow]);
   return now;
 }

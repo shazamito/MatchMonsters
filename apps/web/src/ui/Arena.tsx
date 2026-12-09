@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CATALOG } from '@mm/content';
-import { DEFAULT_CONFIG, describePrimary, describeTriggered, type LegalSummary, type MonsterState, type PublicMatchView } from '@mm/engine';
+import { DEFAULT_CONFIG, describePrimary, describeTriggered, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
 import type { Float } from '../net/room.ts';
 import { GEM_COLORS, Gem } from './Gem.tsx';
@@ -78,20 +78,75 @@ function HudSide({ match, seat, name, connected, side, active }: { match: Public
   );
 }
 
-function SkillPips({ m, onInfo }: { m: MonsterState; onInfo: (id: string) => void }) {
+interface SkillTipInfo {
+  key: string;
+  formId: string;
+  monsterName: string;
+  title: string;
+  kind: string;
+  text: string;
+  state?: string;
+}
+
+function SkillPips({
+  m,
+  activeKey,
+  onSelectTip,
+}: {
+  m: MonsterState;
+  activeKey: string | null;
+  onSelectTip: (tip: SkillTipInfo) => void;
+}) {
   const f = CATALOG.forms[m.formId]!;
   const charged = m.mana >= f.primary.manaCost;
+  const prefix = `${m.slot}-${m.formId}`;
   return (
     <div className="pips">
-      <button type="button" className={`pip primary${charged ? ' charged' : ''}`} title={`${f.primary.name} (primária): ${describePrimary(f)}`} onClick={() => onInfo(m.formId)}>
+      <button
+        type="button"
+        className={`pip primary${charged ? ' charged' : ''}${activeKey === `${prefix}-primary` ? ' open' : ''}`}
+        title={`${f.primary.name} (primária): ${describePrimary(f)}`}
+        aria-label={`Explicação de ${f.primary.name} (primária)`}
+        aria-expanded={activeKey === `${prefix}-primary`}
+        onClick={() =>
+          onSelectTip({
+            key: `${prefix}-primary`,
+            formId: m.formId,
+            monsterName: f.name,
+            title: f.primary.name,
+            kind: `Primária · ${m.mana}/${f.primary.manaCost} mana`,
+            text: describePrimary(f),
+          })
+        }
+      >
         1ª
       </button>
       {f.abilities.map((def) => {
         const rt = m.abilities.find((a) => a.key === def.key);
         const lc = rt?.lifecycle ?? 'READY';
-        const state = lc === 'READY' ? 'pronta' : lc === 'COOLDOWN' ? `recarga ${rt?.cooldownRemaining ?? def.cooldown}` : 'efeito ativo';
+        const state = lc === 'READY' ? 'Pronta para ativar' : lc === 'COOLDOWN' ? `Em recarga (${rt?.cooldownRemaining ?? def.cooldown} turno(s))` : 'Efeito ativo';
+        const key = `${prefix}-${def.key}`;
+        const kindLabel = def.kind === 'passive' ? 'Passiva' : 'Secundária';
         return (
-          <button key={def.key} type="button" className={`pip lc-${lc.toLowerCase()}`} title={`${def.name} (${def.kind === 'passive' ? 'passiva' : 'secundária'}): ${describeTriggered(def)} Agora: ${state}.`} onClick={() => onInfo(m.formId)}>
+          <button
+            key={def.key}
+            type="button"
+            className={`pip lc-${lc.toLowerCase()}${activeKey === key ? ' open' : ''}`}
+            title={`${def.name} (${kindLabel}): ${describeTriggered(def)} Agora: ${state}.`}
+            aria-label={`Explicação de ${def.name} (${kindLabel})`}
+            aria-expanded={activeKey === key}
+            onClick={() =>
+              onSelectTip({
+                key,
+                formId: m.formId,
+                monsterName: f.name,
+                title: def.name,
+                kind: kindLabel,
+                text: describeTriggered(def),
+                state,
+              })
+            }
+          >
             {def.kind === 'passive' ? 'P' : 'S'}
             {lc === 'COOLDOWN' ? <sub>{rt?.cooldownRemaining}</sub> : lc === 'READY' ? null : <sub>●</sub>}
           </button>
@@ -106,6 +161,8 @@ function Figure({
   fruits,
   mine,
   legal,
+  activeTipKey,
+  onSelectTip,
   onInfo,
   onEvolve,
   onBoost,
@@ -114,6 +171,8 @@ function Figure({
   fruits: number;
   mine: boolean;
   legal: LegalSummary | null;
+  activeTipKey: string | null;
+  onSelectTip: (tip: SkillTipInfo) => void;
   onInfo: (id: string) => void;
   onEvolve?: ((slot: number) => void) | undefined;
   onBoost?: ((slot: number) => void) | undefined;
@@ -162,7 +221,6 @@ function Figure({
       <button className="fig-art" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}${m.stage === 2 ? ' (evoluído)' : ''}`}>
         <span className="fig-plat" aria-hidden="true" />
         <MonsterArt art={f.art} stage={m.stage} />
-        {m.stage === 2 ? <span className="evo-tag">EVO</span> : null}
         {m.charges > 0 ? <span className="fig-charges">{m.charges}</span> : null}
       </button>
       <div className="fig-mana" aria-label={`${f.name}: mana ${m.mana} de ${cost}`} title={`${f.name} · ${f.primary.name}: ${m.mana}/${cost} mana`}>
@@ -177,34 +235,125 @@ function Figure({
         </b>
       </div>
       <div className="fig-foot">
-        <span className="fig-name">{f.name}</span>
-        <SkillPips m={m} onInfo={onInfo} />
+        <div className="fig-name-row">
+          <span className="fig-name">{f.name}</span>
+          {m.stage === 2 ? (
+            <span className="evo-pill" title="Forma evoluída">
+              EVO
+            </span>
+          ) : null}
+        </div>
+        <SkillPips m={m} activeKey={activeTipKey} onSelectTip={onSelectTip} />
       </div>
     </div>
   );
 }
 
-export function Arena(props: Props) {
-  const { match, viewSeat, rivalSeat, names, connected, legal, floats, timing, serverNow, isMine, presenting, pending, finished, onInfo, onEvolve, onBoost, local } = props;
+/** Relógio isolado da Arena: evita re-renderizar monstros e tabuleiro a cada tick do cronômetro. */
+function ArenaClock({
+  timing,
+  serverNow,
+  isMine,
+  presenting,
+  pending,
+  finished,
+  activeName,
+  actor,
+  bonusRule,
+}: {
+  timing: Timing | null;
+  serverNow: () => number;
+  isMine: boolean;
+  presenting: boolean;
+  pending: boolean;
+  finished: boolean;
+  activeName: string;
+  actor: PlayerState | undefined;
+  bonusRule: BonusRule;
+}) {
   const now = useServerNow(serverNow);
   const clock = clockOf(timing, now);
-  const turnSeat = match.turn.seat;
-  const status = turnStatus({ finished, presenting, open: clock.open, pending, isMine, activeName: names(turnSeat) });
-  const actor = match.players[turnSeat];
+  const status = turnStatus({ finished, presenting, open: clock.open, pending, isMine, activeName });
   const a = actor?.actions;
   const gems: ReactNode[] = [];
   if (a) {
     const total = Math.max(a.capacity, a.available);
     for (let i = 0; i < total; i++) gems.push(<span key={i} className={`move-gem${i < a.available ? ' on' : ''}${i >= a.capacity ? ' temp' : ''}`} aria-hidden="true" />);
   }
+  const hasExtra = Boolean(a && a.available > a.capacity);
   const seconds = timing?.unlimited ? '∞' : String(Math.ceil(clock.secs));
+  return (
+    <div className={`hud-center band-${clock.band}${isMine ? ' mine' : ''}`} role="status" aria-live="polite">
+      <span className="hud-label">TEMPO</span>
+      <span className={`hud-timer${clock.band === 'red' && isMine && clock.open ? ' pulse' : ''}`} aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(clock.secs)} segundos`}>
+        {seconds}
+      </span>
+      <div className="hud-timebar" aria-hidden="true">
+        <div className="hud-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
+      </div>
+      <span className="hud-moves" aria-label={a ? `${a.available} de ${a.capacity} jogadas` : undefined}>
+        {gems}
+      </span>
+      {hasExtra ? (
+        <span className="hud-bonus extra" title="Você ganhou 1 ação extra nesta rodada com uma combinação de 4+">
+          +1 AÇÃO EXTRA!
+        </span>
+      ) : a && bonusRule === 'normal' && isMine ? (
+        <span className={a.normalBonusUsed ? 'hud-bonus used' : 'hud-bonus'} title="Regra Normal: uma ação extra por turno via combinação de 4+">
+          {a.normalBonusUsed ? '+1 bônus usado' : '+1 ação em 4+'}
+        </span>
+      ) : (
+        <span className="hud-label small">JOGADAS</span>
+      )}
+      <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
+    </div>
+  );
+}
+
+export function Arena(props: Props) {
+  const { match, viewSeat, rivalSeat, names, connected, legal, floats, timing, serverNow, isMine, presenting, pending, finished, onInfo, onEvolve, onBoost, local } = props;
+  const [activeTip, setActiveTip] = useState<SkillTipInfo | null>(null);
+  const turnSeat = match.turn.seat;
+
+  useEffect(() => {
+    if (!activeTip) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveTip(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeTip]);
+
+  const toggleTip = (tip: SkillTipInfo) => {
+    setActiveTip((cur) => (cur?.key === tip.key ? null : tip));
+  };
+
   const team = (seat: number, side: 'mine' | 'rival') => {
     const p = match.players[seat]!;
+    const role = side === 'mine' ? (local ? 'SEU TIME' : 'ESQ.') : 'RIVAL';
     return (
       <div className={`team ${side}${turnSeat === seat && !finished ? ' active' : ''}${p.eliminated ? ' out' : ''}`} style={{ ['--seat' as string]: SEAT_COLORS[seat] }}>
-        {p.monsters.map((m) => (
-          <Figure key={m.slot} m={m} fruits={p.fruits} mine={side === 'mine' && local} legal={side === 'mine' && local ? legal : null} onInfo={onInfo} onEvolve={onEvolve} onBoost={onBoost} />
-        ))}
+        <div className="team-owner">
+          <span className="seat-dot" aria-hidden="true" />
+          <span className="team-owner-role">{role}</span>
+          <span className="team-owner-name">{names(seat)}</span>
+        </div>
+        <div className="team-figs">
+          {p.monsters.map((m) => (
+            <Figure
+              key={m.slot}
+              m={m}
+              fruits={p.fruits}
+              mine={side === 'mine' && local}
+              legal={side === 'mine' && local ? legal : null}
+              activeTipKey={activeTip?.key ?? null}
+              onSelectTip={toggleTip}
+              onInfo={onInfo}
+              onEvolve={onEvolve}
+              onBoost={onBoost}
+            />
+          ))}
+        </div>
         <Floats floats={floats} seat={seat} />
       </div>
     );
@@ -213,22 +362,52 @@ export function Arena(props: Props) {
     <div className="arena">
       <div className="arena-hud">
         <HudSide match={match} seat={viewSeat} name={names(viewSeat)} connected={connected(viewSeat)} side="left" active={turnSeat === viewSeat} />
-        <div className={`hud-center band-${clock.band}${isMine ? ' mine' : ''}`} role="status" aria-live="polite">
-          <span className="hud-label">TEMPO</span>
-          <span className={`hud-timer${clock.band === 'red' && isMine && clock.open ? ' pulse' : ''}`} aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(clock.secs)} segundos`}>
-            {seconds}
-          </span>
-          <span className="hud-moves" aria-label={a ? `${a.available} de ${a.capacity} jogadas` : undefined}>
-            {gems}
-          </span>
-          <span className="hud-label small">JOGADAS{a && match.config.bonusRule === 'normal' && isMine ? (a.normalBonusUsed ? ' · +1 usado' : ' · +1 disponível') : ''}</span>
-          <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
-        </div>
+        <ArenaClock
+          timing={timing}
+          serverNow={serverNow}
+          isMine={isMine}
+          presenting={presenting}
+          pending={pending}
+          finished={finished}
+          activeName={names(turnSeat)}
+          actor={match.players[turnSeat]}
+          bonusRule={match.config.bonusRule}
+        />
         <HudSide match={match} seat={rivalSeat} name={names(rivalSeat)} connected={connected(rivalSeat)} side="right" active={turnSeat === rivalSeat} />
       </div>
       {team(viewSeat, 'mine')}
       {team(rivalSeat, 'rival')}
       <div className="arena-board">{props.children}</div>
+      {activeTip ? (
+        <div className="arena-skill-tip" role="dialog" aria-label={`Habilidade ${activeTip.title}`}>
+          <div className="arena-skill-tip-head">
+            <div>
+              <strong>{activeTip.title}</strong>
+              <span className="arena-skill-tip-meta">
+                {activeTip.monsterName} · {activeTip.kind}
+              </span>
+            </div>
+            <button type="button" className="arena-skill-tip-close" onClick={() => setActiveTip(null)} aria-label="Fechar explicação">
+              ✕
+            </button>
+          </div>
+          <p className="arena-skill-tip-text">{activeTip.text}</p>
+          <div className="arena-skill-tip-foot">
+            {activeTip.state ? <span className="arena-skill-tip-state">{activeTip.state}</span> : <span />}
+            <button
+              type="button"
+              className="link small"
+              onClick={() => {
+                const fid = activeTip.formId;
+                setActiveTip(null);
+                onInfo(fid);
+              }}
+            >
+              Ficha completa →
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

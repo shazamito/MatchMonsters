@@ -831,6 +831,7 @@ h4 {
   height: 100%;
   transform-origin: left;
   background: linear-gradient(90deg, #2fd6a6, #5cf0c0);
+  transition: transform 0.12s linear;
 }
 .band-amber .timebar-fill {
   background: linear-gradient(90deg, #f08c00, #ffbf3c);
@@ -2218,6 +2219,8 @@ h4 {
   overflow: hidden;
   pointer-events: none;
   background: #0d0a1c;
+  contain: layout paint style;
+  transform: translateZ(0);
 }
 .scene > svg {
   position: absolute;
@@ -2248,9 +2251,6 @@ h4 {
 }
 .scene.animate .sc-cloud {
   animation: sceneDrift 70s ease-in-out infinite alternate;
-}
-.scene.animate .sc-flow path {
-  animation: sceneFlow 1.8s linear infinite;
 }
 .scene.animate .sc-glow {
   animation: sceneGlow 3.2s ease-in-out infinite;
@@ -2329,7 +2329,6 @@ h4 {
   height: calc(2px + var(--k) * 4px);
   border-radius: 50%;
   background: #ffb347;
-  box-shadow: 0 0 6px #ff7a1f;
   animation: wxRise calc(5s + var(--k) * 5s) linear infinite;
 }
 .wx-vagalumes i,
@@ -2338,12 +2337,10 @@ h4 {
   height: 5px;
   border-radius: 50%;
   background: #f8ff9c;
-  box-shadow: 0 0 10px 3px rgba(240, 255, 120, 0.6);
   animation: wxBlink calc(2.5s + var(--k) * 3s) ease-in-out infinite;
 }
 .wx-brilho i {
   background: #e7d4ff;
-  box-shadow: 0 0 10px 3px rgba(190, 140, 255, 0.55);
 }
 .wx-areia i {
   left: -20% !important;
@@ -2460,24 +2457,29 @@ h4 {
  * ===================================================================== */
 .battle.staged {
   max-width: none;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 0.3rem 0.6rem 0.6rem;
+  padding: 0.25rem 0.6rem 0.45rem;
 }
 .arena {
-  --fig: 88px;
+  position: relative;
+  --fig: 68px;
   --board-max: 560px;
-  --board-reserve: 372px;
+  --board-reserve: 308px;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(150px, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
     'hud hud'
     'mine rival'
     'board board';
-  gap: 0.2rem 0.4rem;
+  gap: 0.25rem 0.45rem;
   width: min(100%, 1400px);
   margin: 0 auto;
 }
@@ -2505,9 +2507,8 @@ h4 {
   gap: 0.2rem;
   padding: 0.35rem 0.5rem;
   border-radius: 14px;
-  background: rgba(14, 10, 32, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(6px);
+  background: rgba(14, 10, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   min-width: 0;
   transition: box-shadow 0.25s, border-color 0.25s;
 }
@@ -2658,10 +2659,57 @@ h4 {
 .hud-timer.pulse {
   animation: pulse 1s ease-in-out infinite;
 }
+.hud-timebar {
+  width: min(136px, 100%);
+  height: 7px;
+  margin-top: 0.2rem;
+  border-radius: 999px;
+  background: rgba(10, 6, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.hud-timebar-fill {
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #2fd6a6, #5cf0c0);
+  transition: transform 0.12s linear;
+}
+.band-amber .hud-timebar-fill {
+  background: linear-gradient(90deg, #f08c00, #ffbf3c);
+}
+.band-red .hud-timebar-fill {
+  background: linear-gradient(90deg, #c81e3a, #ff5c6c);
+}
+.band-calm .hud-timebar-fill {
+  background: #6f5fc0;
+}
 .hud-moves {
   display: flex;
   gap: 0.3rem;
-  margin-top: 0.25rem;
+  margin-top: 0.22rem;
+}
+.hud-bonus {
+  margin-top: 0.16rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #e4dcff;
+  background: rgba(20, 14, 44, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+}
+.hud-bonus.used {
+  opacity: 0.7;
+  color: #b7aed8;
+}
+.hud-bonus.extra {
+  background: linear-gradient(180deg, #ffe787, #f2a81b);
+  border-color: #fff6c9;
+  color: #241300;
+  box-shadow: 0 0 12px rgba(242, 168, 27, 0.65);
+  animation: evolveBob 0.9s ease-in-out infinite;
 }
 .move-gem {
   width: 30px;
@@ -2709,10 +2757,21 @@ h4 {
 .team {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 0.2rem;
   min-width: 0;
+  min-height: 0;
+  padding: 0.32rem 0.45rem 0.38rem;
+  border-radius: 14px;
+  background: rgba(14, 10, 32, 0.44);
+  border: 1.5px solid color-mix(in srgb, var(--seat) 42%, transparent);
+}
+.team.active {
+  border-color: var(--seat);
+  background: rgba(18, 13, 42, 0.64);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--seat) 30%, transparent);
 }
 .team.mine {
   grid-area: mine;
@@ -2720,21 +2779,46 @@ h4 {
 .team.rival {
   grid-area: rival;
 }
-.team {
-  flex-direction: column;
+.team-owner {
+  display: inline-flex;
   align-items: center;
+  gap: 0.32rem;
+  max-width: 100%;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(10, 7, 24, 0.8);
+  border: 1px solid color-mix(in srgb, var(--seat) 60%, transparent);
+  font-size: 0.68rem;
+  line-height: 1.2;
 }
-.team.mine .fig:nth-child(2) {
-  translate: 22% 0;
+.team-owner .seat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--seat);
+  flex: none;
 }
-.team.rival .fig:nth-child(2) {
-  translate: -22% 0;
+.team-owner-role {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--seat);
+  flex: none;
 }
-.team.mine .fig:nth-child(1) {
-  translate: -12% 0;
+.team-owner-name {
+  font-weight: 700;
+  color: #f3efff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.team.rival .fig:nth-child(1) {
-  translate: 12% 0;
+.team-figs {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
 }
 .team.out {
   filter: grayscale(1) brightness(0.6);
@@ -2753,7 +2837,7 @@ h4 {
   flex-direction: column;
   align-items: center;
   width: calc(var(--fig) + 22px);
-  max-width: 50%;
+  max-width: 48%;
   min-width: 0;
 }
 .fig-badge-slot {
@@ -2833,7 +2917,7 @@ h4 {
   height: 26%;
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.35) 70%);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--seat, #fff) 45%, transparent), 0 6px 14px rgba(0, 0, 0, 0.45);
   transition: box-shadow 0.3s;
 }
 .biome-rio .fig-plat {
@@ -2930,10 +3014,18 @@ h4 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.1rem;
+  gap: 0.14rem;
   margin-top: 0.15rem;
   min-width: 0;
   max-width: 100%;
+}
+.fig-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  max-width: 100%;
+  min-width: 0;
 }
 .fig-name {
   font-size: 0.68rem;
@@ -2944,6 +3036,18 @@ h4 {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+.evo-pill {
+  flex: none;
+  padding: 0 0.26rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe787, #eab308);
+  border: 1px solid #fff3b0;
+  color: #241300;
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
 }
 .pips {
   display: flex;
@@ -2959,9 +3063,14 @@ h4 {
   font-size: 0.62rem;
   font-weight: 900;
   color: #f3efff;
-  background: rgba(14, 10, 32, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(14, 10, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   line-height: 1;
+  cursor: pointer;
+}
+.pip.open {
+  outline: 2px solid #ffe36b;
+  outline-offset: 1px;
 }
 .pip.primary {
   border-color: color-mix(in srgb, var(--el) 70%, #fff);
@@ -2994,21 +3103,91 @@ h4 {
 .arena-board {
   grid-area: board;
   display: flex;
+  align-items: center;
   justify-content: center;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 .arena-board > .board-wrap {
   width: min(100%, var(--board-max), calc(100dvh - var(--board-reserve)));
+  max-height: 100%;
 }
 .staged .board {
   width: 100%;
-  background-color: rgba(18, 13, 40, 0.8);
-  border-color: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(4px);
+  background-color: rgba(16, 12, 36, 0.9);
+  border-color: rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 .staged .board.live {
   border-color: var(--active, #6f5fc0);
+}
+
+/* Popover de explicação rápida de habilidade */
+.arena-skill-tip {
+  position: absolute;
+  left: 50%;
+  top: 120px;
+  transform: translateX(-50%);
+  z-index: 25;
+  width: min(360px, calc(100% - 16px));
+  padding: 0.6rem 0.75rem;
+  border-radius: 14px;
+  background: rgba(15, 11, 34, 0.96);
+  border: 1.5px solid rgba(255, 227, 107, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  color: #f3efff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.arena-skill-tip-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.arena-skill-tip-head strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #ffe787;
+}
+.arena-skill-tip-meta {
+  display: block;
+  font-size: 0.7rem;
+  color: #b7aed8;
+  font-weight: 700;
+}
+.arena-skill-tip-close {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3efff;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  line-height: 1;
+  flex: none;
+  cursor: pointer;
+}
+.arena-skill-tip-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  color: #e9e3ff;
+}
+.arena-skill-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+.arena-skill-tip-state {
+  color: #8fe8b8;
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
@@ -3016,34 +3195,45 @@ h4 {
     padding: 0.15rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
   }
   .arena {
-    --fig: 62px;
-    --board-reserve: 345px;
+    --fig: 50px;
+    --board-reserve: 304px;
+    gap: 0.2rem 0.3rem;
+  }
+  .team {
+    padding: 0.22rem 0.25rem 0.28rem;
+  }
+  .team-owner {
+    font-size: 0.6rem;
+    padding: 0.06rem 0.38rem;
   }
   .fig {
-    width: calc(var(--fig) + 40px);
+    width: calc(var(--fig) + 28px);
     max-width: none;
   }
   .fig-badge-slot {
-    min-height: 16px;
+    min-height: 15px;
   }
   .fig-mana {
-    margin-top: 0.15rem;
-    height: 22px;
+    margin-top: 0.12rem;
+    height: 20px;
   }
   .fig-gem {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .fig-bar {
-    height: 12px;
+    height: 11px;
   }
   .fig-foot {
-    flex-direction: row;
-    gap: 0.25rem;
+    gap: 0.12rem;
   }
   .fig-name {
-    font-size: 0.6rem;
-    max-width: 52px;
+    font-size: 0.58rem;
+    max-width: 56px;
+  }
+  .evo-pill {
+    font-size: 0.5rem;
+    padding: 0 0.2rem;
   }
   .pip {
     min-width: 18px;
@@ -3052,54 +3242,63 @@ h4 {
     padding: 0 0.15rem;
   }
   .hud-side {
-    padding: 0.25rem 0.35rem;
+    padding: 0.22rem 0.32rem;
   }
   .hud-avatar {
-    width: 30px;
-    height: 30px;
-    font-size: 0.95rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
     border-width: 2px;
   }
   .hud-stats b {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
   .hud-fruit b {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
   }
   .hud-center {
     min-width: 88px;
   }
   .hud-timer {
-    font-size: 2.2rem;
+    font-size: 2rem;
+  }
+  .hud-timebar {
+    height: 5px;
+    margin-top: 0.12rem;
   }
   .move-gem {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
+  }
+  .hud-bonus {
+    font-size: 0.58rem;
+    padding: 0.05rem 0.35rem;
   }
   .hud-status {
-    font-size: 0.66rem;
-    padding: 0.12rem 0.5rem;
+    font-size: 0.64rem;
+    padding: 0.1rem 0.45rem;
+    margin-top: 0.18rem;
   }
   .fig-num {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
   .fig-badge.evolve {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
   }
 }
 
 /* PC: monstros nas laterais do tabuleiro, de pé na cena. */
 @media (min-width: 900px) {
   .arena {
-    --fig: 132px;
-    --board-max: 600px;
-    --board-reserve: 232px;
+    --fig: clamp(86px, 14.2dvh, 128px);
+    --board-max: 580px;
+    --board-reserve: 256px;
     grid-template-columns: minmax(220px, 1fr) auto minmax(220px, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'hud hud hud'
       'mine board rival';
-    gap: 0.5rem 1rem;
+    gap: 0.45rem 1rem;
   }
   .arena-hud {
     grid-template-columns: minmax(0, 340px) auto minmax(0, 340px);
@@ -3111,48 +3310,44 @@ h4 {
     font-size: 1.35rem;
   }
   .hud-stats b {
-    font-size: 1.9rem;
+    font-size: 1.85rem;
   }
   .hud-fruit b {
-    font-size: 1.35rem;
+    font-size: 1.3rem;
   }
   .hud-timer {
-    font-size: 3.4rem;
+    font-size: 3.1rem;
   }
   .hud-label {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
   .move-gem {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
   .hud-status {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
   .arena-board > .board-wrap {
-    width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 560px));
+    width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 540px));
   }
   .team {
+    padding: 0.45rem 0.65rem;
+    gap: 0.35rem;
+    align-self: stretch;
+  }
+  .team-figs {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
+    flex: 1;
+    gap: 0.5rem;
   }
   .team .fig {
     max-width: none;
   }
-  .team.mine .fig:nth-child(1),
-  .team.rival .fig:nth-child(1) {
-    translate: 0 0;
-  }
-  .team.mine .fig:nth-child(2) {
-    translate: 46px 0;
-  }
-  .team.rival .fig:nth-child(2) {
-    translate: -46px 0;
-  }
   .fig-badge.evolve {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
   }
   .fig-name {
     font-size: 0.8rem;
@@ -3160,6 +3355,9 @@ h4 {
   .pip {
     height: 20px;
     font-size: 0.68rem;
+  }
+  .arena-skill-tip {
+    top: 156px;
   }
 }
 /* Retrato: sobe o horizonte para os monstros ficarem de pé no chão da cena, acima do tabuleiro. */

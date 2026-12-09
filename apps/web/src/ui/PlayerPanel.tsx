@@ -130,15 +130,15 @@ export function MonsterCard({
         <span className="mana-pill" aria-hidden="true">
           {m.mana}/{cost}
         </span>
-        {m.stage === 2 ? (
-          <span className="evo-tag" title="Forma evoluída" aria-hidden="true">
-            EVO
-          </span>
-        ) : null}
       </button>
       <div className="monster-body">
         <div className="monster-name">
           {f.name}
+          {m.stage === 2 ? (
+            <span className="evo-pill" title="Forma evoluída">
+              EVO
+            </span>
+          ) : null}
           {m.charges > 0 ? <span className="charges" title="Cargas acumuladas">{m.charges} carga{m.charges > 1 ? 's' : ''}</span> : null}
         </div>
         <div className="mana" title={`Mana ${m.mana}/${cost} (armazena até ${cap})`} aria-label={`Mana ${m.mana} de ${cost}`}>
