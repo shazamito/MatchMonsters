@@ -558,34 +558,6 @@ h4 {
 .pressure {
   color: var(--amber);
 }
-.battle-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 0.75rem;
-  align-items: start;
-}
-.arena {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.teams {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.team-col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.teams.multi .team-col.right {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  align-content: start;
-}
 .panel,
 .cpanel {
   background: var(--panel);
@@ -746,178 +718,6 @@ h4 {
 .status-chips small {
   opacity: 0.75;
 }
-.monsters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
-}
-.monster {
-  display: flex;
-  gap: 0.35rem;
-  background: var(--bg2);
-  border-radius: 10px;
-  padding: 0.3rem;
-  min-width: 0;
-}
-.monster-art-btn {
-  position: relative;
-  width: 62px;
-  height: 62px;
-  flex: 0 0 62px;
-  padding: 0;
-  background: radial-gradient(circle at 50% 40%, #3a315e, #1b1630);
-  border-radius: 10px;
-  min-height: 0;
-}
-.monster.compact .monster-art-btn {
-  width: 40px;
-  height: 40px;
-  flex-basis: 40px;
-}
-.el-badge {
-  position: absolute;
-  left: -3px;
-  bottom: -3px;
-  width: 18px;
-  height: 18px;
-}
-.info-i {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  width: 14px;
-  height: 14px;
-  font-size: 10px;
-  line-height: 14px;
-  border-radius: 50%;
-  background: #000a;
-  font-weight: 700;
-}
-.monster-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-  flex: 1;
-}
-.monster-name {
-  font-weight: 700;
-  font-size: 0.82rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.charges {
-  margin-left: 0.3rem;
-  color: var(--accent);
-  font-size: 0.7rem;
-}
-.mana {
-  position: relative;
-  height: 14px;
-  border-radius: 6px;
-  background: #0f0c1a;
-  overflow: hidden;
-}
-.mana-fill,
-.mana-over {
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  transition: transform calc(300ms * var(--speed)) ease-out;
-  background: linear-gradient(90deg, #4aa8ff, #8b6bff);
-}
-.mana-over {
-  background: repeating-linear-gradient(45deg, #ffd76e, #ffd76e 4px, #f0a92b 4px, #f0a92b 8px);
-  opacity: 0.85;
-  height: 4px;
-  top: auto;
-}
-.mana-text {
-  position: relative;
-  display: block;
-  text-align: center;
-  font-size: 0.66rem;
-  line-height: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 1px #000;
-}
-.primary-line {
-  font-size: 0.7rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.abilities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-}
-.ability {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  font-size: 0.66rem;
-  background: #2f2752;
-  border-radius: 6px;
-  padding: 0.05rem 0.3rem;
-  max-width: 100%;
-}
-.ability-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 9ch;
-}
-.monster.compact .ability-name {
-  display: none;
-}
-.ability-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  font-size: 0.55rem;
-  font-weight: 900;
-  background: #ffd76e;
-  color: #3a2600;
-}
-.ability.lc-ready .ability-dot {
-  box-shadow: 0 0 6px #ffd76e;
-}
-.ability.lc-active,
-.ability.lc-resolving {
-  background: #3d2a6e;
-  outline: 1px solid #b59bff;
-}
-.ability.lc-active .ability-dot {
-  background: #b59bff;
-}
-.ability.lc-cooldown {
-  opacity: 0.6;
-}
-.ability.lc-cooldown .ability-dot {
-  background: #555;
-  color: #ddd;
-}
-.cd {
-  font-size: 0.66rem;
-}
-.cd.act {
-  color: #b59bff;
-}
-.ctx-actions {
-  display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-}
-.target-btn {
-  align-self: stretch;
-}
-
 /* ---------- Barra de turno e cronômetro ---------- */
 .turnbar {
   background: var(--panel);
@@ -1053,7 +853,7 @@ h4 {
 }
 .board {
   position: relative;
-  width: min(100%, 600px, calc(100dvh - 330px));
+  width: min(100%, var(--board-max, 500px), calc(100dvh - var(--board-reserve, 150px)));
   min-width: min(100%, 260px);
   aspect-ratio: 1;
   background: radial-gradient(circle at 50% 30%, #2b2350, #17132a);
@@ -1534,30 +1334,6 @@ h4 {
 }
 
 /* ---------- Responsivo ---------- */
-@media (max-width: 1100px) {
-  .battle-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .history {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    max-height: 55dvh;
-    border-radius: 16px 16px 0 0;
-    transform: translateY(105%);
-    transition: transform 0.25s ease-out;
-    z-index: 45;
-    box-shadow: 0 -10px 40px #000a;
-  }
-  .history.open {
-    transform: none;
-  }
-  .close-mobile {
-    display: inline-block;
-  }
-}
 @media (max-width: 640px) {
   .battle {
     min-height: 100dvh;
@@ -1611,33 +1387,6 @@ h4 {
     border-radius: 12px;
     box-shadow: 0 12px 30px #000b;
   }
-  .battle-grid {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    min-height: 0;
-    gap: 0;
-  }
-  .arena {
-    flex: 1 1 auto;
-    width: 100%;
-    gap: 0.3rem;
-    min-height: 0;
-  }
-  .teams {
-    width: 100%;
-    gap: 0.28rem;
-    align-items: stretch;
-  }
-  .team-col {
-    height: 100%;
-  }
-  .teams.duel .panel {
-    flex: 1;
-    justify-content: space-between;
-  }
   .panel,
   .cpanel {
     padding: 0.25rem 0.3rem;
@@ -1683,83 +1432,6 @@ h4 {
     font-size: 0.62rem;
     padding: 0 0.3rem;
   }
-  /* Duelo 1x1 no celular: 2 monstros lado a lado por jogador, vertical compacto → cabe sem rolar! */
-  .teams.duel .monsters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.2rem;
-  }
-  .teams.duel .monster {
-    flex-direction: column;
-    align-items: center;
-    padding: 0.2rem 0.18rem;
-    gap: 0.15rem;
-    border-radius: 8px;
-  }
-  .teams.duel .monster-body {
-    width: 100%;
-    gap: 0.14rem;
-  }
-  .teams.duel .monster-name {
-    font-size: 0.66rem;
-    text-align: center;
-  }
-  .monster-art-btn {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    border-radius: 8px;
-  }
-  .el-badge {
-    width: 14px;
-    height: 14px;
-    left: -2px;
-    bottom: -2px;
-  }
-  .el-badge svg {
-    width: 14px;
-    height: 14px;
-  }
-  .info-i {
-    width: 12px;
-    height: 12px;
-    font-size: 9px;
-    line-height: 12px;
-  }
-  .mana {
-    height: 11px;
-    border-radius: 5px;
-  }
-  .mana-text {
-    font-size: 0.58rem;
-    line-height: 11px;
-  }
-  .abilities {
-    justify-content: center;
-    gap: 0.15rem;
-  }
-  .ability {
-    padding: 0.02rem 0.22rem;
-    font-size: 0.6rem;
-  }
-  .ability-dot {
-    width: 12px;
-    height: 12px;
-    font-size: 0.5rem;
-  }
-  .ctx-actions {
-    width: 100%;
-  }
-  .ctx-actions button.mini {
-    width: 100%;
-    min-height: 21px;
-    padding: 0.06rem 0.2rem;
-    font-size: 0.62rem;
-    border-radius: 6px;
-  }
-  .primary-line,
-  .ability-name {
-    display: none;
-  }
   .turnbar {
     padding: 0.22rem 0.45rem 0.26rem;
     border-radius: 10px;
@@ -1787,13 +1459,655 @@ h4 {
     height: 6px;
     margin-top: 0.18rem;
   }
-  .board-wrap {
+  .hide-sm {
+    display: none;
+  }
+  .pname {
+    max-width: 8ch;
+  }
+}
+/* ---------- Batalha: monstros em destaque ao redor de um tabuleiro menor ----------
+ * PC (≥1100px): você à esquerda, rival(is) à direita, tabuleiro no centro.
+ * Tablet: jogadores lado a lado acima do tabuleiro. Celular: "palco" (rival em cima, você embaixo) acima do tabuleiro. */
+.battle-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr) minmax(260px, 330px);
+  grid-template-areas: 'mine center rivals';
+  gap: 0.75rem;
+  align-items: start;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.side.mine {
+  grid-area: mine;
+}
+.side.rivals {
+  grid-area: rivals;
+}
+.battle-center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  align-items: center;
+}
+.battle-center > .turnbar,
+.battle-center > .board-wrap {
+  width: min(100%, var(--board-max, 500px), calc(100dvh - var(--board-reserve, 150px)));
+  min-width: min(100%, 260px);
+}
+/* Histórico vira gaveta em todas as telas (o espaço lateral agora é dos monstros). */
+.history {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: min(360px, 92vw);
+  max-height: none;
+  transform: translateX(110%);
+  transition: transform 0.25s ease-out;
+  z-index: 45;
+  box-shadow: -10px 0 40px #000a;
+}
+.history.open {
+  transform: none;
+}
+.history .close-mobile {
+  display: inline-block;
+}
+
+/* Cartão de monstro (herói): arte grande + mana + faixas de habilidade */
+.monsters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.monster {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--el, #555) 18%, var(--bg2)), var(--bg2) 60%);
+  border: 1px solid color-mix(in srgb, var(--el, #555) 35%, transparent);
+  border-radius: 12px;
+  padding: 0.4rem;
+  min-width: 0;
+}
+.monster-art-btn {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  flex: 0 0 118px;
+  padding: 0;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--el, #3a315e) 45%, #2a2348), #1b1630 75%);
+  border-radius: 12px;
+  min-height: 0;
+  overflow: visible;
+}
+.monster.charged .monster-art-btn {
+  box-shadow: 0 0 0 2px var(--el), 0 0 18px var(--el);
+  animation: chargedGlow 1.2s ease-in-out infinite;
+}
+@keyframes chargedGlow {
+  50% {
+    box-shadow: 0 0 0 2px var(--el), 0 0 6px var(--el);
+  }
+}
+.el-badge {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 22px;
+  height: 22px;
+}
+.el-badge svg {
+  width: 22px;
+  height: 22px;
+}
+.info-i {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 50%;
+  background: #000a;
+  font-weight: 700;
+}
+.mana-pill {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: #0f0c1a;
+  border: 2px solid var(--el, #8b6bff);
+  font-weight: 900;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.evo-star {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  color: #ffd76e;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 3px #000;
+}
+.monster-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+.monster-name {
+  font-weight: 800;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.charges {
+  margin-left: 0.3rem;
+  color: var(--accent);
+  font-size: 0.7rem;
+}
+.mana {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: #0f0c1a;
+  overflow: hidden;
+}
+.mana-fill,
+.mana-over {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transition: transform calc(300ms * var(--speed)) ease-out;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--el, #4aa8ff) 70%, #fff), var(--el, #8b6bff));
+}
+.mana-over {
+  background: repeating-linear-gradient(45deg, #ffd76e, #ffd76e 4px, #f0a92b 4px, #f0a92b 8px);
+  opacity: 0.85;
+  height: 4px;
+  top: auto;
+}
+.mana-text {
+  display: none;
+}
+.skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.skill {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-height: 24px;
+  padding: 0.1rem 0.35rem 0.1rem 0.15rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: #2a2348;
+  color: var(--text, #fff);
+  font-size: 0.74rem;
+  text-align: left;
+  cursor: help;
+}
+.skill:hover:not(:disabled),
+.skill.open {
+  border-color: #8a77d6;
+  background: #342b5a;
+}
+.sk-tag {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 0.2rem;
+  border-radius: 5px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 900;
+  background: #ffd76e;
+  color: #3a2600;
+}
+.skill.sk-primary .sk-tag {
+  background: var(--el, #ff8a5c);
+  color: #fff;
+  text-shadow: 0 1px 1px #0008;
+}
+.sk-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.sk-meta {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+.sk-meta b {
+  color: #ffb3a0;
+}
+.skill.sk-primary.charged {
+  background: color-mix(in srgb, var(--el) 30%, #2a2348);
+  border-color: var(--el);
+}
+.sk-state {
+  flex: 0 0 auto;
+  min-width: 18px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 0.72rem;
+  color: #5cf0a6;
+}
+.skill.lc-ready .sk-tag {
+  box-shadow: 0 0 6px #ffd76e;
+}
+.skill.lc-active,
+.skill.lc-resolving {
+  background: #3d2a6e;
+  border-color: #b59bff;
+}
+.skill.lc-active .sk-tag,
+.skill.lc-resolving .sk-tag {
+  background: #b59bff;
+}
+.skill.lc-active .sk-state,
+.skill.lc-resolving .sk-state {
+  color: #d7c2ff;
+}
+.skill.lc-cooldown {
+  opacity: 0.65;
+}
+.skill.lc-cooldown .sk-tag {
+  background: #555;
+  color: #ddd;
+}
+.skill.lc-cooldown .sk-state {
+  color: #ffd76e;
+}
+.skill-tip {
+  position: absolute;
+  left: 0.3rem;
+  right: 0.3rem;
+  top: calc(100% + 4px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: #120f22f2;
+  border: 1px solid #8a77d6;
+  box-shadow: 0 10px 28px #000c;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.ctx-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  margin-top: 0.1rem;
+}
+.ctx-actions button.mini {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 30px;
+  font-weight: 700;
+}
+.ctx-actions button.mini:disabled {
+  opacity: 0.75;
+}
+.ctx-actions button.mini.ready {
+  animation: readyPulse 1.6s ease-in-out infinite;
+}
+@keyframes readyPulse {
+  50% {
+    box-shadow: 0 0 12px #ffcf5a;
+  }
+}
+.evo-next {
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+}
+.evo-next svg {
+  width: 100%;
+  height: 100%;
+}
+.fruit-need {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+}
+.target-btn {
+  align-self: stretch;
+}
+
+/* Compactos (aliados e rivais em 3–4 jogadores) */
+.monsters.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.monster.compact {
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem;
+  gap: 0.35rem;
+}
+.monster.compact .monster-art-btn {
+  width: 60px;
+  height: 60px;
+  flex-basis: 60px;
+}
+.monster.compact .mana-pill {
+  font-size: 0.7rem;
+  bottom: -7px;
+}
+.monster.compact .monster-body {
+  width: 100%;
+}
+.monster.compact .monster-name {
+  text-align: center;
+  font-size: 0.78rem;
+}
+.monster.compact .skills,
+.palco-chips .skills {
+  flex-direction: row;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.monster.compact .skills li {
+  flex: 0 0 auto;
+}
+.monster.compact .skill {
+  width: auto;
+  padding: 0.05rem 0.2rem;
+  min-height: 20px;
+}
+.monster.compact .sk-name,
+.monster.compact .sk-meta {
+  display: none;
+}
+.monster.compact .mana {
+  height: 8px;
+}
+
+/* Faixa de habilidade (primária/secundária) atravessando o tabuleiro */
+.banner.power {
+  width: 112%;
+  text-align: center;
+  font-size: clamp(1.3rem, 4.6vw, 2.2rem);
+  font-style: italic;
+  color: #fff;
+  background: linear-gradient(90deg, transparent, #5b3fd0ee 15%, #8b6bffee 50%, #5b3fd0ee 85%, transparent);
+  border-radius: 0;
+  transform: skewY(-4deg);
+  padding: 0.35rem 0;
+  text-shadow: 0 3px 6px #000;
+}
+
+/* Tablet: jogadores lado a lado, tabuleiro embaixo */
+@media (max-width: 1100px) {
+  .battle-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'mine rivals' 'center center';
+  }
+  .battle {
+    --board-max: 460px;
+    --board-reserve: 430px;
+  }
+  .battle-grid.duel .monsters:not(.compact) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .battle-grid.duel .monster:not(.compact) {
+    flex-direction: column;
+    align-items: center;
+  }
+  .battle-grid.duel .monster:not(.compact) .monster-body {
     width: 100%;
-    margin-top: 0.1rem;
+  }
+  .battle-grid.duel .monster:not(.compact) .monster-art-btn {
+    width: 84px;
+    height: 84px;
+    flex-basis: 84px;
+  }
+  .battle-grid.multi .side.rivals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    align-content: start;
+  }
+}
+
+/* Celular: palco (rival em cima, você embaixo), depois cronômetro e tabuleiro */
+@media (max-width: 640px) {
+  .battle-grid,
+  .battle-grid.duel,
+  .battle-grid.multi {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    min-height: 0;
+  }
+  .side.rivals {
+    order: 1;
+  }
+  .side.mine {
+    order: 2;
+  }
+  .battle-center {
+    order: 3;
+    gap: 0.25rem;
+  }
+  .battle {
+    --board-max: 100%;
+    --board-reserve: 392px;
+  }
+  .side {
+    gap: 0.22rem;
+  }
+  .panel,
+  .cpanel {
+    padding: 0.25rem 0.3rem;
+    gap: 0.2rem;
+    border-radius: 10px;
+  }
+  /* Cabeçalho do jogador em uma linha: nome · PV · frutas */
+  .panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'head hp' 'chips chips' 'mons mons';
+    align-items: center;
+    column-gap: 0.4rem;
+  }
+  .panel > .panel-head {
+    grid-area: head;
+  }
+  .panel > .hp-wrap {
+    grid-area: hp;
+  }
+  .panel > .status-chips {
+    grid-area: chips;
+  }
+  .panel > .monsters {
+    grid-area: mons;
+  }
+  .battle-grid .monsters:not(.compact),
+  .battle-grid.duel .monsters:not(.compact) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .battle-grid .monster:not(.compact),
+  .battle-grid.duel .monster:not(.compact) {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 0.25rem;
+    gap: 0.3rem;
+  }
+  .battle-grid .monster:not(.compact) .monster-art-btn,
+  .battle-grid.duel .monster:not(.compact) .monster-art-btn {
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
+  }
+  .mana-pill {
+    font-size: 0.7rem;
+    bottom: -7px;
+    padding: 0 0.3rem;
+  }
+  .el-badge,
+  .el-badge svg {
+    width: 16px;
+    height: 16px;
+  }
+  .info-i {
+    width: 13px;
+    height: 13px;
+    font-size: 9px;
+    line-height: 13px;
+  }
+  .monster-name {
+    font-size: 0.74rem;
+  }
+  .mana {
+    height: 6px;
+  }
+  .skills {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+  }
+  .skills li {
+    flex: 0 0 auto;
+  }
+  .skills li:first-child {
+    flex: 1 1 100%;
+  }
+  .skill {
+    width: auto;
+    min-height: 20px;
+    padding: 0.02rem 0.2rem;
+    font-size: 0.64rem;
+  }
+  .skills li:first-child .skill {
+    width: 100%;
+  }
+  .skill.ability .sk-name,
+  .sk-meta {
+    display: none;
+  }
+  .sk-tag {
+    min-width: 16px;
+    height: 15px;
+    font-size: 0.56rem;
+  }
+  .sk-state {
+    min-width: 10px;
+    font-size: 0.62rem;
+  }
+  .ctx-actions button.mini {
+    min-height: 22px;
+    padding: 0.05rem 0.2rem;
+    font-size: 0.64rem;
+    border-radius: 6px;
+    gap: 0.15rem;
+  }
+  .evo-next {
+    display: none;
+  }
+  .fruit-need {
+    font-size: 0.62rem;
+  }
+  .fruit-need svg {
+    width: 11px;
+    height: 11px;
+  }
+  .skill-tip {
+    position: fixed;
+    left: 0.5rem;
+    right: 0.5rem;
+    top: auto;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    font-size: 0.82rem;
+  }
+  /* 3–4 jogadores: rivais compactos lado a lado */
+  .battle-grid.multi .side.rivals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 0.22rem;
+  }
+  .battle-grid.multi .cpanel .monster.compact {
+    flex-direction: row;
+    padding: 0.1rem;
+    gap: 0.2rem;
+    background: none;
+    border: none;
+  }
+  .battle-grid.multi .cpanel .monster.compact .monster-art-btn {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+  .battle-grid.multi .cpanel .monster.compact .mana {
+    display: none;
+  }
+  .battle-grid.multi .cpanel .monster.compact .skills {
+    justify-content: flex-start;
+  }
+  .battle-grid.multi .cpanel .monsters.compact {
+    gap: 0.1rem;
+  }
+  .battle-grid.multi .cpanel .monster.compact .mana-pill {
+    font-size: 0.56rem;
+    bottom: -6px;
+  }
+  .battle-grid.multi .cpanel .monster-name,
+  .battle-grid.multi .cpanel .tag:not(.target):not(.warn) {
+    display: none;
+  }
+  .battle-grid.multi .cpanel .monster.compact .skill {
+    min-height: 16px;
+  }
+  .battle-grid.multi .cpanel .target-btn {
+    min-height: 22px;
+    padding: 0.08rem 0.3rem;
+    font-size: 0.66rem;
+  }
+  .battle.mode-ffa3,
+  .battle.mode-ffa4,
+  .battle.mode-team2v2 {
+    --board-reserve: 488px;
   }
   .board {
-    width: min(100%, calc(100dvh - 235px));
-    min-width: min(100%, 220px);
     border-width: 2px;
     border-radius: 12px;
   }
@@ -1802,66 +2116,15 @@ h4 {
     font-size: 0.74rem;
     padding: 0.24rem 0.65rem;
   }
-  /* 3–4 jogadores no celular: local em largura total, rivais lado a lado (compactos). */
-  .teams.multi {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.22rem;
-  }
-  .teams.multi .team-col {
-    gap: 0.22rem;
-  }
-  .teams.multi .team-col.left .monsters {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.2rem;
-  }
-  .teams.multi .team-col.right {
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-    gap: 0.22rem;
-  }
-  .teams.multi .monsters.compact {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.15rem;
-  }
-  .teams.multi .cpanel .monster.compact {
-    flex-direction: column;
-    align-items: center;
-    padding: 0.15rem;
-  }
-  .teams.multi .cpanel .monster.compact .monster-art-btn {
-    width: 28px;
-    height: 28px;
-    flex-basis: 28px;
-  }
-  .teams.multi .cpanel .monster.compact .monster-body {
-    width: 100%;
-  }
-  .teams.multi .cpanel .monster-name,
-  .teams.multi .cpanel .tag:not(.target):not(.warn) {
-    display: none;
-  }
-  .teams.multi .cpanel .target-btn {
-    min-height: 22px;
-    padding: 0.08rem 0.3rem;
-    font-size: 0.66rem;
-  }
-  .mode-ffa3 .board,
-  .mode-ffa4 .board,
-  .mode-team2v2 .board {
-    width: min(100%, calc(100dvh - 305px));
-  }
-  .hide-sm {
-    display: none;
-  }
-  .pname {
-    max-width: 8ch;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
     --speed: 0.01;
   }
   .clock.pulse,
-  .tile.hinted .tile-inner {
+  .tile.hinted .tile-inner,
+  .monster.charged .monster-art-btn,
+  .ctx-actions button.mini.ready {
     animation: none;
   }
 }

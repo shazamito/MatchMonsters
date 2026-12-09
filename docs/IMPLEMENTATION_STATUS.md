@@ -19,7 +19,7 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Antistalling, fim garantido | completo | pressão R13+, limite 24 | `rules.test.ts`; simulação: 0,87% no limite, `stall` 4,6% |
 | Matemática documentada, simulações reproduzíveis | parcial | `packages/balance`, `tools/simulation` | [SIMULATION_REPORT.md](SIMULATION_REPORT.md); calibração 50k+ pendente |
 | Cronômetro 25 s por ação | completo | `authority.ts` | `room.test.ts` (cronômetro) |
-| Layout, gemas, animações, mobile | parcial (sem som) | `apps/web` | E2E (sem rolagem horizontal no celular); inspeção manual no navegador |
+| Layout, gemas, animações, mobile | parcial (sem som); tela de batalha com monstros em destaque (PC: monstros nas laterais do tabuleiro; celular: palco acima do tabuleiro), faixas de primária/secundária/passiva com estado e resumo ao toque, evoluir/reforço com progresso de frutas | `apps/web` | E2E (sem rolagem horizontal no celular); inspeção manual no navegador |
 | Fichas 3 níveis, histórico, acessibilidade | parcial (histórico não volta na reconexão) | `MonsterSheet.tsx`, `Battle.tsx` | manual |
 | Testes executados, limitações transparentes | completo | — | abaixo |
 | Build, deploy documentado, sem segredos | completo | `DEPLOYMENT.md`, `wrangler.jsonc`, `apps/server/src/http.ts` | build ok; deploy em produção Cloudflare + `SESSION_SECRET` via `wrangler secret put`; validação HTTP/assets/WS/duelo em produção |
