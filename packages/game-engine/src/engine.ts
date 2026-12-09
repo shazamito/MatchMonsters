@@ -12,6 +12,7 @@ import {
 } from './board.ts';
 import { MODES, isTeamMode, pressurePctForRound } from './config.ts';
 import { Rng, rngFromSeed } from './rng.ts';
+import { pickScene, sceneRules, type SceneRules } from './scene.ts';
 import type {
   AbilityRuntime,
   Catalog,
@@ -126,6 +127,26 @@ export interface MatchSetup {
   firstSeat?: number;
 }
 
+const RULES_CACHE = new WeakMap<object, SceneRules>();
+/** Regras do cenário em vigor (null na Arena Clássica). */
+export function activeSceneRules(s: Pick<MatchState, 'scene' | 'config'>): SceneRules | null {
+  if (s.config.arena !== 'scenario' || !s.scene) return null;
+  let r = RULES_CACHE.get(s.scene);
+  if (!r) {
+    r = sceneRules(s.scene);
+    RULES_CACHE.set(s.scene, r);
+  }
+  return r;
+}
+
+function fruitWeightFor(base: number, r: SceneRules | null): number {
+  return Math.max(0.05, Math.min(0.25, base + (r?.fruitWeightDelta ?? 0)));
+}
+
+function fruitWeightOf(s: MatchState): number {
+  return fruitWeightFor(s.config.fruitWeight, activeSceneRules(s));
+}
+
 function emptyStats(): PlayerState['stats'] {
   return {
     damageDealt: 0,
@@ -219,7 +240,8 @@ export function createMatch(setup: MatchSetup, catalog: Catalog, seed: readonly 
       };
     });
 
-  const { board, nextId } = generateBoard(rng, cfg.boardRows, cfg.boardCols, cfg.fruitWeight, 1);
+  const scene = cfg.arena === 'scenario' ? pickScene(setup.matchId, players.flatMap((p) => p.monsters.map((m) => m.element))) : null;
+  const { board, nextId } = generateBoard(rng, cfg.boardRows, cfg.boardCols, fruitWeightFor(cfg.fruitWeight, scene ? sceneRules(scene) : null), 1);
   const s: MatchState = {
     matchId: setup.matchId,
     engineVersion: ENGINE_VERSION,
@@ -240,6 +262,7 @@ export function createMatch(setup: MatchSetup, catalog: Catalog, seed: readonly 
     result: null,
     eventSeq: 0,
     incidents: [],
+    ...(scene ? { scene } : {}),
   };
   // Alvo padrão: próximo inimigo vivo na ordem.
   for (const p of players) p.targetSeat = defaultTarget(s, p.seat);
@@ -475,7 +498,7 @@ function ensurePlayable(ctx: Ctx): void {
     // Caso extremo (muitas peças congeladas): descongela tudo e tenta novamente.
     for (const t of ctx.s.board.cells) if (t?.frozen) removeTileMods(ctx, t, 'frozen');
     if (!shuffleBoard(ctx.s.board, ctx.rng)) {
-      const gen = generateBoard(ctx.rng, ctx.s.board.rows, ctx.s.board.cols, ctx.s.config.fruitWeight, ctx.s.nextTileId);
+      const gen = generateBoard(ctx.rng, ctx.s.board.rows, ctx.s.board.cols, fruitWeightOf(ctx.s), ctx.s.nextTileId);
       ctx.s.board = gen.board;
       ctx.s.nextTileId = gen.nextId;
       incident(ctx, 'shuffle_fallback_regenerate');
@@ -742,7 +765,7 @@ function resolveBoard(ctx: Ctx, actorSeat: number): void {
         source,
       });
       if (!actor.eliminated) {
-        creditTiles(ctx, actor, g.cat, tiles.length, source === 'natural' ? 'combinação' : 'combinação por habilidade');
+        creditTiles(ctx, actor, g.cat, tiles.length, source === 'natural' ? 'combinação' : 'combinação por habilidade', true);
         if (source === 'natural') {
           applyMatchBonus(ctx, actor, g);
           for (const m of actor.monsters) {
@@ -771,7 +794,7 @@ function resolveBoard(ctx: Ctx, actorSeat: number): void {
     }
     emit(ctx, { type: 'TILES_REMOVED', tiles: removedTiles, reason: 'match' });
     applyGravity(s.board);
-    s.nextTileId = refill(s.board, ctx.rng, s.config.fruitWeight, s.nextTileId);
+    s.nextTileId = refill(s.board, ctx.rng, fruitWeightOf(s), s.nextTileId);
     emit(ctx, { type: 'BOARD', tiles: boardView(s.board), reason: 'gravity' });
     if (step >= 1 && !actor.eliminated) {
       for (const m of actor.monsters) enqueueTriggers(ctx, actorSeat, m, (t) => t.on === 'cascade' && t.minDepth === step, resolveTarget(s, actorSeat), null);
@@ -785,10 +808,16 @@ function resolveBoard(ctx: Ctx, actorSeat: number): void {
 }
 
 /** Credita gemas coletadas ao jogador RESPONSÁVEL: mana somente aos monstros do próprio elemento; frutas ao jogador. */
-function creditTiles(ctx: Ctx, p: PlayerState, cat: Category, count: number, reason: string): void {
+function creditTiles(ctx: Ctx, p: PlayerState, cat: Category, count: number, reason: string, boardMatch = false): void {
   if (cat === 'fruit') {
     changeFruits(ctx, p, count, reason);
     return;
+  }
+  // Cenário: cada combinação do tabuleiro daquele elemento rende mana a mais (ou a menos, mínimo 1).
+  const sceneDelta = boardMatch ? (activeSceneRules(ctx.s)?.mana[cat] ?? 0) : 0;
+  if (sceneDelta !== 0) {
+    count = Math.max(1, count + sceneDelta);
+    reason = `${reason} (cenário ${sceneDelta > 0 ? '+' : '−'}${Math.abs(sceneDelta)})`;
   }
   const blocked = hasActiveStatus(ctx.s, p.seat, 'mana_block');
   for (const m of p.monsters) {
@@ -830,18 +859,22 @@ function changeFruits(ctx: Ctx, p: PlayerState, delta: number, reason: string): 
 function applyMatchBonus(ctx: Ctx, p: PlayerState, g: MatchGroup): void {
   const cfg = ctx.s.config;
   if (g.maxLine < 4) return;
-  if (cfg.bonusRule === 'normal') {
-    if (p.actions.normalBonusUsed) return;
-    p.actions.normalBonusUsed = true;
-    grantAction(ctx, p.seat, 'match');
-    return;
-  }
+  // [D do proprietário, 2026-12-09] As recompensas de 5 (cura) e 6+ (cura + dano) valem nas DUAS regras.
+  // A única diferença: no Normal, a jogada extra por combinação vem no máximo uma vez por turno;
+  // no Match Bonus, toda combinação de 4+ devolve uma jogada (respeitando a capacidade).
   const tier: 4 | 5 | 6 = g.maxLine >= 6 ? 6 : g.maxLine === 5 ? 5 : 4;
   const healAmt = tier >= 5 ? cfg.matchBonusHeal : 0;
   const dmgAmt = tier >= 6 ? cfg.matchBonusDamage : 0;
   emit(ctx, { type: 'MATCH_BONUS', seat: p.seat, tier, heal: healAmt, damage: dmgAmt });
-  p.actions.matchBonusGrantsThisTurn += 1;
-  grantAction(ctx, p.seat, 'match');
+  if (cfg.bonusRule === 'normal') {
+    if (!p.actions.normalBonusUsed) {
+      p.actions.normalBonusUsed = true;
+      grantAction(ctx, p.seat, 'match');
+    }
+  } else {
+    p.actions.matchBonusGrantsThisTurn += 1;
+    grantAction(ctx, p.seat, 'match');
+  }
   if (healAmt > 0) heal(ctx, p.seat, healAmt, `Bônus de combinação x${tier}`);
   if (dmgAmt > 0) {
     const target = resolveTarget(ctx.s, p.seat);
@@ -1030,7 +1063,7 @@ function runEffect(ctx: Ctx, caster: Caster, eff: Effect, targetSeat: number | n
       heal(ctx, caster.seat, eff.amount, caster.form.name);
       return;
     case 'shield': {
-      const amount = Math.floor((eff.amount * pressurePctForRound(s.config, s.turn.round)) / 100);
+      const amount = Math.floor(((eff.amount + (activeSceneRules(s)?.shieldBonus ?? 0)) * pressurePctForRound(s.config, s.turn.round)) / 100);
       if (amount <= 0) {
         emit(ctx, { type: 'ABILITY_BLOCKED', seat: caster.seat, slot: caster.slot, key: key ?? '', reason: 'pressão de arena: escudo 0%' });
         return;
@@ -1048,7 +1081,7 @@ function runEffect(ctx: Ctx, caster: Caster, eff: Effect, targetSeat: number | n
         formId: caster.form.id,
         actId,
         key,
-        magnitude: eff.magnitude,
+        magnitude: eff.magnitude + (eff.status === 'burn' ? (activeSceneRules(s)?.burnBonus ?? 0) : 0),
         charges: eff.charges ?? null,
         turns: eff.turns,
       });
@@ -1226,7 +1259,7 @@ function removeCells(ctx: Ctx, cells: number[], reason: 'collect' | 'destroy', c
     for (const [cat, n] of [...counts.entries()].sort()) creditTiles(ctx, creditTo, cat, n, 'coleta por habilidade');
   }
   applyGravity(s.board);
-  s.nextTileId = refill(s.board, ctx.rng, s.config.fruitWeight, s.nextTileId);
+  s.nextTileId = refill(s.board, ctx.rng, fruitWeightOf(s), s.nextTileId);
   emit(ctx, { type: 'BOARD', tiles: boardView(s.board), reason: 'gravity' });
   enqueueReadyPrimaries(ctx, ctx.s.turn.seat);
 }
@@ -1381,6 +1414,7 @@ function heal(ctx: Ctx, seat: number, amount: number, label: string): void {
   if (p.eliminated) return;
   const anti = s.statuses.filter((st) => st.holderSeat === seat && st.kind === 'anti_heal').reduce((a, st) => Math.max(a, st.magnitude), 0);
   const pressure = pressurePctForRound(s.config, s.turn.round);
+  if (amount > 0) amount += activeSceneRules(s)?.healBonus ?? 0;
   const requested = Math.floor((amount * (100 - anti) * pressure) / 10000);
   const effective = Math.max(0, Math.min(requested, p.maxHp - p.hp));
   p.hp += effective;

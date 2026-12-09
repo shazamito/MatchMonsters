@@ -155,6 +155,7 @@ export function toEngineConfig(rc: RoomConfig): MatchConfig {
     mode: rc.mode,
     bonusRule: rc.bonusRule,
     timeoutPolicy: rc.timeoutPolicy,
+    arena: rc.arena ?? 'scenario',
     actionWindowMs: rc.windowSeconds === null ? null : rc.windowSeconds * 1000,
   };
 }

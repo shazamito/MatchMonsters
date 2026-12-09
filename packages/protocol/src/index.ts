@@ -35,6 +35,8 @@ export const roomConfigSchema = z
     practice: z.boolean().optional(),
     /** Dificuldade da IA do Treino (padrão: normal). */
     practiceLevel: z.enum(['easy', 'normal', 'hard']).optional(),
+    /** Cenário com efeitos de regra (padrão) ou Arena Clássica (cenário só visual). */
+    arena: z.enum(['scenario', 'classic']).optional(),
   })
   .strict();
 
@@ -48,6 +50,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   timeoutPolicy: 'consume_one',
   allowDuplicates: false,
   practice: false,
+  arena: 'scenario',
 };
 
 const actionId = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);

@@ -1,118 +1,14 @@
 import { memo, type ReactNode } from 'react';
-import type { Category } from '@mm/engine';
 
 /**
- * Cenários de batalha ORIGINAIS (SVG procedural + partículas CSS). Puramente cosméticos: não mudam
- * regras nem números. Escolhidos por partida, de forma determinística a partir do matchId (todos os
- * clientes veem o mesmo), com peso pelo contexto: os elementos dos monstros em campo puxam o local
- * (fogo → cratera, água → rio, terra → floresta, elétrico → tempestade, psíquico → gruta).
+ * Pintura dos cenários de batalha ORIGINAIS (SVG procedural + partículas CSS). O sorteio e as regras
+ * do cenário ficam no motor (`@mm/engine`, scene.ts); com a arena "Com efeitos" o servidor manda o
+ * cenário em `match.scene` e aplica os modificadores.
  */
-export type Biome = 'rio' | 'floresta' | 'vulcao' | 'neve' | 'canion' | 'gruta';
-export type TimeOfDay = 'dia' | 'tarde' | 'noite';
-export type Weather = 'limpo' | 'chuva' | 'tempestade' | 'neve' | 'cinzas' | 'vagalumes' | 'nevoa' | 'folhas' | 'areia' | 'brilho';
+import { BIOME_NAME, BIOME_WEATHER, INDOOR, TIME_NAME, WEATHER_NAME, sceneLabel, seeded, type Biome, type SceneSpec, type TimeOfDay, type Weather } from '@mm/engine';
 
-export interface SceneSpec {
-  biome: Biome;
-  time: TimeOfDay;
-  weather: Weather;
-  seed: number;
-  label: string;
-}
-
-export const BIOME_NAME: Record<Biome, string> = {
-  rio: 'Rio das Pedras',
-  floresta: 'Floresta Antiga',
-  vulcao: 'Cratera Ardente',
-  neve: 'Pico Gelado',
-  canion: 'Cânion Seco',
-  gruta: 'Gruta de Cristal',
-};
-const TIME_NAME: Record<TimeOfDay, string> = { dia: 'Dia', tarde: 'Entardecer', noite: 'Noite' };
-const WEATHER_NAME: Record<Weather, string> = {
-  limpo: 'Céu limpo',
-  chuva: 'Chuva',
-  tempestade: 'Tempestade',
-  neve: 'Nevasca',
-  cinzas: 'Cinzas no ar',
-  vagalumes: 'Vaga-lumes',
-  nevoa: 'Névoa',
-  folhas: 'Folhas ao vento',
-  areia: 'Vento de areia',
-  brilho: 'Cristais vivos',
-};
-
-/** Locais sem céu aberto têm iluminação própria (sem variação de horário). */
-const INDOOR: Partial<Record<Biome, true>> = { vulcao: true, gruta: true };
-
-const ELEMENT_BIOME: Record<Exclude<Category, 'fruit'>, Partial<Record<Biome, number>>> = {
-  fire: { vulcao: 1.6, canion: 0.4 },
-  water: { rio: 1.6, neve: 0.5 },
-  earth: { floresta: 1.4, canion: 0.6 },
-  electric: { canion: 0.8, rio: 0.4, neve: 0.4 },
-  psychic: { gruta: 1.6, floresta: 0.3 },
-};
-
-const BIOME_WEATHER: Record<Biome, Partial<Record<Weather, number>>> = {
-  rio: { limpo: 3, chuva: 2, nevoa: 1.2 },
-  floresta: { limpo: 2, folhas: 2, chuva: 1.2, nevoa: 1 },
-  vulcao: { cinzas: 3, limpo: 1 },
-  neve: { neve: 3, limpo: 1.5, nevoa: 1 },
-  canion: { limpo: 2.5, areia: 1.5 },
-  gruta: { brilho: 3, nevoa: 0.6 },
-};
-
-export function hashString(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/** Gerador pequeno e determinístico (só para visual; o RNG do jogo fica no servidor). */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function weighted<T extends string>(rand: () => number, weights: Partial<Record<T, number>>): T {
-  const entries = Object.entries(weights) as [T, number][];
-  const total = entries.reduce((s, [, w]) => s + w, 0);
-  let r = rand() * total;
-  for (const [k, w] of entries) {
-    r -= w;
-    if (r <= 0) return k;
-  }
-  return entries[entries.length - 1]![0];
-}
-
-export function pickScene(matchId: string, elements: readonly Category[]): SceneSpec {
-  const seed = hashString(matchId);
-  const rand = seeded(seed);
-  const weights: Record<Biome, number> = { rio: 1, floresta: 1, vulcao: 0.7, neve: 0.8, canion: 0.8, gruta: 0.7 };
-  let electric = 0;
-  for (const el of elements) {
-    if (el === 'fruit') continue;
-    if (el === 'electric') electric++;
-    for (const [b, w] of Object.entries(ELEMENT_BIOME[el]) as [Biome, number][]) weights[b] += w;
-  }
-  const biome = weighted<Biome>(rand, weights);
-  const time: TimeOfDay = INDOOR[biome] ? 'dia' : weighted<TimeOfDay>(rand, { dia: 4.5, tarde: 3, noite: 2.5 });
-  const wx: Partial<Record<Weather, number>> = { ...BIOME_WEATHER[biome] };
-  if (!INDOOR[biome] && biome !== 'neve') wx.tempestade = (wx.tempestade ?? 0) + 0.3 + electric * 0.9;
-  if (time === 'noite' && biome === 'floresta') wx.vagalumes = 3.5;
-  if (time === 'noite' && biome === 'rio') wx.vagalumes = 1.5;
-  const weather = weighted<Weather>(rand, wx);
-  const label = INDOOR[biome] ? `${BIOME_NAME[biome]} · ${WEATHER_NAME[weather]}` : `${BIOME_NAME[biome]} · ${TIME_NAME[time]} · ${WEATHER_NAME[weather]}`;
-  return { biome, time, weather, seed, label };
-}
+export { pickScene, hashString, seeded, BIOME_NAME } from '@mm/engine';
+export type { Biome, SceneSpec, TimeOfDay, Weather } from '@mm/engine';
 
 /** Pré-visualização: `?cena=vulcao` ou `?cena=rio-noite-chuva` força um cenário (só na tela local). */
 export function sceneOverride(base: SceneSpec, query: string): SceneSpec {
@@ -123,8 +19,7 @@ export function sceneOverride(base: SceneSpec, query: string): SceneSpec {
   const biome = b as Biome;
   const time: TimeOfDay = INDOOR[biome] ? 'dia' : t && t in TIME_NAME ? (t as TimeOfDay) : base.time;
   const weather: Weather = w && w in WEATHER_NAME ? (w as Weather) : t && t in WEATHER_NAME ? (t as Weather) : (Object.keys(BIOME_WEATHER[biome])[0] as Weather);
-  const label = INDOOR[biome] ? `${BIOME_NAME[biome]} · ${WEATHER_NAME[weather]}` : `${BIOME_NAME[biome]} · ${TIME_NAME[time]} · ${WEATHER_NAME[weather]}`;
-  return { ...base, biome, time, weather, label };
+  return { ...base, biome, time, weather, label: sceneLabel(biome, time, weather) };
 }
 
 // ---------------------------------------------------------------------------

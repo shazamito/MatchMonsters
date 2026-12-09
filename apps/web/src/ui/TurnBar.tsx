@@ -94,7 +94,7 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
             </span>
           </span>
         ) : null}
-        {a && normalRule && isMine ? <span className="bonus-chip" title="Regra Normal: uma ação extra por turno via combinação de 4+">{a.normalBonusUsed ? '+1 usado' : '+1 disponível'}</span> : null}
+        {a && normalRule && isMine ? <span className="bonus-chip" title="Regra Normal: jogada extra por combinação de 4+ uma vez por turno; cura do 5 e dano do 6+ valem sempre">{a.normalBonusUsed ? '+1 usado' : '+1 disponível'}</span> : null}
         <span className={`clock${band === 'red' && isMine ? ' pulse' : ''}`} aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(secs)} segundos restantes`}>
           {timing?.unlimited ? 'Livre' : fmt(remaining)}
         </span>
@@ -102,6 +102,7 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
       <div className="timebar" aria-hidden="true">
         <div className="timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : frac})` }} />
       </div>
+      {open && !presenting && !finished && !timing?.unlimited && (band === 'red' || band === 'amber') ? <div className={`board-alarm ${band}${isMine ? ' mine' : ''}`} aria-hidden="true" /> : null}
     </div>
   );
 }

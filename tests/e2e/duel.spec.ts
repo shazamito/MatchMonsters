@@ -54,12 +54,12 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
   await expect(ana.locator('.board')).toBeVisible({ timeout: 20_000 });
   await expect(beto.locator('.board')).toBeVisible();
   const anaTurn = await ana
-    .locator('.hud-center.mine')
+    .locator('.board-clock.mine')
     .isVisible()
     .catch(() => false);
   const active = anaTurn ? ana : beto;
   const other = anaTurn ? beto : ana;
-  await expect(active.locator('.hud-center.mine')).toBeVisible();
+  await expect(active.locator('.board-clock.mine')).toBeVisible();
   await expect(active.locator('.board.live')).toBeVisible();
   await expect(active.locator('.board.waiting')).toHaveCount(0);
   await expect(other.locator('.board.waiting')).toBeVisible();

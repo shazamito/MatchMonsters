@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CATALOG } from '@mm/content';
-import { MODES, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
+import { BIOME_NAME, MODES, activeSceneRules, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
 import { REJECT_TEXT } from '@mm/protocol';
 import { displayedTurnSeat, type RoomClient, type RoomState } from '../net/room.ts';
 import { setPrefs, usePrefs } from '../prefs.ts';
@@ -27,6 +27,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const [detailed, setDetailed] = useState(false);
   const [hint, setHint] = useState<[Coord, Coord] | null>(null);
   const [confirmForfeit, setConfirmForfeit] = useState(false);
+  const [sceneOpen, setSceneOpen] = useState(false);
   const serverNow = useCallback(() => client.serverNow(), [client]);
   const [, force] = useState(0);
 
@@ -61,8 +62,9 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
 
   // Cenário da partida (cosmético): sorteado pelo matchId, com peso pelos elementos em campo.
   const matchId = match?.matchId ?? '';
+  const serverScene = match?.scene ?? null;
   const scene = useMemo(
-    () => sceneOverride(pickScene(matchId, (match?.players ?? []).flatMap((p) => p.monsters.map((m) => CATALOG.forms[m.formId]?.element ?? 'fruit'))), location.search),
+    () => serverScene ?? sceneOverride(pickScene(matchId, (match?.players ?? []).flatMap((p) => p.monsters.map((m) => CATALOG.forms[m.formId]?.element ?? 'fruit'))), location.search),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fixo por partida (evoluir não troca o cenário)
     [matchId],
   );
@@ -70,6 +72,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
   const info = MODES[match.config.mode];
+  const sceneRulesNow = activeSceneRules(match);
   const names = (s: number) => room.seats[s]?.occupant?.name ?? `Assento ${s + 1}`;
   const connected = (s: number) => room.seats[s]?.occupant?.connected ?? false;
   const viewSeat = mySeat ?? 0;
@@ -135,7 +138,14 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           ←
         </button>
         <span className="head-meta">
-          <span className="hide-sm">{scene.label} · </span>
+          {sceneRulesNow ? (
+            <button className={`scene-chip${sceneOpen ? ' open' : ''}`} onClick={() => setSceneOpen((v) => !v)} aria-expanded={sceneOpen} title="Efeitos do cenário nesta partida">
+              <span className="hide-sm">{scene.label}</span>
+              <span className="show-sm">{BIOME_NAME[scene.biome]}</span> ✦
+            </button>
+          ) : (
+            <span className="hide-sm">{scene.label} · </span>
+          )}
           {RULE_LABEL[match.config.bonusRule]} · <span className="hide-sm">Rodada </span>
           <span className="show-sm">R</span>
           {match.turn.round}/{match.config.maxRounds}
@@ -171,6 +181,22 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           ) : null}
         </span>
       </header>
+      {sceneOpen && sceneRulesNow ? (
+        <div className="scene-pop" role="dialog" aria-label="Efeitos do cenário">
+          <div className="scene-pop-head">
+            <strong>{scene.label}</strong>
+            <button className="link" onClick={() => setSceneOpen(false)} aria-label="Fechar">
+              ✕
+            </button>
+          </div>
+          <ul>
+            {sceneRulesNow.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <small>Vale para os dois lados. Mana extra conta por combinação do tabuleiro, para cada monstro do elemento.</small>
+        </div>
+      ) : null}
 
       {duel ? (
         <Arena

@@ -37,11 +37,17 @@ export function Rules() {
         <p>Combinações dão mana somente aos SEUS monstros do elemento combinado e frutas somente a você — inclusive em cascatas da sua jogada. Ao completar a mana, a habilidade primária (dano) dispara automaticamente.</p>
         <h2>Regras de bônus</h2>
         <p>
-          <b>Normal:</b> uma combinação com linha de 4 ou mais devolve +1 jogada, uma vez por turno. <b>Match Bonus:</b> linha de 4 = +1 jogada; 5 = +1 jogada e +{c.matchBonusHeal} PV; 6+ = +1 jogada, +{c.matchBonusHeal} PV e {c.matchBonusDamage} de dano ao alvo. Combinações criadas por habilidades não dão bônus.
+          Linha de 4 = +1 jogada; 5 = +1 jogada e +{c.matchBonusHeal} PV; 6+ = +1 jogada, +{c.matchBonusHeal} PV e {c.matchBonusDamage} de dano ao alvo. <b>Normal:</b> a jogada extra vem no máximo uma vez por turno, mas a cura do 5 e o dano do 6+ valem
+          sempre. <b>Match Bonus:</b> toda combinação de 4+ devolve uma jogada. Combinações criadas por habilidades não dão bônus.
+        </p>
+        <h2>Cenários</h2>
+        <p>
+          Com a opção “Cenário: com efeitos” (padrão), o local, o horário e o clima da partida mudam regras para os dois lados: elementos ganham (ou perdem) mana por combinação, e alguns locais reforçam curas, escudos, queimaduras ou a
+          quantidade de frutas. Toque no nome do cenário no topo da batalha para ver os efeitos. A Arena Clássica deixa o cenário só visual.
         </p>
         <h2>Habilidades e recargas</h2>
         <p>
-          Primária: somente dano, custa mana. Secundárias e passivas têm recarga própria que só começa DEPOIS que todos os efeitos daquela ativação terminam (ex.: regeneração por 2 turnos + recarga 3 = volta no 6º turno). Recargas contam apenas turnos próprios completos e não aceleram com mais
+          Primária: somente dano, custa mana. Cada monstro tem uma segunda habilidade: <b>secundária</b> (dispara junto com a primária) ou <b>passiva</b> (dispara sozinha num gatilho próprio, como combinar 4 da sua cor, cascata ou levar dano). Ambas têm recarga própria que só começa DEPOIS que todos os efeitos daquela ativação terminam (ex.: regeneração por 2 turnos + recarga 3 = volta no 6º turno). Recargas contam apenas turnos próprios completos e não aceleram com mais
           jogadores.
         </p>
         <h2>Controle</h2>

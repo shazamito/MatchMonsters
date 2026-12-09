@@ -23,6 +23,13 @@ export function ConfigForm({ value, onChange, disabled }: { value: RoomConfig; o
         </select>
       </label>
       <label>
+        Cenário
+        <select disabled={disabled} value={value.arena ?? 'scenario'} onChange={(e) => set('arena', e.target.value as NonNullable<RoomConfig['arena']>)}>
+          <option value="scenario">Com efeitos (local, horário e clima mudam o jogo)</option>
+          <option value="classic">Arena Clássica (só visual)</option>
+        </select>
+      </label>
+      <label>
         Seleção
         <select disabled={disabled} value={value.pickMode} onChange={(e) => set('pickMode', e.target.value as RoomConfig['pickMode'])}>
           <option value="free">Escolha livre (secreta)</option>
