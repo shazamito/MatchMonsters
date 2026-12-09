@@ -2216,8 +2216,6 @@ h4 {
   overflow: hidden;
   pointer-events: none;
   background: #0d0a1c;
-  contain: layout paint style;
-  transform: translateZ(0);
 }
 .scene > svg {
   position: absolute;
@@ -2672,7 +2670,6 @@ h4 {
   border-color: #fff6c9;
   color: #241300;
   box-shadow: 0 0 12px rgba(242, 168, 27, 0.65);
-  animation: evolveBob 0.9s ease-in-out infinite;
 }
 .move-gem {
   width: 30px;
@@ -3092,7 +3089,7 @@ h4 {
   display: none;
 }
 
-/* Tabuleiro na base */
+/* Tabuleiro na base com barra de tempo acoplada ao topo */
 .arena-board {
   grid-area: board;
   display: flex;
@@ -3102,12 +3099,49 @@ h4 {
   min-height: 0;
   overflow: hidden;
 }
-.arena-board > .board-wrap {
+.arena-board-stack {
+  display: flex;
+  flex-direction: column;
   width: min(100%, var(--board-max), calc(100dvh - var(--board-reserve)));
   max-height: 100%;
 }
+.arena-board-stack > .board-wrap {
+  width: 100%;
+}
+.board-timebar {
+  width: 100%;
+  height: 10px;
+  background: rgba(10, 6, 24, 0.92);
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+}
+.board-timebar.mine {
+  border-color: var(--active, #6f5fc0);
+}
+.board-timebar-fill {
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #2fd6a6, #5cf0c0);
+  transition: transform 0.1s linear;
+}
+.board-timebar.band-amber .board-timebar-fill {
+  background: linear-gradient(90deg, #f08c00, #ffbf3c);
+}
+.board-timebar.band-red .board-timebar-fill {
+  background: linear-gradient(90deg, #c81e3a, #ff5c6c);
+}
+.board-timebar.band-calm .board-timebar-fill {
+  background: #6f5fc0;
+}
+.board-timebar.theirs .board-timebar-fill {
+  opacity: 0.55;
+}
 .staged .board {
   width: 100%;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
   background-color: rgba(16, 12, 36, 0.9);
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
@@ -3259,9 +3293,10 @@ h4 {
   .hud-timer {
     font-size: 2rem;
   }
-  .hud-timebar {
-    height: 5px;
-    margin-top: 0.12rem;
+  .board-timebar {
+    height: 8px;
+    border-width: 2px;
+    border-bottom: 0;
   }
   .move-gem {
     width: 22px;
@@ -3325,7 +3360,7 @@ h4 {
   .hud-status {
     font-size: 0.8rem;
   }
-  .arena-board > .board-wrap {
+  .arena-board-stack {
     width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 540px));
   }
   .team {

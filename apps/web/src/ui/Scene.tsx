@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { Category } from '@mm/engine';
 
 /**
@@ -388,30 +388,6 @@ function Gruta({ rand }: { rand: () => number }) {
   );
 }
 
-/** Partículas de clima (DOM + CSS), determinísticas por partida. */
-function WeatherLayer({ s }: { s: SceneSpec }) {
-  const parts = useMemo(() => {
-    const rand = seeded(s.seed ^ 0x9e3779b9);
-    const n = { chuva: 18, tempestade: 22, neve: 16, cinzas: 12, vagalumes: 10, folhas: 8, areia: 12, brilho: 12, nevoa: 0, limpo: 0 }[s.weather];
-    return Array.from({ length: n }, () => ({ x: rand() * 100, y: rand() * 100, d: rand(), s: rand() }));
-  }, [s.seed, s.weather]);
-  if (s.weather === 'limpo') return null;
-  return (
-    <div className={`wx wx-${s.weather}`} aria-hidden="true">
-      {s.weather === 'nevoa' ? (
-        <>
-          <span className="fog f1" />
-          <span className="fog f2" />
-        </>
-      ) : null}
-      {s.weather === 'tempestade' ? <span className="flash" /> : null}
-      {parts.map((p, i) => (
-        <i key={i} style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${-p.d * 6}s`, ['--k' as string]: p.s.toFixed(2) }} />
-      ))}
-    </div>
-  );
-}
-
 /** Fundo de cena em tela cheia (atrás de tudo). */
 export const SceneBackdrop = memo(function SceneBackdrop({ scene, dim, animate }: { scene: SceneSpec; dim?: boolean; animate: boolean }) {
   const sky = skyFor(scene);
@@ -467,7 +443,6 @@ export const SceneBackdrop = memo(function SceneBackdrop({ scene, dim, animate }
         {outdoor && scene.time !== 'noite' ? Clouds({ rand, color: scene.weather === 'tempestade' || scene.weather === 'chuva' ? '#6b7486' : '#ffffff', opacity: scene.weather === 'tempestade' ? 0.9 : 0.75 }) : null}
         {body}
       </svg>
-      {animate ? <WeatherLayer s={scene} /> : null}
       <div className="scene-shade" />
     </div>
   );

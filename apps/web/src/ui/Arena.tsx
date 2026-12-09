@@ -293,9 +293,6 @@ function ArenaClock({
       <span className={`hud-timer${clock.band === 'red' && isMine && clock.open ? ' pulse' : ''}`} aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(clock.secs)} segundos`}>
         {seconds}
       </span>
-      <div className="hud-timebar" aria-hidden="true">
-        <div className="hud-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
-      </div>
       <span className="hud-moves" aria-label={a ? `${a.available} de ${a.capacity} jogadas` : undefined}>
         {gems}
       </span>
@@ -311,6 +308,17 @@ function ArenaClock({
         <span className="hud-label small">JOGADAS</span>
       )}
       <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
+    </div>
+  );
+}
+
+/** Barra regressiva acoplada ao topo do tabuleiro (re-renderiza isoladamente). */
+function BoardTimebar({ timing, serverNow, isMine }: { timing: Timing | null; serverNow: () => number; isMine: boolean }) {
+  const now = useServerNow(serverNow);
+  const clock = clockOf(timing, now);
+  return (
+    <div className={`board-timebar band-${clock.band}${isMine ? ' mine' : ' theirs'}`} aria-hidden="true">
+      <div className="board-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
     </div>
   );
 }
@@ -382,7 +390,12 @@ export function Arena(props: Props) {
       </div>
       {team(viewSeat, 'mine')}
       {team(rivalSeat, 'rival')}
-      <div className="arena-board">{props.children}</div>
+      <div className="arena-board">
+        <div className="arena-board-stack">
+          <BoardTimebar timing={timing} serverNow={serverNow} isMine={isMine} />
+          {props.children}
+        </div>
+      </div>
       {activeTip ? (
         <div className="arena-skill-tip" role="dialog" aria-label={`Habilidade ${activeTip.title}`}>
           <div className="arena-skill-tip-head">
