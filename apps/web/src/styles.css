@@ -2140,6 +2140,18 @@ h4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-items: center;
   }
+  /* 3x3: seus dois aliados lado a lado, abaixo do seu painel */
+  .battle.crowded .battle-grid.multi .side.mine {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.22rem;
+  }
+  .battle.crowded .battle-grid.multi .side.mine > :first-child {
+    grid-column: 1 / -1;
+  }
+  .battle.crowded .battle-grid.multi .side.mine .cpanel .monster.compact .skills {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
