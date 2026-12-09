@@ -18,10 +18,17 @@ const arg = (name: string, def: string) => {
 };
 const opts: QaOptions = { base: arg('base', 'http://127.0.0.1:8787/match-monsters').replace(/\/+$/, '') };
 const ACTIONS = Number(arg('actions', '8'));
-const MODES = arg('modes', 'duel,ffa3,ffa4,team2v2').split(',') as Mode[];
+const MODES = arg('modes', 'duel,ffa3,ffa4,team2v2,ffa5,ffa6,team3v3').split(',') as Mode[];
 
-const TEAMS: Record<number, string[]> = { 0: ['ignix', 'bubblin'], 1: ['coilit', 'pebblor'], 2: ['magmuru', 'voltik'], 3: ['mindle', 'droplet'] };
-const PLAYERS: Record<Mode, number> = { duel: 2, ffa3: 3, ffa4: 4, team2v2: 4 };
+const TEAMS: Record<number, string[]> = {
+  0: ['ignix', 'bubblin'],
+  1: ['coilit', 'pebblor'],
+  2: ['magmuru', 'voltik'],
+  3: ['mindle', 'droplet'],
+  4: ['emberpaw', 'shelloo'],
+  5: ['thornip', 'mistfin'],
+};
+const PLAYERS: Record<Mode, number> = { duel: 2, ffa3: 3, ffa4: 4, team2v2: 4, ffa5: 5, ffa6: 6, team3v3: 6 };
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`FALHOU: ${msg}`);
@@ -46,11 +53,11 @@ async function runMode(mode: Mode): Promise<string[]> {
   for (const p of players) await p.connect(code);
   const extra = await client(`${mode}-extra`);
   await extra.connect(code);
-  assert(extra.you?.seat === null, '5º participante entra como espectador');
-  if (n === 4) {
+  assert(extra.you?.seat === null, `${n + 1}º participante entra como espectador`);
+  if (n >= 4) {
     extra.send({ t: 'take_seat', seat: 0 });
     await extra.waitFor(() => extra.messages.some((m) => m.t === 'rejected'), 5000, 'recusa de assento');
-    notes.push('5º participante: assento recusado');
+    notes.push(`${n + 1}º participante: assento recusado`);
   }
   for (const p of players) p.send({ t: 'ready', ready: true });
   await players[0]!.waitFor(() => !!players[0]!.room?.seats.every((s) => s.occupant?.ready), 5000, 'todos prontos');

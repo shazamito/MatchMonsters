@@ -24,7 +24,7 @@ describe('simulador headless (QA)', () => {
   it('cada estratégia joga partidas completas sem intenções rejeitadas e de forma determinística', () => {
     const rng = new Rng(rngFromSeed(seedFromString('strategies')));
     for (const [i, strategy] of STRATEGY_IDS.entries()) {
-      const mode: Mode = (['duel', 'ffa3', 'ffa4', 'team2v2'] as const)[i % 4]!;
+      const mode: Mode = (['duel', 'ffa3', 'ffa4', 'team2v2', 'ffa5', 'ffa6', 'team3v3'] as const)[i % 7]!;
       const n = MODES[mode].players;
       const spec = { id: `t-${strategy}`, mode, teams: randomTeams(mode, rng), strategies: Array.from({ length: n }, (_, k) => (k === 0 ? strategy : STRATEGY_IDS[(i + k) % STRATEGY_IDS.length]!)), seed: `t-${strategy}`, firstSeat: 0 };
       const a = playMatch(spec);

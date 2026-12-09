@@ -8,8 +8,8 @@ export interface ModeInfo {
   teams: number[];
 }
 
-/** Limite absoluto do produto: nenhum modo ultrapassa 4 participantes jogáveis [R]. */
-export const MAX_PLAYERS = 4;
+/** Limite absoluto do produto: nenhum modo ultrapassa 6 participantes jogáveis [R] (ampliado de 4 para 6 pelo proprietário, 2026-12-09). */
+export const MAX_PLAYERS = 6;
 
 export const MODES: Record<Mode, ModeInfo> = {
   duel: { mode: 'duel', label: 'Duelo 1x1', players: 2, teams: [0, 1] },
@@ -17,7 +17,14 @@ export const MODES: Record<Mode, ModeInfo> = {
   ffa4: { mode: 'ffa4', label: 'Todos contra todos (4)', players: 4, teams: [0, 1, 2, 3] },
   // 2x2: assentos 0 e 2 no time 0; assentos 1 e 3 no time 1 (alternância de times).
   team2v2: { mode: 'team2v2', label: 'Equipes 2x2', players: 4, teams: [0, 1, 0, 1] },
+  ffa5: { mode: 'ffa5', label: 'Todos contra todos (5)', players: 5, teams: [0, 1, 2, 3, 4] },
+  ffa6: { mode: 'ffa6', label: 'Todos contra todos (6)', players: 6, teams: [0, 1, 2, 3, 4, 5] },
+  // 3x3: assentos pares no time 0, ímpares no time 1 (mesma alternância do 2x2).
+  team3v3: { mode: 'team3v3', label: 'Equipes 3x3', players: 6, teams: [0, 1, 0, 1, 0, 1] },
 };
+
+/** Modo com times de mais de um jogador (2x2, 3x3). */
+export const isTeamMode = (mode: Mode): boolean => new Set(MODES[mode].teams).size < MODES[mode].players;
 
 export const ALLOWED_WINDOW_SECONDS = [10, 15, 25, 40, 60] as const;
 

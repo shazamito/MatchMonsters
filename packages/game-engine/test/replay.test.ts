@@ -68,6 +68,8 @@ describe('replay a partir de eventos públicos', () => {
     ['ffa3', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo']]],
     ['ffa4', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling']]],
     ['team2v2', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling']]],
+    ['ffa6', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling'], ['magmuru', 'krakenit'], ['pebblor', 'sparkyx']]],
+    ['team3v3', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling'], ['magmuru', 'krakenit'], ['pebblor', 'sparkyx']]],
   ];
   for (const [mode, teams] of cases) {
     it(`${mode}: entradas reconstruídas reproduzem o estado final exato`, () => {

@@ -1,6 +1,7 @@
 import { CATALOG } from '@mm/content';
 import {
   DEFAULT_CONFIG,
+  MAX_PLAYERS,
   MODES,
   Rng,
   checkDraftPick,
@@ -542,7 +543,7 @@ export class RoomAuthority {
     const rec = this.rec;
     const now = this.env.now();
     const players = MODES[rec.config.mode].players;
-    if (picks.size !== players || players > 4) throw new Error('quantidade de jogadores inválida');
+    if (picks.size !== players || players > MAX_PLAYERS) throw new Error('quantidade de jogadores inválida');
     const seed = this.env.randomWords(4);
     rec.matchNo += 1;
     const matchId = `${rec.code}-${rec.matchNo}`;

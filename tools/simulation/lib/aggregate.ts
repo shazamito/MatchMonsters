@@ -128,7 +128,7 @@ function modeAggregate(recs: MatchRecord[]): ModeAggregate {
 
 export function aggregate(recs: MatchRecord[], meta: Record<string, unknown>, replay: { checked: number; mismatches: number }): Aggregate {
   const byMode: Aggregate['byMode'] = {};
-  for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2'] as Mode[]) {
+  for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2', 'ffa5', 'ffa6', 'team3v3'] as Mode[]) {
     const m = recs.filter((r) => r.spec.mode === mode);
     if (m.length) byMode[mode] = modeAggregate(m);
   }

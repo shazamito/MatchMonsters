@@ -160,7 +160,10 @@ export class TestRoom {
   }
 }
 
-export const DUEL_PICKS: Record<number, string[]> = { 0: ['ignix', 'bubblin'], 1: ['coilit', 'pebblor'], 2: ['magmuru', 'voltik'], 3: ['mindle', 'droplet'] };
+export const DUEL_PICKS: Record<number, string[]> = { 0: ['ignix', 'bubblin'], 1: ['coilit', 'pebblor'], 2: ['magmuru', 'voltik'], 3: ['mindle', 'droplet'],
+  4: ['emberpaw', 'shelloo'],
+  5: ['thornip', 'mistfin'],
+};
 
 /** Leva a sala do lobby até a batalha com escolha livre. */
 export function startBattle(room: TestRoom, players: string[], picks = DUEL_PICKS): void {
