@@ -8,3 +8,4 @@ export * from './describe.ts';
 export * from './validate.ts';
 export * from './presentation.ts';
 export * from './replay.ts';
+export * from './strategies.ts';
