@@ -29,6 +29,8 @@ export const roomConfigSchema = z
     windowSeconds: z.union([z.literal(10), z.literal(15), z.literal(25), z.literal(40), z.literal(60), z.null()]),
     timeoutPolicy: z.enum(['consume_one', 'end_turn']),
     allowDuplicates: z.boolean(),
+    /** Modo Treino [D do proprietário]: somente duelo; o assento 2 é ocupado pela IA do servidor. */
+    practice: z.boolean().optional(),
   })
   .strict();
 
@@ -41,6 +43,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   windowSeconds: 25,
   timeoutPolicy: 'consume_one',
   allowDuplicates: false,
+  practice: false,
 };
 
 const actionId = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
@@ -110,7 +113,7 @@ export type RoomPhase = 'lobby' | 'selection' | 'battle' | 'finished';
 export interface SeatView {
   seat: number;
   team: number;
-  occupant: { publicId: string; name: string; connected: boolean; ready: boolean } | null;
+  occupant: { publicId: string; name: string; connected: boolean; ready: boolean; bot?: boolean } | null;
 }
 
 export interface SelectionSeatView {

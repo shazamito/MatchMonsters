@@ -37,3 +37,8 @@ Cada decisão é provisória, reversível e ligada a código/teste. Formato: dec
 22. **Arte procedural SVG** (corpos, traços, olhos por espécie) — identidade visual consistente sem ativos licenciados; arte final é pendência.
 23. **Gemas com silhuetas distintas por elemento** (hexágono, gota, quadrado facetado, octógono, losango, cacho) — legível para daltonismo.
 24. **Histórico explicável gerado dos eventos** (resumido/detalhado) e ficha em três níveis (Resumo/Detalhes/Cálculos com o modelo [H]).
+25. **Tela de batalha com monstros em destaque** (2026-12, pedido do proprietário) — no PC os monstros ficam nas laterais de um tabuleiro menor; no celular, num palco acima dele; habilidades com estado sempre visível. — Inspiração de layout apenas (sem arte, nomes ou ativos de terceiros).
+
+## Exceções aprovadas pelo proprietário
+
+26. **Modo Treino contra IA** (2026-12, decisão do proprietário, revoga em parte a proibição de bots/solo da MASTER_SPEC) — sala de duelo com `practice: true`: a IA do servidor (`BOT_SESSION` em `authority.ts`) ocupa o outro assento, escolhe equipe válida e joga com a estratégia `tactical` de `packages/game-engine/src/strategies.ts`, que só usa a visão pública e um RNG hipotético próprio (não vê a sequência autoritativa). Fica fora do matchmaking e das salas com convite; o diário registra as jogadas da IA e o replay confere (`apps/server/test/practice.test.ts`). — Oponente de QA externo (`tools/qa/peer.ts`): continua disponível, mas exige terminal.

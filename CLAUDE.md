@@ -3,8 +3,9 @@
 Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 4 humanos** (TTApps). A especificação integral e prevalente está em [docs/MASTER_SPEC.md](docs/MASTER_SPEC.md); decisões próprias em [docs/DECISIONS.md](docs/DECISIONS.md); estado real em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Regras inegociáveis
-- Máximo de 4 jogadores por partida. Nunca implementar 5/6 jogadores, 3x3, modo solo, bots jogáveis, PvE, preenchimento por bots ou dependência de LLM no jogo.
-- Automação só em `tools/` (QA/simulação headless), nunca no app, menu ou matchmaking.
+- Máximo de 4 jogadores por partida. Nunca implementar 5/6 jogadores, 3x3, PvE, preenchimento de salas por bots ou dependência de LLM no jogo.
+- Exceção aprovada pelo proprietário (2026-12): **modo Treino contra IA** só no duelo, escolhido ao criar a sala (`practice: true`), fora do matchmaking; a IA usa somente a visão pública (ver docs/DECISIONS.md #26). Fora disso, nenhum bot jogável.
+- Automação só em `tools/` (QA/simulação headless), nunca no matchmaking; a única exceção no app é o modo Treino acima.
 - Servidor autoritativo: o cliente envia intenções; RNG, combinações, dano, recursos, prazos e resultado são calculados só no servidor. Nunca enviar `state.rng`/semente ao cliente (use `publicView`).
 - Mana/frutas de combinação vão somente ao jogador responsável pela ação.
 - Primária = somente dano (custo por mana). Toda secundária/passiva tem recarga > 0 que **começa somente após o fim de todos os efeitos vinculados**.

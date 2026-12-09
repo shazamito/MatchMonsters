@@ -7,7 +7,7 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Critério | Estado | Código | Verificação |
 |---|---|---|---|
 | 2 humanos criam sala e concluem partida online; FFA3/FFA4/2x2; 5º recusado | **completo** | `apps/server/src/room/*`, `apps/web` | `test:multiplayer` local (4 modos; duelo até eliminação) + duelo real em produção, `test:e2e`, `room.test.ts` |
-| Sem bots, solo, PvE, IA ou LLM; máx. 4 | completo | protocolo/autoridade limitam a 4 | `room.test.ts` "[R] quinto jogador", auditoria do legado |
+| Sem bots em salas com convite, PvE ou LLM; máx. 4; modo Treino contra IA (exceção aprovada, só duelo) | completo | protocolo/autoridade limitam a 4; IA em `authority.ts` + `strategies.ts` | `room.test.ts` "[R] quinto jogador", auditoria do legado |
 | Autoridade, identidade, prazos, snapshots, RNG, reconexão | completo | `authority.ts`, `session.ts`, `publicView`, `RoomDO.ts` | integração + fuzz + rede local + produção Cloudflare (sessão, reconexão, idempotência, convergência por hash, replay público) |
 | 30 espécies / 60 formas, descrições do motor | completo (arte procedural provisória) | `packages/game-content` | `catalog.test.ts`, `validate:content` |
 | Família proibida entre adversários; Draft/Livre | completo | `selection.ts` | `selection.test.ts`, `room.test.ts` |

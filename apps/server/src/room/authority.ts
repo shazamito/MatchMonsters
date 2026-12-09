@@ -2,6 +2,8 @@ import { CATALOG } from '@mm/content';
 import {
   DEFAULT_CONFIG,
   MODES,
+  STRATEGIES,
+  legalSummary,
   Rng,
   checkDraftPick,
   createMatch,
@@ -115,6 +117,13 @@ export interface Effects {
   destroy: boolean;
 }
 
+/** Modo Treino [D do proprietário, 2026-12]: IA do servidor ocupa um assento do duelo. Nunca entra no matchmaking. */
+export const BOT_SESSION = 'bot:treino';
+export const BOT_PUBLIC_ID = 'ia-treino';
+export const BOT_NAME = 'IA (treino)';
+/** Pausa da IA após a janela abrir, para a jogada dela ser legível na tela. */
+export const BOT_DELAY_MS = 1100;
+
 const fx = (): Effects => ({ out: [], persist: false, close: [], destroy: false });
 
 export function createRoomRecord(code: string, now: number, config: RoomConfig): RoomRecord {
@@ -176,6 +185,7 @@ export class RoomAuthority {
       e.close.push(sessionId);
       return e;
     }
+    if (rec.phase === 'lobby') this.syncBot();
     let m = rec.members[sessionId];
     if (!m) {
       const seatsTotal = MODES[rec.config.mode].players;
@@ -226,6 +236,7 @@ export class RoomAuthority {
     const e = fx();
     const now = this.env.now();
     for (const [sid, m] of Object.entries(this.rec.members)) {
+      if (sid === BOT_SESSION) continue;
       const has = connected.has(sid);
       if (has && m.connections === 0) {
         m.connections = 1;
@@ -245,6 +256,12 @@ export class RoomAuthority {
   // -------------------------------------------------------------------------
 
   message(sessionId: string, raw: string): Effects {
+    const e = this.dispatch(sessionId, raw);
+    if (this.rec.members[BOT_SESSION]) this.processDue(e);
+    return e;
+  }
+
+  private dispatch(sessionId: string, raw: string): Effects {
     const e = fx();
     const m = this.rec.members[sessionId];
     if (!m) {
@@ -349,9 +366,108 @@ export class RoomAuthority {
     const spectators = Object.values(rec.members).filter((x) => x.seat === null).length;
     if (spectators > MAX_SPECTATORS) return this.reject(e, sessionId, null, 'INVALID_CONFIG');
     rec.config = cfg;
+    this.syncBot();
     e.persist = true;
     this.broadcastRoom(e);
     return e;
+  }
+
+  // -------------------------------------------------------------------------
+  // Modo Treino (IA do servidor; mesmas regras, mesma visão pública de um humano)
+  // -------------------------------------------------------------------------
+
+  private botEnabled(): boolean {
+    return !!this.rec.config.practice && this.rec.config.mode === 'duel';
+  }
+
+  /** Garante a IA num assento do duelo quando o Treino está ligado (ou a remove quando desligado). */
+  private syncBot(): void {
+    const rec = this.rec;
+    const bot = rec.members[BOT_SESSION];
+    if (!this.botEnabled()) {
+      if (bot) delete rec.members[BOT_SESSION];
+      return;
+    }
+    if (bot) {
+      bot.ready = true;
+      return;
+    }
+    let seat = [1, 0].find((s) => !this.memberAtSeat(s));
+    if (seat === undefined) {
+      const occ = this.memberAtSeat(1)!;
+      occ[1].seat = null;
+      occ[1].ready = false;
+      seat = 1;
+    }
+    rec.members[BOT_SESSION] = { publicId: BOT_PUBLIC_ID, name: BOT_NAME, seat, ready: true, connections: 1, joinedAt: rec.createdAt, disconnectedAt: null };
+  }
+
+  private botSeat(): number | null {
+    return this.rec.members[BOT_SESSION]?.seat ?? null;
+  }
+
+  /** Momento em que a IA deve jogar (janela própria aberta + pausa), ou null. */
+  private botDueAt(): number | null {
+    const rec = this.rec;
+    const seat = this.botSeat();
+    if (seat === null || rec.phase !== 'battle' || !rec.match || !rec.timing || rec.match.phase === 'finished') return null;
+    if (rec.match.window.seat !== seat || rec.timing.seat !== seat) return null;
+    return rec.timing.openedAt + BOT_DELAY_MS;
+  }
+
+  private botTeam(seat: number): string[] | null {
+    const lost = this.rec.selection?.conflicts[seat] ?? [];
+    const ids = this.secureRng().shuffle(CATALOG.baseFormIds.filter((id) => !lost.includes(id)));
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (validateTeam(CATALOG, seat, [ids[i]!, ids[j]!]).length === 0) return [ids[i]!, ids[j]!];
+    return null;
+  }
+
+  /** Executa a próxima decisão pendente da IA, se houver. Retorna true se mudou o estado. */
+  private runBot(e: Effects): boolean {
+    const rec = this.rec;
+    const seat = this.botSeat();
+    if (seat === null) return false;
+    if (rec.phase === 'selection' && rec.selection) {
+      const sel = rec.selection;
+      if (sel.pickMode === 'free' && !sel.confirmed[seat]) {
+        const team = this.botTeam(seat);
+        if (!team) return false;
+        sel.picks[seat] = team;
+        sel.confirmed[seat] = true;
+        e.persist = true;
+        this.tryFinishFreePick(e);
+        if (rec.phase === 'selection') this.broadcastRoom(e);
+        return true;
+      }
+      if (sel.pickMode === 'draft' && sel.draftOrder[sel.draftIndex] === seat) {
+        const current = new Map<number, string[]>(Object.entries(sel.picks).map(([k, v]) => [Number(k), v]));
+        const id = this.randomValidPick(seat, current);
+        if (!id || !this.applyDraftPick(seat, id)) return false;
+        e.persist = true;
+        this.afterDraftPick(e);
+        return true;
+      }
+      return false;
+    }
+    const due = this.botDueAt();
+    const now = this.env.now();
+    if (due === null || now < due || now >= rec.timing!.deadlineAt) return false;
+    const match = rec.match!;
+    const decision = STRATEGIES.tactical!.decide({
+      view: publicView(match),
+      seat,
+      legal: legalSummary(match, seat, CATALOG),
+      rng: this.secureRng(),
+      catalog: CATALOG,
+      targetedThisTurn: true,
+    });
+    if (decision.kind === 'wait') return false;
+    const root = `${seat}:ia-${match.stateVersion}`;
+    const r = resolveAction(match, seat, decision, CATALOG, root);
+    if (!r.ok) return false;
+    rec.journal?.inputs.push({ k: 'a', seat, intent: decision, root, at: now });
+    this.applyResult(r, null, e);
+    return true;
   }
 
   private onTakeSeat(sessionId: string, seat: number | null, e: Effects): Effects {
@@ -678,6 +794,7 @@ export class RoomAuthority {
     rec.selection = null;
     rec.journal = null;
     for (const m of Object.values(rec.members)) m.ready = false;
+    this.syncBot();
     e.persist = true;
     this.broadcastRoom(e);
     return e;
@@ -706,12 +823,12 @@ export class RoomAuthority {
   }
 
   private hasOtherConnected(sessionId: string): boolean {
-    return Object.entries(this.rec.members).some(([sid, m]) => sid !== sessionId && m.connections > 0);
+    return Object.entries(this.rec.members).some(([sid, m]) => sid !== sessionId && sid !== BOT_SESSION && m.connections > 0);
   }
 
   private transferHost(): void {
     const rec = this.rec;
-    const candidates = Object.entries(rec.members).sort((a, b) => {
+    const candidates = Object.entries(rec.members).filter(([sid]) => sid !== BOT_SESSION).sort((a, b) => {
       const ca = a[1].connections > 0 ? 0 : 1;
       const cb = b[1].connections > 0 ? 0 : 1;
       return ca - cb || a[1].joinedAt - b[1].joinedAt || (a[0] < b[0] ? -1 : 1);
@@ -790,7 +907,8 @@ export class RoomAuthority {
           }
         }
       }
-      const anyConnected = Object.values(rec.members).some((m) => m.connections > 0);
+      if (this.runBot(e)) acted = true;
+      const anyConnected = Object.entries(rec.members).some(([sid, m]) => sid !== BOT_SESSION && m.connections > 0);
       if (!anyConnected && rec.phase !== 'battle' && now - rec.lastActivityAt >= POLICY.idleCleanupMs) {
         rec.closed = true;
         e.destroy = true;
@@ -805,6 +923,8 @@ export class RoomAuthority {
     if (rec.closed) return null;
     const times: number[] = [];
     if (rec.phase === 'battle' && rec.timing) times.push(rec.timing.deadlineAt);
+    const botAt = this.botDueAt();
+    if (botAt !== null) times.push(botAt);
     if (rec.phase === 'selection' && rec.selection) times.push(rec.selection.deadlineAt);
     for (const m of Object.values(rec.members)) {
       if (m.disconnectedAt === null) continue;
@@ -818,7 +938,7 @@ export class RoomAuthority {
       const h = rec.members[rec.hostSession];
       if (h && h.disconnectedAt !== null) times.push(h.disconnectedAt + POLICY.hostTransferMs);
     }
-    const anyConnected = Object.values(rec.members).some((m) => m.connections > 0);
+    const anyConnected = Object.entries(rec.members).some(([sid, m]) => sid !== BOT_SESSION && m.connections > 0);
     if (!anyConnected && rec.phase !== 'battle') times.push(rec.lastActivityAt + POLICY.idleCleanupMs);
     return times.length ? Math.min(...times) : null;
   }
@@ -829,7 +949,7 @@ export class RoomAuthority {
 
   private connectedSessions(): string[] {
     return Object.entries(this.rec.members)
-      .filter(([, m]) => m.connections > 0)
+      .filter(([sid, m]) => sid !== BOT_SESSION && m.connections > 0)
       .map(([sid]) => sid);
   }
 
@@ -878,7 +998,7 @@ export class RoomAuthority {
         return {
           seat,
           team: info.teams[seat]!,
-          occupant: occ ? { publicId: occ.publicId, name: occ.name, connected: occ.connections > 0, ready: occ.ready } : null,
+          occupant: occ ? { publicId: occ.publicId, name: occ.name, connected: occ.connections > 0, ready: occ.ready, ...(occ.publicId === BOT_PUBLIC_ID ? { bot: true } : {}) } : null,
         };
       }),
       spectators: Object.values(rec.members).filter((m) => m.seat === null).length,

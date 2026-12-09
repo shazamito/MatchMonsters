@@ -21,12 +21,12 @@ function Home() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const create = async () => {
+  const create = async (practice = false) => {
     setBusy(true);
     setErr(null);
     try {
       await ensureSession();
-      const r = await createRoom(cfg);
+      const r = await createRoom(practice ? { ...cfg, mode: 'duel', practice: true } : cfg);
       navigate(`/sala/${r.code}`);
     } catch (e) {
       setErr(API_ERROR_TEXT[(e as Error).message] ?? 'Não foi possível criar a sala.');
@@ -80,8 +80,11 @@ function Home() {
         <section className="card">
           <h2>Criar sala</h2>
           <ConfigForm value={cfg} onChange={setCfg} />
-          <button className="primary" disabled={busy} onClick={create}>
+          <button className="primary" disabled={busy} onClick={() => create()}>
             Criar e convidar
+          </button>
+          <button disabled={busy} onClick={() => create(true)} title="Duelo contra a IA do servidor, com as mesmas regras">
+            Treinar contra IA
           </button>
         </section>
         <section className="card">
@@ -90,7 +93,7 @@ function Home() {
           <button disabled={busy} onClick={join}>
             Entrar
           </button>
-          <p className="muted small">Todas as partidas são entre pessoas reais. Não há bots, modo solo ou adversário controlado por IA.</p>
+          <p className="muted small">Salas com convite são sempre entre pessoas reais. A IA só aparece no modo Treino, que você escolhe ao criar a sala.</p>
         </section>
       </div>
       {err ? (
