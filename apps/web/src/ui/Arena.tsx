@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CATALOG } from '@mm/content';
-import { DEFAULT_CONFIG, describePrimary, describeTriggered, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
+import { DEFAULT_CONFIG, describePrimary, describeTriggered, primaryDamageProfile, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
 import type { Float } from '../net/room.ts';
 import { GEM_COLORS, Gem } from './Gem.tsx';
@@ -98,6 +98,8 @@ function SkillPips({
   onSelectTip: (tip: SkillTipInfo) => void;
 }) {
   const f = CATALOG.forms[m.formId]!;
+  const prof = primaryDamageProfile(f);
+  const dmg = prof.potential > prof.guaranteed ? `${prof.guaranteed}–${prof.potential}` : `${prof.guaranteed}`;
   const charged = m.mana >= f.primary.manaCost;
   const prefix = `${m.slot}-${m.formId}`;
   return (
@@ -119,7 +121,9 @@ function SkillPips({
           })
         }
       >
-        1ª
+        <span className="pip-tag">1ª</span>
+        <span className="pip-name">{f.primary.name}</span>
+        <span className="pip-val">{dmg}</span>
       </button>
       {f.abilities.map((def) => {
         const rt = m.abilities.find((a) => a.key === def.key);
@@ -131,7 +135,7 @@ function SkillPips({
           <button
             key={def.key}
             type="button"
-            className={`pip lc-${lc.toLowerCase()}${activeKey === key ? ' open' : ''}`}
+            className={`pip kind-${def.kind} lc-${lc.toLowerCase()}${activeKey === key ? ' open' : ''}`}
             title={`${def.name} (${kindLabel}): ${describeTriggered(def)} Agora: ${state}.`}
             aria-label={`Explicação de ${def.name} (${kindLabel})`}
             aria-expanded={activeKey === key}
@@ -147,8 +151,9 @@ function SkillPips({
               })
             }
           >
-            {def.kind === 'passive' ? 'P' : 'S'}
-            {lc === 'COOLDOWN' ? <sub>{rt?.cooldownRemaining}</sub> : lc === 'READY' ? null : <sub>●</sub>}
+            <span className="pip-tag">{def.kind === 'passive' ? 'PAS' : 'SEC'}</span>
+            <span className="pip-name">{def.name}</span>
+            <span className="pip-val">{lc === 'COOLDOWN' ? `${rt?.cooldownRemaining}t` : lc === 'READY' ? '✓' : '●'}</span>
           </button>
         );
       })}

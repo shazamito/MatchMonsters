@@ -392,7 +392,7 @@ function Gruta({ rand }: { rand: () => number }) {
 function WeatherLayer({ s }: { s: SceneSpec }) {
   const parts = useMemo(() => {
     const rand = seeded(s.seed ^ 0x9e3779b9);
-    const n = { chuva: 70, tempestade: 90, neve: 60, cinzas: 40, vagalumes: 26, folhas: 18, areia: 40, brilho: 30, nevoa: 0, limpo: 0 }[s.weather];
+    const n = { chuva: 18, tempestade: 22, neve: 16, cinzas: 12, vagalumes: 10, folhas: 8, areia: 12, brilho: 12, nevoa: 0, limpo: 0 }[s.weather];
     return Array.from({ length: n }, () => ({ x: rand() * 100, y: rand() * 100, d: rand(), s: rand() }));
   }, [s.seed, s.weather]);
   if (s.weather === 'limpo') return null;
