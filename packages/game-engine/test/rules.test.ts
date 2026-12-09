@@ -164,6 +164,33 @@ describe('ações, Normal e Match Bonus', () => {
     expect(bonusDmg[0]!.target).toBe(1);
   });
 
+  it('Normal [D 2026-12-09]: 5 cura e 6+ cura e causa dano como no Match Bonus', () => {
+    const s5 = withBoard(makeMatch(), lineSetup('F', 5, 'EPL'));
+    s5.players[0]!.hp = 60;
+    const r5 = mustAct(s5, 0, SWAP);
+    expect(ofType(r5.events, 'MATCH_BONUS')[0]!.tier).toBe(5);
+    expect(ofType(r5.events, 'HEAL').find((h) => h.label.includes('x5'))!.effective).toBe(5);
+
+    const s6 = withBoard(makeMatch(), lineSetup('W', 6, 'EPL'));
+    s6.players[0]!.hp = 60;
+    const r6 = mustAct(s6, 0, SWAP);
+    expect(ofType(r6.events, 'DAMAGE').filter((d) => d.kind === 'bonus')[0]!.applied).toBe(5);
+    expect(ofType(r6.events, 'EXTRA_ACTION').filter((e) => e.source === 'match' && e.granted)).toHaveLength(1);
+  });
+
+  it('Normal: segunda combinação de 5 no turno ainda cura, mas não dá jogada', () => {
+    let rows = lineSetup('F', 4, 'EPL');
+    for (const r of [3, 4, 6, 7]) rows = put(rows, r, 7, 'W');
+    rows = put(rows, 5, 6, 'W');
+    let s = fixture(rows);
+    expect(findMatches(s.board)).toHaveLength(0);
+    s = mustAct(s, 0, SWAP).state;
+    s.players[0]!.hp = 50;
+    const r2 = mustAct(s, 0, { kind: 'swap', a: { r: 5, c: 6 }, b: { r: 5, c: 7 } });
+    expect(ofType(r2.events, 'EXTRA_ACTION').filter((e) => e.source === 'match' && e.granted)).toHaveLength(0);
+    expect(ofType(r2.events, 'HEAL').some((h) => h.label.includes('x5') && h.effective === 5)).toBe(true);
+  });
+
   it('Match Bonus permite várias recuperações no mesmo turno', () => {
     let rows = lineSetup('F', 4, 'EPL');
     for (const r of [4, 5, 7]) rows = put(rows, r, 7, 'W');

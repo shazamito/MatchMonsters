@@ -145,7 +145,7 @@ function SkillPips({
                 formId: m.formId,
                 monsterName: f.name,
                 title: def.name,
-                kind: kindLabel,
+                kind: def.kind === 'passive' ? 'Passiva · dispara sozinha no gatilho' : 'Secundária · dispara junto com a primária',
                 text: describeTriggered(def),
                 state,
               })
@@ -254,8 +254,12 @@ function Figure({
   );
 }
 
-/** Relógio isolado da Arena: evita re-renderizar monstros e tabuleiro a cada tick do cronômetro. */
-function ArenaClock({
+/**
+ * Relógio da Arena acoplado ao tabuleiro: tempo, joias de jogadas e status logo acima da barra regressiva,
+ * mais a moldura de alerta em volta do tabuleiro quando o prazo está acabando. Re-renderiza isolado a cada
+ * tick (monstros e tabuleiro não re-renderizam).
+ */
+function BoardClock({
   timing,
   serverNow,
   isMine,
@@ -287,39 +291,39 @@ function ArenaClock({
   }
   const hasExtra = Boolean(a && a.available > a.capacity);
   const seconds = timing?.unlimited ? '∞' : String(Math.ceil(clock.secs));
+  const live = clock.open && !presenting && !finished && !timing?.unlimited;
+  // Alerta: âmbar nos últimos 10 s, vermelho nos últimos 5 s; forte quando é a SUA vez.
+  const alarm = live && (clock.band === 'red' || clock.band === 'amber') ? `${clock.band}${isMine ? ' mine' : ''}` : '';
   return (
-    <div className={`hud-center band-${clock.band}${isMine ? ' mine' : ''}`} role="status" aria-live="polite">
-      <span className="hud-label">TEMPO</span>
-      <span className={`hud-timer${clock.band === 'red' && isMine && clock.open ? ' pulse' : ''}`} aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(clock.secs)} segundos`}>
-        {seconds}
-      </span>
-      <span className="hud-moves" aria-label={a ? `${a.available} de ${a.capacity} jogadas` : undefined}>
-        {gems}
-      </span>
-      {hasExtra ? (
-        <span className="hud-bonus extra" title="Você ganhou 1 ação extra nesta rodada com uma combinação de 4+">
-          +1 AÇÃO EXTRA!
+    <>
+      <div className={`board-clock band-${clock.band}${isMine ? ' mine' : ''}`} role="status" aria-live="polite">
+        <span className="bc-time" aria-label={timing?.unlimited ? 'sem limite de tempo' : `${Math.ceil(clock.secs)} segundos`}>
+          <span className="hud-label">TEMPO</span>
+          <span className={`hud-timer${clock.band === 'red' && isMine && live ? ' pulse' : ''}`}>{seconds}</span>
         </span>
-      ) : a && bonusRule === 'normal' && isMine ? (
-        <span className={a.normalBonusUsed ? 'hud-bonus used' : 'hud-bonus'} title="Regra Normal: uma ação extra por turno via combinação de 4+">
-          {a.normalBonusUsed ? '+1 bônus usado' : '+1 ação em 4+'}
+        <span className="bc-moves">
+          <span className="hud-moves" aria-label={a ? `${a.available} de ${a.capacity} jogadas` : undefined}>
+            {gems}
+          </span>
+          {hasExtra ? (
+            <span className="hud-bonus extra" title="Você ganhou 1 ação extra nesta rodada com uma combinação de 4+">
+              +1 AÇÃO EXTRA!
+            </span>
+          ) : a && bonusRule === 'normal' && isMine ? (
+            <span className={a.normalBonusUsed ? 'hud-bonus used' : 'hud-bonus'} title="Regra Normal: jogada extra por combinação de 4+ uma vez por turno; cura do 5 e dano do 6+ valem sempre">
+              {a.normalBonusUsed ? '+1 jogada usada' : '+1 jogada em 4+'}
+            </span>
+          ) : (
+            <span className="hud-label small">JOGADAS</span>
+          )}
         </span>
-      ) : (
-        <span className="hud-label small">JOGADAS</span>
-      )}
-      <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
-    </div>
-  );
-}
-
-/** Barra regressiva acoplada ao topo do tabuleiro (re-renderiza isoladamente). */
-function BoardTimebar({ timing, serverNow, isMine }: { timing: Timing | null; serverNow: () => number; isMine: boolean }) {
-  const now = useServerNow(serverNow);
-  const clock = clockOf(timing, now);
-  return (
-    <div className={`board-timebar band-${clock.band}${isMine ? ' mine' : ' theirs'}`} aria-hidden="true">
-      <div className="board-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
-    </div>
+        <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
+      </div>
+      <div className={`board-timebar band-${clock.band}${isMine ? ' mine' : ' theirs'}`} aria-hidden="true">
+        <div className="board-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
+      </div>
+      {alarm ? <div className={`board-alarm ${alarm}`} aria-hidden="true" /> : null}
+    </>
   );
 }
 
@@ -375,24 +379,23 @@ export function Arena(props: Props) {
     <div className="arena">
       <div className="arena-hud">
         <HudSide match={match} seat={viewSeat} name={names(viewSeat)} connected={connected(viewSeat)} side="left" active={turnSeat === viewSeat} />
-        <ArenaClock
-          timing={timing}
-          serverNow={serverNow}
-          isMine={isMine}
-          presenting={presenting}
-          pending={pending}
-          finished={finished}
-          activeName={names(turnSeat)}
-          actor={match.players[turnSeat]}
-          bonusRule={match.config.bonusRule}
-        />
         <HudSide match={match} seat={rivalSeat} name={names(rivalSeat)} connected={connected(rivalSeat)} side="right" active={turnSeat === rivalSeat} />
       </div>
       {team(viewSeat, 'mine')}
       {team(rivalSeat, 'rival')}
       <div className="arena-board">
         <div className="arena-board-stack">
-          <BoardTimebar timing={timing} serverNow={serverNow} isMine={isMine} />
+          <BoardClock
+            timing={timing}
+            serverNow={serverNow}
+            isMine={isMine}
+            presenting={presenting}
+            pending={pending}
+            finished={finished}
+            activeName={names(turnSeat)}
+            actor={match.players[turnSeat]}
+            bonusRule={match.config.bonusRule}
+          />
           {props.children}
         </div>
       </div>

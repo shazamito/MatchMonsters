@@ -1,3 +1,4 @@
+import type { SceneSpec } from './scene.ts';
 /**
  * Tipos centrais do motor do Match Monsters.
  * O motor é puro: não depende de DOM, rede, relógio de parede, áudio ou banco.
@@ -274,7 +275,8 @@ export interface MatchConfig {
   maxRounds: number;
   matchBonusHeal: number;
   matchBonusDamage: number;
-  arena: 'classic';
+  /** 'scenario' (padrão nas salas): o cenário sorteado altera regras (ver scene.ts). 'classic': cenário só visual. */
+  arena: 'classic' | 'scenario';
 }
 
 export const RULESET_VERSION = 'mm-rules-2.0.0-alpha.1';
@@ -409,6 +411,8 @@ export interface MatchState {
   result: MatchResult | null;
   eventSeq: number;
   incidents: string[];
+  /** Cenário da partida quando `config.arena === 'scenario'` (público; sem relação com o RNG). */
+  scene?: SceneSpec | null;
 }
 
 // ---------------------------------------------------------------------------

@@ -38,7 +38,7 @@ test('treino contra IA: criar, iniciar, IA escolhe equipe e joga no próprio tur
 
   // Se começar, faz as duas jogadas pela dica; depois a IA precisa jogar sozinha antes do prazo.
   for (let i = 0; i < 2; i++) {
-    if (!(await page.locator('.hud-center.mine').isVisible())) break;
+    if (!(await page.locator('.board-clock.mine').isVisible())) break;
     const hinted = page.locator('.tile.hinted');
     await expect(hinted).toHaveCount(2, { timeout: 20_000 });
     await hinted.nth(0).click();
