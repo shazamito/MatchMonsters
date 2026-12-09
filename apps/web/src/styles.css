@@ -2207,3 +2207,965 @@ h4 {
   flex: 0 0 auto;
   width: auto;
 }
+
+/* =====================================================================
+ * Cenários (fundo de batalha em tela cheia) — arte original em SVG.
+ * ===================================================================== */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0d0a1c;
+}
+.scene > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 6, 20, 0.55) 0, rgba(8, 6, 20, 0) 90px, rgba(8, 6, 20, 0) 55%, rgba(8, 6, 20, 0.35) 100%);
+}
+.scene.dim .scene-shade {
+  background: rgba(14, 11, 28, 0.72);
+}
+.battle > .battle-head,
+.battle > .arena,
+.battle > .battle-grid {
+  position: relative;
+  z-index: 1;
+}
+.battle.staged .battle-head {
+  color: #e9e3ff;
+  text-shadow: 0 1px 2px #000;
+}
+.battle.staged .battle-head .link {
+  color: #f3efff;
+}
+.scene.animate .sc-cloud {
+  animation: sceneDrift 70s ease-in-out infinite alternate;
+}
+.scene.animate .sc-flow path {
+  animation: sceneFlow 1.8s linear infinite;
+}
+.scene.animate .sc-glow {
+  animation: sceneGlow 3.2s ease-in-out infinite;
+}
+.scene.animate .sc-smoke {
+  animation: sceneSmoke 12s ease-in-out infinite alternate;
+}
+@keyframes sceneDrift {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+@keyframes sceneFlow {
+  to {
+    stroke-dashoffset: -108;
+  }
+}
+@keyframes sceneGlow {
+  50% {
+    opacity: 0.62;
+  }
+}
+@keyframes sceneSmoke {
+  to {
+    transform: translate(30px, -24px) scale(1.08);
+  }
+}
+
+/* Clima: partículas leves (sem impacto em regras). */
+.wx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.wx i {
+  position: absolute;
+  display: block;
+  will-change: transform;
+}
+.wx-chuva i,
+.wx-tempestade i {
+  top: -12% !important;
+  width: 2px;
+  height: calc(16px + var(--k) * 14px);
+  background: linear-gradient(180deg, transparent, rgba(214, 233, 255, 0.75));
+  animation: wxFall calc(0.55s + var(--k) * 0.35s) linear infinite;
+  rotate: 10deg;
+}
+.wx-neve i {
+  top: -6% !important;
+  width: calc(3px + var(--k) * 5px);
+  height: calc(3px + var(--k) * 5px);
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  animation: wxSnow calc(6s + var(--k) * 6s) linear infinite;
+}
+.wx-folhas i {
+  top: -6% !important;
+  width: 12px;
+  height: 7px;
+  border-radius: 7px 0;
+  background: #e6a43a;
+  animation: wxLeaf calc(7s + var(--k) * 5s) linear infinite;
+}
+.wx-folhas i:nth-child(3n) {
+  background: #7cbf4a;
+}
+.wx-cinzas i {
+  top: auto !important;
+  bottom: -4%;
+  width: calc(2px + var(--k) * 4px);
+  height: calc(2px + var(--k) * 4px);
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 6px #ff7a1f;
+  animation: wxRise calc(5s + var(--k) * 5s) linear infinite;
+}
+.wx-vagalumes i,
+.wx-brilho i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f8ff9c;
+  box-shadow: 0 0 10px 3px rgba(240, 255, 120, 0.6);
+  animation: wxBlink calc(2.5s + var(--k) * 3s) ease-in-out infinite;
+}
+.wx-brilho i {
+  background: #e7d4ff;
+  box-shadow: 0 0 10px 3px rgba(190, 140, 255, 0.55);
+}
+.wx-areia i {
+  left: -20% !important;
+  width: calc(40px + var(--k) * 80px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 230, 180, 0.55), transparent);
+  animation: wxWind calc(1.4s + var(--k) * 1.2s) linear infinite;
+}
+.wx .fog {
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 34%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.32), transparent 62%);
+  animation: wxFog 36s ease-in-out infinite alternate;
+}
+.wx .fog.f1 {
+  top: 30%;
+}
+.wx .fog.f2 {
+  top: 58%;
+  animation-duration: 48s;
+  animation-direction: alternate-reverse;
+}
+.wx .flash {
+  position: absolute;
+  inset: 0;
+  background: #eef4ff;
+  opacity: 0;
+  animation: wxFlash 9s linear infinite;
+}
+@keyframes wxFall {
+  to {
+    transform: translate(-22vh, 125vh);
+  }
+}
+@keyframes wxSnow {
+  to {
+    transform: translate(6vw, 112vh);
+  }
+}
+@keyframes wxLeaf {
+  25% {
+    transform: translate(8vw, 28vh) rotate(120deg);
+  }
+  50% {
+    transform: translate(2vw, 56vh) rotate(220deg);
+  }
+  to {
+    transform: translate(12vw, 112vh) rotate(420deg);
+  }
+}
+@keyframes wxRise {
+  to {
+    transform: translate(4vw, -110vh);
+    opacity: 0;
+  }
+}
+@keyframes wxBlink {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(10px, -14px);
+  }
+}
+@keyframes wxWind {
+  to {
+    transform: translateX(150vw);
+  }
+}
+@keyframes wxFog {
+  to {
+    transform: translateX(22%);
+  }
+}
+@keyframes wxFlash {
+  0%,
+  91%,
+  100% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 0.55;
+  }
+  93% {
+    opacity: 0.05;
+  }
+  94.5% {
+    opacity: 0.4;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx,
+  .scene .sc-cloud,
+  .scene .sc-flow path,
+  .scene .sc-glow,
+  .scene .sc-smoke {
+    animation: none !important;
+  }
+  .wx {
+    display: none;
+  }
+}
+
+/* =====================================================================
+ * Duelo em palco (Arena): placar grande, TEMPO central, monstros na cena.
+ * ===================================================================== */
+.battle.staged {
+  max-width: none;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem 0.6rem 0.6rem;
+}
+.arena {
+  --fig: 88px;
+  --board-max: 560px;
+  --board-reserve: 372px;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(150px, 1fr) auto;
+  grid-template-areas:
+    'hud hud'
+    'mine rival'
+    'board board';
+  gap: 0.2rem 0.4rem;
+  width: min(100%, 1400px);
+  margin: 0 auto;
+}
+.arena-hud {
+  grid-area: hud;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.4rem;
+}
+.arena .outline,
+.hud-stats b,
+.hud-timer,
+.hud-label,
+.fig-num,
+.fig-badge.evolve {
+  color: #fff;
+  -webkit-text-stroke: 1.5px #1b1233;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(15, 8, 35, 0.75);
+}
+.hud-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 14px;
+  background: rgba(14, 10, 32, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(6px);
+  min-width: 0;
+  transition: box-shadow 0.25s, border-color 0.25s;
+}
+.hud-side.active {
+  border-color: var(--seat);
+  box-shadow: 0 0 0 1px var(--seat), 0 0 18px color-mix(in srgb, var(--seat) 50%, transparent);
+}
+.hud-side.right {
+  align-items: flex-end;
+  text-align: right;
+}
+.hud-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.hud-side.right .hud-top {
+  flex-direction: row-reverse;
+}
+.hud-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.15rem;
+  color: #1a1030;
+  background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--seat);
+  border: 3px solid #fff;
+  box-shadow: 0 3px 8px #0008;
+}
+.hud-stats {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.hud-side.right .hud-stats {
+  align-items: flex-end;
+}
+.hud-fruit,
+.hud-hp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.hud-stats b {
+  font-size: 1.45rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.hud-fruit b {
+  font-size: 1.1rem;
+}
+.hud-fruit small {
+  color: #ffd6ea;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #000;
+}
+.hud-hpbar {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  width: 100%;
+}
+.hud-hpbar i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #3ddc97, #8ff0b8);
+  transition: transform 0.35s ease-out;
+}
+.hud-side.right .hud-hpbar i {
+  transform-origin: right;
+}
+.hud-hpbar.mid i {
+  background: linear-gradient(90deg, #ffb020, #ffd36b);
+}
+.hud-hpbar.low i {
+  background: linear-gradient(90deg, #ff4d5e, #ff8a93);
+}
+.hud-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f1ecff;
+  text-shadow: 0 1px 2px #000;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-name .seat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--seat);
+  flex: none;
+}
+.hud-name em {
+  font-style: normal;
+}
+.hud-side .status-chips {
+  gap: 0.2rem;
+}
+.hud-side.right .status-chips {
+  justify-content: flex-end;
+}
+.hud-side .chip {
+  font-size: 0.66rem;
+  padding: 0.05rem 0.35rem;
+}
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 104px;
+  padding-top: 0.1rem;
+}
+.hud-label {
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.hud-label.small {
+  font-size: 0.66rem;
+  -webkit-text-stroke-width: 1px;
+  margin-top: 0.1rem;
+}
+.hud-timer {
+  font-size: 2.7rem;
+  font-weight: 900;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke-width: 2.5px;
+  color: #fff7d6;
+}
+.hud-center.band-amber .hud-timer {
+  color: #ffc94a;
+}
+.hud-center.band-red .hud-timer {
+  color: #ff6b77;
+}
+.hud-timer.pulse {
+  animation: pulse 1s ease-in-out infinite;
+}
+.hud-moves {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.move-gem {
+  width: 30px;
+  height: 30px;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: #3b335c;
+  position: relative;
+  filter: drop-shadow(0 2px 2px #0009);
+}
+.move-gem::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  clip-path: inherit;
+  background: #241d3d;
+}
+.move-gem.on {
+  background: #f6d36b;
+}
+.move-gem.on::after {
+  background: linear-gradient(160deg, #bfe8ff 0, #3a8ff0 45%, #1e4fb0 100%);
+}
+.move-gem.temp.on::after {
+  background: linear-gradient(160deg, #fff1b0, #f2a81b);
+}
+.hud-status {
+  margin-top: 0.3rem;
+  padding: 0.18rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(20, 14, 44, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e8e1ff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #0007;
+}
+.hud-status.go {
+  background: #2f7cf0;
+  border-color: #9cc8ff;
+  color: #fff;
+}
+
+/* Times de pé no cenário */
+.team {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.team.mine {
+  grid-area: mine;
+}
+.team.rival {
+  grid-area: rival;
+}
+.team {
+  flex-direction: column;
+  align-items: center;
+}
+.team.mine .fig:nth-child(2) {
+  translate: 22% 0;
+}
+.team.rival .fig:nth-child(2) {
+  translate: -22% 0;
+}
+.team.mine .fig:nth-child(1) {
+  translate: -12% 0;
+}
+.team.rival .fig:nth-child(1) {
+  translate: 12% 0;
+}
+.team.out {
+  filter: grayscale(1) brightness(0.6);
+}
+.team .floats .float {
+  top: 30%;
+  right: 50%;
+  translate: 50% 0;
+  font-size: 1.8rem;
+  -webkit-text-stroke: 1.5px #1b1233;
+  paint-order: stroke fill;
+}
+.fig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--fig) + 22px);
+  max-width: 50%;
+  min-width: 0;
+}
+.fig-badge-slot {
+  min-height: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.fig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-weight: 900;
+  font-size: 0.72rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  white-space: nowrap;
+}
+.fig-badge.evolve {
+  font-style: italic;
+  font-size: 0.92rem;
+  color: #ffe36b;
+  letter-spacing: 0.02em;
+}
+.fig-badge.evolve.ready {
+  cursor: pointer;
+  animation: evolveBob 1.1s ease-in-out infinite;
+}
+.fig-badge.need,
+.fig-badge.boost {
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(14, 10, 32, 0.7);
+  color: #ffd6ea;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.fig-badge.boost.ready {
+  background: #ff5fa2;
+  color: #fff;
+  border-color: #ffc0dc;
+  cursor: pointer;
+}
+.fig-badge.boost:disabled {
+  opacity: 0.7;
+}
+@keyframes evolveBob {
+  50% {
+    transform: translateY(-3px) scale(1.06);
+  }
+}
+.fig-art {
+  position: relative;
+  width: var(--fig);
+  height: var(--fig);
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 0;
+  cursor: pointer;
+}
+.fig-art > svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
+}
+.team.rival .fig-art > svg {
+  transform: scaleX(-1);
+}
+.fig-plat {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -4%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.35) 70%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.3s;
+}
+.biome-rio .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #c9d1dc, #7a8597 55%, #4b5466);
+}
+.biome-floresta .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #a6d86a, #5a9a3a 55%, #2f5d25);
+}
+.biome-vulcao .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #6b4b45, #3a2522 55%, #1d1010);
+  box-shadow: 0 0 0 2px rgba(255, 110, 30, 0.45), 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.biome-neve .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #ffffff, #cfe6f7 55%, #8fb6d6);
+}
+.biome-canion .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #f3c98f, #c98a4f 55%, #8a5530);
+}
+.biome-gruta .fig-plat {
+  background: radial-gradient(ellipse at 45% 35%, #b49cff, #5b3fa8 55%, #2a1b5a);
+  box-shadow: 0 0 16px rgba(170, 120, 255, 0.6);
+}
+.team.active .fig-plat {
+  box-shadow: 0 0 0 3px var(--seat), 0 0 22px var(--seat), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.fig.charged .fig-art > svg {
+  filter: drop-shadow(0 0 10px var(--el)) drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
+}
+.fig .evo-tag {
+  position: absolute;
+  top: 2px;
+  right: 0;
+}
+.fig-charges {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #ffcf5a;
+  color: #2b1a00;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.fig-mana {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: 0.3rem;
+  height: 26px;
+}
+.fig-gem {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: -10px;
+  filter: drop-shadow(0 2px 2px #000a);
+}
+.fig-gem svg {
+  width: 100%;
+  height: 100%;
+}
+.fig-bar {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  border-radius: 0 99px 99px 0;
+  background: rgba(10, 6, 24, 0.82);
+  border: 2px solid rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.fig-bar i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--el) 70%, #fff), var(--el));
+  transition: transform 0.35s ease-out;
+}
+.fig-num {
+  position: absolute;
+  right: 4px;
+  top: -9px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.fig-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  margin-top: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.fig-name {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.pips {
+  display: flex;
+  gap: 0.15rem;
+}
+.pip {
+  position: relative;
+  min-width: 22px;
+  min-height: 0;
+  height: 18px;
+  padding: 0 0.25rem;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: #f3efff;
+  background: rgba(14, 10, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  line-height: 1;
+}
+.pip.primary {
+  border-color: color-mix(in srgb, var(--el) 70%, #fff);
+}
+.pip.primary.charged {
+  background: var(--el);
+  color: #12091f;
+  box-shadow: 0 0 8px var(--el);
+}
+.pip.lc-ready {
+  border-color: #3ddc97;
+}
+.pip.lc-cooldown {
+  opacity: 0.75;
+}
+.pip.lc-active {
+  border-color: #ffcf5a;
+}
+.pip sub {
+  font-size: 0.55rem;
+  margin-left: 1px;
+}
+
+/* O status do turno já está no placar central. */
+.staged .turn-wait-pill {
+  display: none;
+}
+
+/* Tabuleiro na base */
+.arena-board {
+  grid-area: board;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.arena-board > .board-wrap {
+  width: min(100%, var(--board-max), calc(100dvh - var(--board-reserve)));
+}
+.staged .board {
+  width: 100%;
+  background-color: rgba(18, 13, 40, 0.8);
+  border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.staged .board.live {
+  border-color: var(--active, #6f5fc0);
+}
+
+@media (max-width: 640px) {
+  .battle.staged {
+    padding: 0.15rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+  }
+  .arena {
+    --fig: 62px;
+    --board-reserve: 345px;
+  }
+  .fig {
+    width: calc(var(--fig) + 40px);
+    max-width: none;
+  }
+  .fig-badge-slot {
+    min-height: 16px;
+  }
+  .fig-mana {
+    margin-top: 0.15rem;
+    height: 22px;
+  }
+  .fig-gem {
+    width: 24px;
+    height: 24px;
+  }
+  .fig-bar {
+    height: 12px;
+  }
+  .fig-foot {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+  .fig-name {
+    font-size: 0.6rem;
+    max-width: 52px;
+  }
+  .pip {
+    min-width: 18px;
+    height: 16px;
+    font-size: 0.56rem;
+    padding: 0 0.15rem;
+  }
+  .hud-side {
+    padding: 0.25rem 0.35rem;
+  }
+  .hud-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 0.95rem;
+    border-width: 2px;
+  }
+  .hud-stats b {
+    font-size: 1.2rem;
+  }
+  .hud-fruit b {
+    font-size: 0.95rem;
+  }
+  .hud-center {
+    min-width: 88px;
+  }
+  .hud-timer {
+    font-size: 2.2rem;
+  }
+  .move-gem {
+    width: 24px;
+    height: 24px;
+  }
+  .hud-status {
+    font-size: 0.66rem;
+    padding: 0.12rem 0.5rem;
+  }
+  .fig-num {
+    font-size: 0.9rem;
+  }
+  .fig-badge.evolve {
+    font-size: 0.78rem;
+  }
+}
+
+/* PC: monstros nas laterais do tabuleiro, de pé na cena. */
+@media (min-width: 900px) {
+  .arena {
+    --fig: 132px;
+    --board-max: 600px;
+    --board-reserve: 232px;
+    grid-template-columns: minmax(220px, 1fr) auto minmax(220px, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'hud hud hud'
+      'mine board rival';
+    gap: 0.5rem 1rem;
+  }
+  .arena-hud {
+    grid-template-columns: minmax(0, 340px) auto minmax(0, 340px);
+    justify-content: space-between;
+  }
+  .hud-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 1.35rem;
+  }
+  .hud-stats b {
+    font-size: 1.9rem;
+  }
+  .hud-fruit b {
+    font-size: 1.35rem;
+  }
+  .hud-timer {
+    font-size: 3.4rem;
+  }
+  .hud-label {
+    font-size: 0.95rem;
+  }
+  .move-gem {
+    width: 34px;
+    height: 34px;
+  }
+  .hud-status {
+    font-size: 0.82rem;
+  }
+  .arena-board > .board-wrap {
+    width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 560px));
+  }
+  .team {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  .team .fig {
+    max-width: none;
+  }
+  .team.mine .fig:nth-child(1),
+  .team.rival .fig:nth-child(1) {
+    translate: 0 0;
+  }
+  .team.mine .fig:nth-child(2) {
+    translate: 46px 0;
+  }
+  .team.rival .fig:nth-child(2) {
+    translate: -46px 0;
+  }
+  .fig-badge.evolve {
+    font-size: 1.1rem;
+  }
+  .fig-name {
+    font-size: 0.8rem;
+  }
+  .pip {
+    height: 20px;
+    font-size: 0.68rem;
+  }
+}
+/* Retrato: sobe o horizonte para os monstros ficarem de pé no chão da cena, acima do tabuleiro. */
+@media (max-aspect-ratio: 3/4) {
+  .scene > svg {
+    top: -22%;
+    height: 122%;
+  }
+}

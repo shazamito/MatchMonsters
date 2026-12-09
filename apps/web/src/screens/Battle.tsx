@@ -9,6 +9,8 @@ import { Board } from '../ui/Board.tsx';
 import { MonsterSheet } from '../ui/MonsterSheet.tsx';
 import { CompactPlayer, PlayerPanel, SEAT_COLORS } from '../ui/PlayerPanel.tsx';
 import { TurnBar } from '../ui/TurnBar.tsx';
+import { Arena } from '../ui/Arena.tsx';
+import { SceneBackdrop, pickScene, sceneOverride } from '../ui/Scene.tsx';
 import { Result } from './Result.tsx';
 
 const RULE_LABEL = { normal: 'Normal', match_bonus: 'Match Bonus' } as const;
@@ -57,6 +59,14 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     return () => clearTimeout(id);
   }, [interactive, prefs.hints, shown]);
 
+  // Cenário da partida (cosmético): sorteado pelo matchId, com peso pelos elementos em campo.
+  const matchId = match?.matchId ?? '';
+  const scene = useMemo(
+    () => sceneOverride(pickScene(matchId, (match?.players ?? []).flatMap((p) => p.monsters.map((m) => CATALOG.forms[m.formId]?.element ?? 'fruit'))), location.search),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fixo por partida (evoluir não troca o cenário)
+    [matchId],
+  );
+
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
   const info = MODES[match.config.mode];
@@ -88,14 +98,44 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const duel = match.config.mode === 'duel';
   const history = detailed ? st.history : st.history.filter((h) => h.major);
 
+  const boardNode = (
+    <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
+      <Board
+        board={shown.board}
+        interactive={interactive}
+        waiting={opponentTurn}
+        highlight={st.highlight}
+        removing={st.removing}
+        hint={hint}
+        shake={st.shake}
+        seatColor={(s) => SEAT_COLORS[s] ?? '#fff'}
+        onSwap={onSwap}
+      />
+      {opponentTurn && !st.presenting ? (
+        <div className="turn-wait-pill" aria-hidden="true">
+          <span className="wait-dot" />
+          Turno de {names(shown.turn.seat)}
+        </div>
+      ) : null}
+      <div className="banners" aria-live="polite">
+        {st.banners.map((b) => (
+          <div key={b.id} className={`banner ${b.tone}`}>
+            {b.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
-    <main className={`battle mode-${match.config.mode}${info.players >= 5 ? ' crowded' : ''}`}>
+    <main className={`battle mode-${match.config.mode}${info.players >= 5 ? ' crowded' : ''}${duel ? ' staged' : ''} biome-${scene.biome}`}>
+      <SceneBackdrop scene={scene} dim={!duel} animate={prefs.speed !== 'reduced'} />
       <header className="battle-head">
         <button className="link" onClick={() => navigate('/')} aria-label="Sair para o início (a partida continua)">
           ←
         </button>
         <span className="head-meta">
-          <span className="hide-sm">Arena clássica · </span>
+          <span className="hide-sm">{scene.label} · </span>
           {RULE_LABEL[match.config.bonusRule]} · <span className="hide-sm">Rodada </span>
           <span className="show-sm">R</span>
           {match.turn.round}/{match.config.maxRounds}
@@ -132,90 +172,85 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         </span>
       </header>
 
-      <div className={`battle-grid${duel ? ' duel' : ' multi'}`}>
-        <div className="side mine">
-          <PlayerPanel
-            match={shown}
-            seat={viewSeat}
-            name={names(viewSeat)}
-            label={mySeat === null ? 'Assistindo' : 'VOCÊ'}
-            local={mySeat !== null}
-            active={shown.turn.seat === viewSeat}
-            connected={connected(viewSeat)}
-            legal={legal}
-            floats={st.floats}
-            onInfo={setSheet}
-            {...(mySeat !== null ? { onEvolve, onBoost } : {})}
-          />
-          {allies.map((s) => (
-            <CompactPlayer key={s} match={shown} seat={s} name={names(s)} ally active={shown.turn.seat === s} targeted={false} canTarget={false} connected={connected(s)} floats={st.floats} onTarget={onTarget} onInfo={setSheet} />
-          ))}
-        </div>
-
-        <div className="side rivals">
-          {duel ? (
-            <PlayerPanel match={shown} seat={rivals[0]!} name={names(rivals[0]!)} label="ADVERSÁRIO" local={false} active={shown.turn.seat === rivals[0]} connected={connected(rivals[0]!)} legal={null} floats={st.floats} onInfo={setSheet} />
-          ) : (
-            rivals.map((s) => (
-              <CompactPlayer
-                key={s}
-                match={shown}
-                seat={s}
-                name={names(s)}
-                ally={false}
-                active={shown.turn.seat === s}
-                targeted={myTarget === s}
-                canTarget={isMyTurn && room.phase === 'battle' && !st.pending}
-                connected={connected(s)}
-                floats={st.floats}
-                onTarget={onTarget}
-                onInfo={setSheet}
-              />
-            ))
-          )}
-        </div>
-
-        <div className="battle-center">
-          <TurnBar
-            timing={room.phase === 'battle' ? timing : null}
-            serverNow={serverNow}
-            isMine={isMyTurn}
-            activeName={names(shown.turn.seat)}
-            player={shown.players[shown.turn.seat]}
-            presenting={st.presenting}
-            pending={!!st.pending}
-            normalRule={match.config.bonusRule === 'normal'}
-            finished={room.phase === 'finished'}
-          />
-
-          <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
-            <Board
-              board={shown.board}
-              interactive={interactive}
-              waiting={opponentTurn}
-              highlight={st.highlight}
-              removing={st.removing}
-              hint={hint}
-              shake={st.shake}
-              seatColor={(s) => SEAT_COLORS[s] ?? '#fff'}
-              onSwap={onSwap}
+      {duel ? (
+        <Arena
+          match={shown}
+          viewSeat={viewSeat}
+          rivalSeat={rivals[0]!}
+          local={mySeat !== null}
+          names={names}
+          connected={connected}
+          legal={legal}
+          floats={st.floats}
+          timing={room.phase === 'battle' ? timing : null}
+          serverNow={serverNow}
+          isMine={isMyTurn}
+          presenting={st.presenting}
+          pending={!!st.pending}
+          finished={room.phase === 'finished'}
+          onInfo={setSheet}
+          {...(mySeat !== null ? { onEvolve, onBoost } : {})}
+        >
+          {boardNode}
+        </Arena>
+      ) : (
+        <div className="battle-grid multi">
+          <div className="side mine">
+            <PlayerPanel
+              match={shown}
+              seat={viewSeat}
+              name={names(viewSeat)}
+              label={mySeat === null ? 'Assistindo' : 'VOCÊ'}
+              local={mySeat !== null}
+              active={shown.turn.seat === viewSeat}
+              connected={connected(viewSeat)}
+              legal={legal}
+              floats={st.floats}
+              onInfo={setSheet}
+              {...(mySeat !== null ? { onEvolve, onBoost } : {})}
             />
-            {opponentTurn && !st.presenting ? (
-              <div className="turn-wait-pill" aria-hidden="true">
-                <span className="wait-dot" />
-                Turno de {names(shown.turn.seat)}
-              </div>
-            ) : null}
-            <div className="banners" aria-live="polite">
-              {st.banners.map((b) => (
-                <div key={b.id} className={`banner ${b.tone}`}>
-                  {b.text}
-                </div>
-              ))}
-            </div>
+            {allies.map((s) => (
+              <CompactPlayer key={s} match={shown} seat={s} name={names(s)} ally active={shown.turn.seat === s} targeted={false} canTarget={false} connected={connected(s)} floats={st.floats} onTarget={onTarget} onInfo={setSheet} />
+            ))}
+          </div>
+
+          <div className="side rivals">
+            {rivals.map((s) => (
+              <CompactPlayer
+                  key={s}
+                  match={shown}
+                  seat={s}
+                  name={names(s)}
+                  ally={false}
+                  active={shown.turn.seat === s}
+                  targeted={myTarget === s}
+                  canTarget={isMyTurn && room.phase === 'battle' && !st.pending}
+                  connected={connected(s)}
+                  floats={st.floats}
+                  onTarget={onTarget}
+                  onInfo={setSheet}
+                />
+            ))}
+          </div>
+
+          <div className="battle-center">
+            <TurnBar
+              timing={room.phase === 'battle' ? timing : null}
+              serverNow={serverNow}
+              isMine={isMyTurn}
+              activeName={names(shown.turn.seat)}
+              player={shown.players[shown.turn.seat]}
+              presenting={st.presenting}
+              pending={!!st.pending}
+              normalRule={match.config.bonusRule === 'normal'}
+              finished={room.phase === 'finished'}
+            />
+
+            {boardNode}
           </div>
         </div>
-
+      )}
+      <div className="history-host">
         <aside className={`history${historyOpen ? ' open' : ''}`} aria-label="Histórico da partida">
           <header>
             <b>Histórico</b>

@@ -19,16 +19,10 @@ function fmt(ms: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/**
- * Indicador de turno + joias de ações + cronômetro MM:SS e barra regressiva.
- * Faixas proporcionais ao prazo (25 s: 25–11 verde, 10–6 âmbar, 5–1 vermelho).
- */
-export function TurnBar({ timing, serverNow, isMine, activeName, player, presenting, pending, normalRule, finished }: Props) {
+/** Relógio do servidor atualizado a cada quadro. */
+export function useServerNow(serverNow: () => number): number {
   const [now, setNow] = useState(serverNow());
   const raf = useRef(0);
-  const lastWindow = useRef<number | null>(null);
-  const [resetPulse, setResetPulse] = useState(false);
-
   useEffect(() => {
     const tick = () => {
       setNow(serverNow());
@@ -37,6 +31,34 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
   }, [serverNow]);
+  return now;
+}
+
+export type ClockBand = 'calm' | 'green' | 'amber' | 'red';
+
+/** Estado do cronômetro da janela (faixas proporcionais ao prazo: 25 s → 25–11 verde, 10–6 âmbar, 5–1 vermelho). */
+export function clockOf(timing: Timing | null, now: number): { open: boolean; remaining: number; frac: number; secs: number; band: ClockBand } {
+  const open = !!timing && now >= timing.openedAt;
+  const remaining = timing ? Math.max(0, timing.deadlineAt - Math.max(now, timing.openedAt)) : 0;
+  const frac = timing ? remaining / timing.durationMs : 0;
+  const scale = timing ? timing.durationMs / 25_000 : 1;
+  const secs = remaining / 1000;
+  const band: ClockBand = !timing || timing.unlimited ? 'calm' : secs <= 5 * scale ? 'red' : secs <= 10 * scale ? 'amber' : 'green';
+  return { open, remaining, frac, secs, band };
+}
+
+export function turnStatus(o: { finished: boolean; presenting: boolean; open: boolean; pending: boolean; isMine: boolean; activeName: string }): string {
+  if (o.finished && !o.presenting) return 'Partida encerrada';
+  if (o.presenting || !o.open) return 'Resolvendo jogada…';
+  if (o.pending) return 'Enviando…';
+  return o.isMine ? 'SEU TURNO' : `Turno de ${o.activeName}`;
+}
+
+/** Indicador de turno + joias de ações + cronômetro MM:SS e barra regressiva (modos com 3+ jogadores). */
+export function TurnBar({ timing, serverNow, isMine, activeName, player, presenting, pending, normalRule, finished }: Props) {
+  const now = useServerNow(serverNow);
+  const lastWindow = useRef<number | null>(null);
+  const [resetPulse, setResetPulse] = useState(false);
 
   useEffect(() => {
     if (!timing) return;
@@ -50,13 +72,8 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
     return undefined;
   }, [timing]);
 
-  const open = !!timing && now >= timing.openedAt;
-  const remaining = timing ? Math.max(0, timing.deadlineAt - Math.max(now, timing.openedAt)) : 0;
-  const frac = timing ? remaining / timing.durationMs : 0;
-  const scale = timing ? timing.durationMs / 25_000 : 1;
-  const secs = remaining / 1000;
-  const band = !timing || timing.unlimited ? 'calm' : secs <= 5 * scale ? 'red' : secs <= 10 * scale ? 'amber' : 'green';
-  const status = finished && !presenting ? 'Partida encerrada' : presenting || !open ? 'Resolvendo jogada…' : pending ? 'Enviando…' : isMine ? 'SEU TURNO' : `Turno de ${activeName}`;
+  const { open, remaining, frac, secs, band } = clockOf(timing, now);
+  const status = turnStatus({ finished, presenting, open, pending, isMine, activeName });
 
   const a = player?.actions;
   const jewels = [];

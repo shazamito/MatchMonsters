@@ -34,11 +34,11 @@ test('treino contra IA: criar, iniciar, IA escolhe equipe e joga no próprio tur
     await page.waitForTimeout(800);
   }
   await expect(page.locator('.board')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.side.rivals')).toContainText('IA (treino)');
+  await expect(page.locator('.hud-side.right')).toContainText('IA (treino)');
 
   // Se começar, faz as duas jogadas pela dica; depois a IA precisa jogar sozinha antes do prazo.
   for (let i = 0; i < 2; i++) {
-    if (!(await page.locator('.turnbar.mine').isVisible())) break;
+    if (!(await page.locator('.hud-center.mine').isVisible())) break;
     const hinted = page.locator('.tile.hinted');
     await expect(hinted).toHaveCount(2, { timeout: 20_000 });
     await hinted.nth(0).click();
