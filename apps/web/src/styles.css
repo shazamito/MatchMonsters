@@ -2193,3 +2193,17 @@ h4 {
     animation: none;
   }
 }
+
+/* Tela inicial: botão de Treino com a dificuldade ao lado */
+.practice-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.practice-row > button {
+  flex: 1 1 auto;
+}
+.practice-row > select {
+  flex: 0 0 auto;
+  width: auto;
+}

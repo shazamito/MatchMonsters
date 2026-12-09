@@ -18,6 +18,7 @@ function Home() {
   const prefs = usePrefs();
   const [cfg, setCfg] = useState<RoomConfig>(DEFAULT_ROOM_CONFIG);
   const [code, setCode] = useState('');
+  const [level, setLevel] = useState<NonNullable<RoomConfig['practiceLevel']>>('normal');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -26,7 +27,7 @@ function Home() {
     setErr(null);
     try {
       await ensureSession();
-      const r = await createRoom(practice ? { ...cfg, mode: 'duel', practice: true } : cfg);
+      const r = await createRoom(practice ? { ...cfg, mode: 'duel', practice: true, practiceLevel: level } : cfg);
       navigate(`/sala/${r.code}`);
     } catch (e) {
       setErr(API_ERROR_TEXT[(e as Error).message] ?? 'Não foi possível criar a sala.');
@@ -68,7 +69,7 @@ function Home() {
           ))}
         </div>
         <h1>Match Monsters</h1>
-        <p>Match-3 tático multiplayer online · 2 a 4 pessoas · TTApps</p>
+        <p>Match-3 tático multiplayer online · 2 a 6 pessoas · TTApps</p>
       </header>
       <section className="card">
         <label className="name-field">
@@ -83,9 +84,16 @@ function Home() {
           <button className="primary" disabled={busy} onClick={() => create()}>
             Criar e convidar
           </button>
-          <button disabled={busy} onClick={() => create(true)} title="Duelo contra a IA do servidor, com as mesmas regras">
-            Treinar contra IA
-          </button>
+          <div className="practice-row">
+            <button disabled={busy} onClick={() => create(true)} title="Duelo contra a IA do servidor, com as mesmas regras">
+              Treinar contra IA
+            </button>
+            <select aria-label="Dificuldade da IA" value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
+              <option value="easy">IA Fácil</option>
+              <option value="normal">IA Normal</option>
+              <option value="hard">IA Difícil</option>
+            </select>
+          </div>
         </section>
         <section className="card">
           <h2>Entrar com código</h2>
