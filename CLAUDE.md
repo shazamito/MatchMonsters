@@ -38,11 +38,12 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 6 humanos** (T
 - Deploy de preview: somente com autorização explícita do proprietário (`npm run deploy:preview`).
 
 ## Deploy de produção (GitHub Actions)
-- `.github/workflows/deploy.yml` publica o Worker `match-monsters` (https://match-monsters.campus-alt.workers.dev, também em ttapps.pages.dev/match-monsters) a cada push em `main` que mude código (ignora `*.md`, `docs/`, `legacy/`, `.github/`). Roda `npm run ci`, `npm run build`, `wrangler deploy` em `apps/server` e confere `/api/health`.
-- Publicar = fazer merge em `main` (só com autorização do proprietário). Disparo manual: `gh workflow run deploy.yml -R shazamito/MatchMonsters --ref main`.
+- `.github/workflows/deploy-match-monsters.yml` publica o Worker `match-monsters` (https://match-monsters.campus-alt.workers.dev, também em ttapps.pages.dev/match-monsters) a cada push em `main` que mude código (ignora `*.md`, `docs/`, `legacy/`, `.github/`). Roda `npm run ci`, `npm run build`, `wrangler deploy` em `apps/server` e confere `/api/health`.
+- Publicar = fazer merge em `main` (só com autorização do proprietário). Disparo manual: `gh workflow run deploy-match-monsters.yml -R shazamito/MatchMonsters --ref main`.
 - Sessões na nuvem não têm credenciais Cloudflare e não devem rodar `wrangler deploy`. O Actions usa os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do repositório.
-- Nunca diga que publicou sem conferir o run: `gh run list -R shazamito/MatchMonsters --workflow deploy.yml --limit 1` (status `completed`/`success`). Se falhar, relate o erro do log (`gh run view <id> --log-failed`).
+- Nunca diga que publicou sem conferir o run: `gh run list -R shazamito/MatchMonsters --workflow deploy-match-monsters.yml --limit 1` (status `completed`/`success`). Se falhar, relate o erro do log (`gh run view <id> --log-failed`).
 - Emergência no PC do proprietário (com `wrangler login`): `npm run build` na raiz, depois `npx wrangler deploy` em `apps/server`.
+- Os outros apps da suíte (portal, Scotland Yard, Não Pode) ficam em `shazamito/ScotlandYard`, com o mesmo padrão (`deploy-<app>.yml`).
 
 ## Fluxo
 Trabalhe em incrementos verticais testáveis; rode `npm run ci` antes de commitar. Atualize `docs/IMPLEMENTATION_STATUS.md` e `docs/KNOWN_ISSUES.md` ao concluir etapas. Não faça force-push nem publique produção sem autorização.
