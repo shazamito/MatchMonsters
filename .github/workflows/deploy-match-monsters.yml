@@ -2,11 +2,11 @@
 # servido também em ttapps.pages.dev/match-monsters via proxy do portal).
 #
 # Dispara a cada push em `main` (merge de PR) que mude código, ou manualmente:
-#   gh workflow run deploy.yml -R shazamito/MatchMonsters --ref main
+#   gh workflow run deploy-match-monsters.yml -R shazamito/MatchMonsters --ref main
 #
 # Requer os secrets do repositório CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
 # Sem eles o job FALHA com mensagem explícita (nunca "passa" sem publicar).
-name: Deploy produção (Cloudflare)
+name: Deploy Match Monsters (Worker)
 
 on:
   push:
