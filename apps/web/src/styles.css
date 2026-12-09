@@ -1596,13 +1596,28 @@ h4 {
   white-space: nowrap;
   text-shadow: 0 1px 2px #000;
 }
-.evo-star {
+.evo-tag {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
-  color: #ffd76e;
-  font-size: 0.95rem;
-  text-shadow: 0 1px 3px #000;
+  right: -6px;
+  bottom: -6px;
+  z-index: 2;
+  padding: 0 0.3rem;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffe08a, #f0a92b);
+  border: 2px solid #0f0c1a;
+  color: #2a1a00;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+/* Retratos pequenos: a tag sobe para não cobrir a mana (centralizada embaixo). */
+.monster.compact .evo-tag {
+  right: -5px;
+  bottom: 12px;
+  padding: 0 0.2rem;
+  font-size: 0.55rem;
+  border-width: 1px;
 }
 .monster-body {
   display: flex;
@@ -2151,6 +2166,20 @@ h4 {
   }
   .battle.crowded .battle-grid.multi .side.mine .cpanel .monster.compact .skills {
     display: none;
+  }
+}
+@media (max-width: 640px) {
+  .evo-tag {
+    bottom: 14px;
+    right: -5px;
+    font-size: 0.58rem;
+    padding: 0 0.22rem;
+  }  .monster.compact .evo-tag {
+    right: -8px;
+    bottom: 10px;
+    font-size: 0.44rem;
+    padding: 0 0.1rem;
+    border-radius: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

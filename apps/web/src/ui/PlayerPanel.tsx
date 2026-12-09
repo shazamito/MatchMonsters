@@ -119,7 +119,7 @@ export function MonsterCard({
   const fr = fruits ?? 0;
   return (
     <div className={`monster${compact ? ' compact' : ''}${m.mana >= cost ? ' charged' : ''}`} style={{ ['--el' as string]: GEM_COLORS[f.element].fill }}>
-      <button className="monster-art-btn" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}`}>
+      <button className="monster-art-btn" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}${m.stage === 2 ? " (evoluído)" : ""}`}>
         <MonsterArt art={f.art} stage={m.stage} />
         <span className="el-badge">
           <Gem cat={f.element} size={16} />
@@ -131,8 +131,8 @@ export function MonsterCard({
           {m.mana}/{cost}
         </span>
         {m.stage === 2 ? (
-          <span className="evo-star" title="Forma evoluída" aria-hidden="true">
-            ★
+          <span className="evo-tag" title="Forma evoluída" aria-hidden="true">
+            EVO
           </span>
         ) : null}
       </button>
