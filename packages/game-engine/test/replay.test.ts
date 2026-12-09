@@ -44,8 +44,8 @@ function playLogged(mode: Mode, teams: string[][], seedText: string, firstSeat: 
       const [a, b] = rng.pick(legal.swaps);
       r = resolveAction(state, seat, { kind: 'swap', a, b }, CATALOG, `r${i}`);
     } else r = resolveSystem(state, { kind: 'timeout', windowId: state.window.id }, CATALOG, `r${i}`);
-    // Abandono de um assento fora do turno no meio de partidas de 4 (entrada de sistema).
-    if (r.ok && teams.length === 4 && i === 40) {
+    // Abandono de um assento fora do turno no meio de partidas de 4 a 6 (entrada de sistema).
+    if (r.ok && teams.length >= 4 && i === 40) {
       const other = r.state.players.find((p) => !p.eliminated && p.seat !== r.state.turn.seat);
       if (other) {
         events.push(...r.events);
@@ -68,6 +68,8 @@ describe('replay a partir de eventos públicos', () => {
     ['ffa3', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo']]],
     ['ffa4', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling']]],
     ['team2v2', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling']]],
+    ['ffa6', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling'], ['magmuru', 'krakenit'], ['pebblor', 'sparkyx']]],
+    ['team3v3', [['ignix', 'bubblin'], ['coilit', 'mossling'], ['mindle', 'shelloo'], ['emberpaw', 'voidling'], ['magmuru', 'krakenit'], ['pebblor', 'sparkyx']]],
   ];
   for (const [mode, teams] of cases) {
     it(`${mode}: entradas reconstruídas reproduzem o estado final exato`, () => {

@@ -6,7 +6,7 @@ Classes: **[R]** requisito do documento mestre · **[REF]** referência do jogo 
 
 | Regra | Classe | Valor vigente | Código | Teste |
 |---|---|---|---|---|
-| Máximo 4 jogadores; sem bots/solo/PvE/LLM | [R] | 2–4 humanos | `config.ts` `MAX_PLAYERS`, `MODES`; protocolo `seat ≤ 3` | `room.test.ts` (5º participante); `network-matches.ts` |
+| Máximo 4 jogadores; sem bots/PvE/LLM (exceto modo Treino, [D] do proprietário) | [R] | 2–4 humanos; Treino: 1 humano vs IA no duelo | `config.ts` `MAX_PLAYERS`, `MODES`; protocolo `seat ≤ 3` | `room.test.ts` (5º participante); `network-matches.ts` |
 | Mana/frutas ao responsável pela ação (inclui cascatas) | [R] | — | `engine.ts` `creditTiles`, `resolveBoard` | `rules.test.ts` “[R CRÍTICO] mana e frutas…” |
 | Troca inválida não altera estado nem RNG | [R] | — | `resolveAction` (rejeição antes do clone) | `rules.test.ts` “troca inválida” |
 | Primária somente dano, por mana, automática | [R] | — | `validate.ts`, `runPrimary` | `catalog.test.ts`, `validate-content` |

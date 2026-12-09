@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MODES } from '@mm/engine';
+import { MODES, isTeamMode } from '@mm/engine';
 import { ConfigForm } from '../ui/ConfigForm.tsx';
 import type { RoomClient, RoomState } from '../net/room.ts';
 import { appPath, navigate } from '../router.ts';
@@ -37,7 +37,9 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
         <button onClick={copy}>{copied ? 'Link copiado!' : 'Copiar convite'}</button>
       </header>
       <p className="muted center-text">
-        Convide pelo código ou link. {info.label} · {info.players} jogadores · máximo de 4 por partida.
+        {room.config.practice && room.config.mode === 'duel'
+          ? 'Modo Treino: você contra a IA, com as mesmas regras. Marque “Estou pronto” e inicie a seleção.'
+          : `Convide pelo código ou link. ${info.label} · ${info.players} jogadores · máximo de 6 por partida.`}
       </p>
       <section className="seats">
         {room.seats.map((s) => {
@@ -47,12 +49,13 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
               <div className="seat-head">
                 <span className="seat-dot" />
                 Assento {s.seat + 1}
-                {room.config.mode === 'team2v2' ? <span className="tag">Equipe {s.team === 0 ? 'A' : 'B'}</span> : null}
+                {isTeamMode(room.config.mode) ? <span className="tag">Equipe {s.team === 0 ? 'A' : 'B'}</span> : null}
               </div>
               {s.occupant ? (
                 <div className="seat-body">
                   <b>{s.occupant.name}</b>
                   {room.hostPublicId === s.occupant.publicId ? <span className="tag">anfitrião</span> : null}
+                  {s.occupant.bot ? <span className="tag">IA</span> : null}
                   {!s.occupant.connected ? <span className="tag warn">desconectado</span> : null}
                   <span className={`ready-flag${s.occupant.ready ? ' on' : ''}`}>{s.occupant.ready ? 'Pronto' : 'Aguardando'}</span>
                 </div>

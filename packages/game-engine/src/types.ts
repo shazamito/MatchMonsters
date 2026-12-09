@@ -239,7 +239,7 @@ export interface Catalog {
 // Configuração de partida
 // ---------------------------------------------------------------------------
 
-export type Mode = 'duel' | 'ffa3' | 'ffa4' | 'team2v2';
+export type Mode = 'duel' | 'ffa3' | 'ffa4' | 'team2v2' | 'ffa5' | 'ffa6' | 'team3v3';
 export type BonusRule = 'normal' | 'match_bonus';
 export type TimeoutPolicy = 'consume_one' | 'end_turn';
 

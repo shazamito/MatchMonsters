@@ -1,5 +1,10 @@
 # Changelog
 
+## Não publicado
+
+### Adicionado
+- Partidas de até 6 jogadores (pedido do proprietário): modos FFA5, FFA6 e Equipes 3x3 no motor, protocolo (assentos 0–5), servidor, lobby e batalha (rivais em duas colunas no PC e três por linha no celular).
+
 ## 2.0.0-alpha.1 — 2026-12-08
 
 Reescrita do núcleo sobre a especificação mestre (código legado preservado em `legacy/gemini-v1`) e publicação inicial na Cloudflare pronta para o portal TTApps sob `/match-monsters/`.

@@ -45,7 +45,7 @@ describe('seleção clássica', () => {
   });
 });
 
-describe('seleção para 3 e 4 jogadores', () => {
+describe('seleção para 3 a 6 jogadores', () => {
   const ffa = { mode: 'ffa4', pickMode: 'free', allowDuplicates: false } as const;
   const four = new Map([
     [0, ['ignix', 'bubblin']],
@@ -68,7 +68,19 @@ describe('seleção para 3 e 4 jogadores', () => {
     expect(validateSelections(CATALOG, team, dup)[0]!.code).toBe('SPECIES_TAKEN');
   });
 
+  it('3x3: seis jogadores com espécies únicas; aliados nunca repetem espécie', () => {
+    const team = { mode: 'team3v3', pickMode: 'free', allowDuplicates: true } as const;
+    const six = new Map(four);
+    six.set(4, ['emberpaw', 'shelloo']);
+    six.set(5, ['thornip', 'mistfin']);
+    expect(validateSelections(CATALOG, { ...team, allowDuplicates: false }, six)).toEqual([]);
+    const dup = new Map(six);
+    dup.set(4, ['ignix', 'shelloo']); // assento 4 é aliado do assento 0
+    expect(validateSelections(CATALOG, team, dup)[0]!.code).toBe('SPECIES_TAKEN');
+  });
+
   it('draft expandido em serpente', () => {
+    expect(draftOrder([0, 1, 2, 3, 4, 5])).toEqual([0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]);
     expect(draftOrder([0, 1, 2, 3])).toEqual([0, 1, 2, 3, 3, 2, 1, 0]);
     expect(draftOrder([2, 0, 1])).toEqual([2, 0, 1, 1, 0, 2]);
   });

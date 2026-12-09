@@ -8,7 +8,9 @@ Especificação consolidada e atualizada — 08/12/2026
 
 Você é o agente de desenvolvimento responsável por implementar este projeto no repositório de trabalho. Leia este documento por inteiro antes de começar. Ele consolida os requisitos do proprietário, aprendizados da versão anterior e propostas técnicas de implementação. Em caso de conflito com especificações antigas, este documento prevalece.
 
-O produto se chama Match Monsters, integra o ecossistema TTApps e deverá ser um jogo web exclusivamente multiplayer online entre pessoas reais. O limite inicial é de QUATRO jogadores simultâneos por partida. Não implemente 5 ou 6 jogadores, 3x3, modo solo, bots jogáveis, PvE ou campanha. A arquitetura poderá ser extensível, mas funcionalidades futuras não devem aumentar a complexidade da versão inicial.
+O produto se chama Match Monsters, integra o ecossistema TTApps e deverá ser um jogo web exclusivamente multiplayer online entre pessoas reais. O limite é de SEIS jogadores simultâneos por partida. Não implemente mais de 6 jogadores, modo solo, bots jogáveis, PvE ou campanha.
+
+> **Emenda do proprietário (2026-12-09):** o limite original era QUATRO jogadores e proibia 5/6 jogadores e 3x3. O proprietário ampliou o limite para seis e pediu os modos FFA5, FFA6 e Equipes 3x3. Onde este documento ainda disser "quatro", "2–4" ou "3–4", leia "seis", "2–6" e "3–6". Ver [DECISIONS.md](DECISIONS.md) nº 19. A arquitetura poderá ser extensível, mas funcionalidades futuras não devem aumentar a complexidade da versão inicial.
 
 Classifique as regras durante a implementação:
 [R] requisito obrigatório do proprietário;
@@ -142,13 +144,16 @@ Forneça scripts reais para instalar, dev web+backend, typecheck, lint, unit, in
 PARTE III — MODOS, SALAS E SELEÇÃO
 ======================================================================
 
-15. MODOS CENTRAIS (LIMITE 4)
+15. MODOS CENTRAIS (LIMITE 6)
 
 1x1 clássico: dois humanos, dois monstros por pessoa, vida compartilhada pelos monstros do próprio jogador, tabuleiro comum e regras de duelo.
 FFA3 e FFA4: três ou quatro humanos, ordem rotativa, alvo explícito, eliminação individual, último sobrevivente vence.
 2x2: quatro humanos em dois times; vida, mana, frutas e ações pertencem a cada participante; efeitos de suporte podem selecionar aliado conforme habilidade. Time vence ao eliminar ambos os adversários. Turnos alternam times sempre que possível; documente ordem e compensação inicial. Participantes eliminados não recebem recursos nem turnos normais.
 
-Todos usam o mesmo núcleo, com regras explícitas por modo. Não implemente cinco/seis participantes nem 3x3. Valide tanto na interface como no servidor as quantidades permitidas, inclusive chamadas diretas e reconexão. Não imponha automaticamente regras de duelo a efeitos de área ou alvo múltiplo.
+FFA5 e FFA6 (emenda 2026-12-09): cinco ou seis humanos, mesmas regras do FFA3/FFA4.
+3x3 (emenda 2026-12-09): seis humanos em dois times, assentos alternados (0+2+4 contra 1+3+5), mesmas regras do 2x2.
+
+Todos usam o mesmo núcleo, com regras explícitas por modo. Não implemente mais de seis participantes. Valide tanto na interface como no servidor as quantidades permitidas, inclusive chamadas diretas e reconexão. Não imponha automaticamente regras de duelo a efeitos de área ou alvo múltiplo.
 
 16. LOBBY E FLUXO
 

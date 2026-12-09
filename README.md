@@ -1,6 +1,6 @@
 # Match Monsters 2.0 (TTApps)
 
-Match-3 tático **multiplayer online para 2 a 4 pessoas** — duelo 1x1, todos contra todos (3 ou 4) e equipes 2x2. Sem bots, modo solo ou adversário de IA. Servidor autoritativo em Cloudflare Workers + Durable Objects; cliente React.
+Match-3 tático **multiplayer online para 2 a 6 pessoas** — duelo 1x1, todos contra todos (3 a 6) e equipes 2x2 e 3x3. Sem bots, modo solo ou adversário de IA. Servidor autoritativo em Cloudflare Workers + Durable Objects; cliente React.
 
 > Estado: **publicado em produção na Cloudflare** (`https://match-monsters.campus-alt.workers.dev/match-monsters/`, preparado para proxy sob `https://ttapps.pages.dev/match-monsters/`). Detalhes em [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) e [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

@@ -10,6 +10,8 @@
 
 ## Produto
 
+- **5–6 jogadores**: a espera entre turnos no FFA6/3x3 pode passar de 4 minutos com 25 s por ação; no celular, rivais aparecem só com retrato e mana (habilidades pelo “i”). Testado em rede local (`test:multiplayer`), ainda não em produção nem no E2E do CI com seis navegadores.
+
 - **Histórico não é restaurado na reconexão**: após recarregar a página, o histórico textual recomeça; o estado da partida é restaurado integralmente. A exportação para replay marca `complete: false` nesses casos.
 - **Arte procedural provisória**: monstros em SVG procedural; arte final não produzida.
 - **Som não implementado** (preferência existe, desligada).

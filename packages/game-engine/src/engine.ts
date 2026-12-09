@@ -10,7 +10,7 @@ import {
   swapCells,
   type MatchGroup,
 } from './board.ts';
-import { MODES, pressurePctForRound } from './config.ts';
+import { MODES, isTeamMode, pressurePctForRound } from './config.ts';
 import { Rng, rngFromSeed } from './rng.ts';
 import type {
   AbilityRuntime,
@@ -629,7 +629,7 @@ function endTurn(ctx: Ctx, seat: number): void {
 function finishByRoundLimit(ctx: Ctx): void {
   const s = ctx.s;
   const ratio = (p: PlayerState) => (p.eliminated ? 0 : p.hp / p.initialMaxHp);
-  if (s.config.mode === 'team2v2') {
+  if (isTeamMode(s.config.mode)) {
     const teamScore = [0, 1].map((team) => {
       const members = s.players.filter((p) => p.team === team);
       return members.reduce((acc, p) => acc + ratio(p), 0) / members.length;

@@ -13,7 +13,7 @@ describe('lobby e ocupação', () => {
     expect(room.last('s5', 'welcome')!.you.role).toBe('spectator');
   });
 
-  it('[R] quinto jogador não ocupa assento (máximo 4)', () => {
+  it('quinto jogador não ocupa assento numa sala de 4', () => {
     const room = new TestRoom({ mode: 'ffa4' });
     for (const s of ['s1', 's2', 's3', 's4', 's5']) room.connect(s);
     for (const seat of [0, 1, 2, 3, 4]) {
@@ -21,8 +21,19 @@ describe('lobby e ocupação', () => {
       expect(room.auth.rec.members.s5!.seat).toBeNull();
     }
     expect(room.last('s5', 'rejected')!.reason).toMatch(/SEAT_TAKEN|ROOM_FULL/);
-    // Mensagem fora do schema (assento 4) é descartada na validação.
-    expect(room.last('s5', 'error')!.code).toBe('BAD_MESSAGE');
+  });
+
+  it('[R] sétimo jogador não ocupa assento (máximo 6)', () => {
+    const room = new TestRoom({ mode: 'ffa6' });
+    const sids = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'];
+    for (const s of sids) room.connect(s);
+    expect(sids.map((s) => room.auth.rec.members[s]!.seat)).toEqual([0, 1, 2, 3, 4, 5, null]);
+    for (const seat of [0, 5, 6]) {
+      room.send('s7', { t: 'take_seat', seat });
+      expect(room.auth.rec.members.s7!.seat).toBeNull();
+    }
+    // Mensagem fora do schema (assento 6) é descartada na validação.
+    expect(room.last('s7', 'error')!.code).toBe('BAD_MESSAGE');
   });
 
   it('limite de espectadores', () => {
@@ -363,7 +374,7 @@ describe('persistência, hibernação e abandono', () => {
   });
 });
 
-describe('modos de 3 e 4 jogadores', () => {
+describe('modos de 3 a 6 jogadores', () => {
   it('2x2: alvo aliado é recusado; partida transmite a todos', () => {
     const room = new TestRoom({ mode: 'team2v2' });
     startBattle(room, ['a', 'b', 'c', 'd']);
@@ -384,6 +395,30 @@ describe('modos de 3 e 4 jogadores', () => {
     room.advance(POLICY.disconnectGraceMs + 1);
     const m = room.auth.rec.match!;
     expect(m.players[room.auth.rec.members.c!.seat!]!.eliminated).toBe(true);
+    expect(room.auth.rec.phase).toBe('battle');
+  });
+
+  it('3x3: alvo aliado é recusado; partida transmite aos seis', () => {
+    const room = new TestRoom({ mode: 'team3v3' });
+    const sids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    startBattle(room, sids);
+    room.advance(POLICY.battleIntroMs);
+    const sid = room.activeSid();
+    const seat = room.auth.rec.members[sid]!.seat!;
+    room.act(sid, { kind: 'set_target', seat: (seat + 2) % 6 });
+    expect(room.last(sid, 'rejected')!.reason).toBe('INVALID_TARGET');
+    room.act(sid, { kind: 'set_target', seat: (seat + 1) % 6 });
+    room.act(sid, room.validSwap(sid));
+    for (const s of sids) expect(room.last(s, 'events')).toBeDefined();
+  });
+
+  it('FFA6: abandono de um jogador não encerra a partida dos demais', () => {
+    const room = new TestRoom({ mode: 'ffa6' });
+    startBattle(room, ['a', 'b', 'c', 'd', 'e', 'f']);
+    room.disconnect('f');
+    room.advance(POLICY.disconnectGraceMs + 1);
+    const m = room.auth.rec.match!;
+    expect(m.players[room.auth.rec.members.f!.seat!]!.eliminated).toBe(true);
     expect(room.auth.rec.phase).toBe('battle');
   });
 });

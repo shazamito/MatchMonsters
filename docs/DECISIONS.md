@@ -25,6 +25,7 @@ Cada decisão é provisória, reversível e ligada a código/teste. Formato: dec
 16. **Seleção livre secreta com prioridade sorteada no servidor**; espécie perdida em conflito fica bloqueada para aquele assento até o fim da seleção (evita ciclos de conflito).
 17. **Apresentação obrigatória antes de abrir a janela** (250–4500 ms, 2 s de introdução) — ninguém perde prazo assistindo animações; o cliente acelera para caber.
 18. **Abandono após 90 s desconectado**; partida continua em FFA se restarem dois lados; transferência de anfitrião após 20 s se outro membro estiver conectado; limpeza de sala ociosa em 30 min.
+19. **Até 6 jogadores: FFA5, FFA6 e Equipes 3x3** (pedido do proprietário em 2026-12-09, substitui o limite [R] de 4) — 3x3 reaproveita a alternância do 2x2 (pares contra ímpares) e o desempate por média de vida do time; FFA5/FFA6 usam as regras do FFA3/FFA4 sem compensação por posição. Nenhum parâmetro de equilíbrio mudou: 3.000 partidas simuladas (`docs/simulation/seis-jogadores.md`) terminam com P95 de 13–17 rodadas, ≤ 0,5% no limite de 24 e vantagem do primeiro a jogar dentro do observado no 2x2. — Alternativa: limite de rodadas maior para 5–6 jogadores; desnecessário pelos dados.
 
 ## Balanceamento
 
@@ -37,3 +38,9 @@ Cada decisão é provisória, reversível e ligada a código/teste. Formato: dec
 22. **Arte procedural SVG** (corpos, traços, olhos por espécie) — identidade visual consistente sem ativos licenciados; arte final é pendência.
 23. **Gemas com silhuetas distintas por elemento** (hexágono, gota, quadrado facetado, octógono, losango, cacho) — legível para daltonismo.
 24. **Histórico explicável gerado dos eventos** (resumido/detalhado) e ficha em três níveis (Resumo/Detalhes/Cálculos com o modelo [H]).
+25. **Tela de batalha com monstros em destaque** (2026-12, pedido do proprietário) — no PC os monstros ficam nas laterais de um tabuleiro menor; no celular, num palco acima dele; habilidades com estado sempre visível. — Inspiração de layout apenas (sem arte, nomes ou ativos de terceiros).
+
+## Exceções aprovadas pelo proprietário
+
+26. **Modo Treino contra IA** (2026-12, decisão do proprietário, revoga em parte a proibição de bots/solo da MASTER_SPEC) — sala de duelo com `practice: true`: a IA do servidor (`BOT_SESSION` em `authority.ts`) ocupa o outro assento, escolhe equipe válida e joga com a estratégia `tactical` de `packages/game-engine/src/strategies.ts`, que só usa a visão pública e um RNG hipotético próprio (não vê a sequência autoritativa). Fica fora do matchmaking e das salas com convite; o diário registra as jogadas da IA e o replay confere (`apps/server/test/practice.test.ts`). — Oponente de QA externo (`tools/qa/peer.ts`): continua disponível, mas exige terminal.
+27. **Dificuldade do Treino: Fácil / Normal / Difícil** (2026-12-09, pedido do proprietário: a IA estava forte demais) — `practiceLevel` na sala; a IA troca a jogada tática por uma jogada aleatória válida com chance de 70% / 35% / 0% (`PRACTICE_BLUNDER` em `strategies.ts`). Difícil é a IA anterior. Calibração (`duelo`, 300 partidas por nível contra as heurísticas attack/combo/mana/fruits/denial): 18% / 37% / 60% de vitórias. Padrão: Normal. A IA continua sujeita às mesmas ações, prazos e visão pública que um humano (conferido: no máximo 3 ações por turno, 2 + 1 bônus). — Alternativa: limitar a busca a menos candidatas; menos previsível de calibrar.

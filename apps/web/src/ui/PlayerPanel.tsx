@@ -1,10 +1,11 @@
 import { CATALOG } from '@mm/content';
-import { DEFAULT_CONFIG, STATUS_INFO, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView, type StatusInstance } from '@mm/engine';
+import { useState } from 'react';
+import { DEFAULT_CONFIG, STATUS_INFO, describePrimary, describeTriggered, primaryDamageProfile, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView, type StatusInstance } from '@mm/engine';
 import type { Float } from '../net/room.ts';
-import { Gem } from './Gem.tsx';
+import { GEM_COLORS, Gem } from './Gem.tsx';
 import { MonsterArt } from './MonsterArt.tsx';
 
-export const SEAT_COLORS = ['#4fd1c5', '#f6ad55', '#b794f4', '#f687b3'];
+export const SEAT_COLORS = ['#4fd1c5', '#f6ad55', '#b794f4', '#f687b3', '#68d391', '#63b3ed'];
 
 function statusTurnsLeft(s: StatusInstance, p: PlayerState, activeSeat: number): number {
   return Math.max(1, s.lastCoveredTurn - p.ownTurnNo + (activeSeat === p.seat ? 1 : 0));
@@ -33,34 +34,67 @@ export function StatusChips({ match, seat }: { match: PublicMatchView; seat: num
   );
 }
 
-function AbilityIcons({ m }: { m: MonsterState }) {
+type SkillTip = { key: string; title: string; text: string } | null;
+
+function lifecycleLabel(lc: string, rt: { cooldownRemaining: number; cooldownTurns: number } | undefined, cd: number): string {
+  if (lc === 'READY') return 'pronta';
+  if (lc === 'COOLDOWN') return `recarga: ${rt?.cooldownRemaining ?? cd} turno(s)`;
+  return `efeito ativo — recarga após o efeito: ${rt?.cooldownTurns ?? cd} turno(s)`;
+}
+
+/** Faixas de habilidade do monstro: primária (dano/custo), secundárias e passivas com estado visível. */
+function Skills({ m, tip, onTip }: { m: MonsterState; tip: SkillTip; onTip: (t: SkillTip) => void }) {
   const f = CATALOG.forms[m.formId]!;
+  const prof = primaryDamageProfile(f);
+  const dmg = prof.potential > prof.guaranteed ? `${prof.guaranteed}–${prof.potential}` : `${prof.guaranteed}`;
+  const charged = m.mana >= f.primary.manaCost;
+  const toggle = (t: NonNullable<SkillTip>) => onTip(tip?.key === t.key ? null : t);
   return (
-    <div className="abilities">
+    <ul className="skills">
+      <li>
+        <button
+          type="button"
+          className={`skill sk-primary${charged ? ' charged' : ''}${tip?.key === 'primary' ? ' open' : ''}`}
+          title={`${f.primary.name} (primária): ${describePrimary(f)}`}
+          aria-label={`${f.primary.name}, primária: ${m.mana} de ${f.primary.manaCost} mana, ${dmg} de dano`}
+          onClick={() => toggle({ key: 'primary', title: `${f.primary.name} · primária`, text: describePrimary(f) })}
+        >
+          <span className="sk-tag">1ª</span>
+          <span className="sk-name">{f.primary.name}</span>
+          <span className="sk-meta">
+            <b>{dmg}</b> dano
+          </span>
+        </button>
+      </li>
       {f.abilities.map((def) => {
         const rt = m.abilities.find((a) => a.key === def.key);
         const lc = rt?.lifecycle ?? 'READY';
-        const label =
-          lc === 'READY'
-            ? 'pronta'
-            : lc === 'COOLDOWN'
-              ? `recarga: ${rt?.cooldownRemaining ?? def.cooldown} turno(s)`
-              : `efeito ativo — recarga após o efeito: ${rt?.cooldownTurns ?? def.cooldown} turno(s)`;
+        const kind = def.kind === 'passive' ? 'passiva' : 'secundária';
+        const label = lifecycleLabel(lc, rt, def.cooldown);
         return (
-          <span key={def.key} className={`ability lc-${lc.toLowerCase()}`} title={`${def.name} (${def.kind === 'passive' ? 'passiva' : 'secundária'}): ${label}`} aria-label={`${def.name}: ${label}`}>
-            <span className="ability-dot">{def.kind === 'passive' ? 'P' : 'S'}</span>
-            <span className="ability-name">{def.name}</span>
-            {lc === 'COOLDOWN' ? <b className="cd">{rt?.cooldownRemaining}</b> : lc === 'ACTIVE' || lc === 'RESOLVING' ? <b className="cd act">●</b> : null}
-          </span>
+          <li key={def.key}>
+            <button
+              type="button"
+              className={`skill ability lc-${lc.toLowerCase()}${tip?.key === def.key ? ' open' : ''}`}
+              title={`${def.name} (${kind}): ${label}`}
+              aria-label={`${def.name}, ${kind}: ${label}`}
+              onClick={() => toggle({ key: def.key, title: `${def.name} · ${kind}`, text: `${describeTriggered(def)} Agora: ${label}.` })}
+            >
+              <span className="sk-tag">{def.kind === 'passive' ? 'P' : 'S'}</span>
+              <span className="sk-name">{def.name}</span>
+              <span className="sk-state">{lc === 'READY' ? '✓' : lc === 'COOLDOWN' ? rt?.cooldownRemaining : '●'}</span>
+            </button>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
 export function MonsterCard({
   m,
   compact,
+  fruits,
   legal,
   onInfo,
   onEvolve,
@@ -68,20 +102,24 @@ export function MonsterCard({
 }: {
   m: MonsterState;
   compact?: boolean;
+  fruits?: number;
   legal?: LegalSummary | null;
   onInfo: (formId: string) => void;
   onEvolve?: (slot: number) => void;
   onBoost?: (slot: number) => void;
 }) {
+  const [tip, setTip] = useState<SkillTip>(null);
   const f = CATALOG.forms[m.formId]!;
   const cost = f.primary.manaCost;
   const cap = cost * DEFAULT_CONFIG.manaStorageFactor;
   const pct = Math.min(1, m.mana / cost);
   const over = Math.max(0, Math.min(1, (m.mana - cost) / (cap - cost)));
   const blocked = legal?.blocked[m.slot];
+  const next = f.evolvesTo ? CATALOG.forms[f.evolvesTo] : undefined;
+  const fr = fruits ?? 0;
   return (
-    <div className={`monster${compact ? ' compact' : ''}`}>
-      <button className="monster-art-btn" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}`}>
+    <div className={`monster${compact ? ' compact' : ''}${m.mana >= cost ? ' charged' : ''}`} style={{ ['--el' as string]: GEM_COLORS[f.element].fill }}>
+      <button className="monster-art-btn" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}${m.stage === 2 ? " (evoluído)" : ""}`}>
         <MonsterArt art={f.art} stage={m.stage} />
         <span className="el-badge">
           <Gem cat={f.element} size={16} />
@@ -89,6 +127,14 @@ export function MonsterCard({
         <span className="info-i" aria-hidden="true">
           i
         </span>
+        <span className="mana-pill" aria-hidden="true">
+          {m.mana}/{cost}
+        </span>
+        {m.stage === 2 ? (
+          <span className="evo-tag" title="Forma evoluída" aria-hidden="true">
+            EVO
+          </span>
+        ) : null}
       </button>
       <div className="monster-body">
         <div className="monster-name">
@@ -102,29 +148,37 @@ export function MonsterCard({
             {m.mana}/{cost}
           </span>
         </div>
-        {!compact ? (
-          <div className="primary-line" title={f.primary.name}>
-            {f.primary.name}
-          </div>
-        ) : null}
-        <AbilityIcons m={m} />
+        <Skills m={m} tip={tip} onTip={setTip} />
         {legal && onEvolve && onBoost ? (
           <div className="ctx-actions">
-            {m.stage === 1 && f.evolvesTo ? (
-              <button className={`mini${!blocked?.evolve ? ' ready' : ''}`} disabled={!!blocked?.evolve} title={blocked?.evolve ?? `Evoluir (${DEFAULT_CONFIG.evolveCost} frutas, 1 ação)`} onClick={() => onEvolve(m.slot)}>
-                Evoluir · {DEFAULT_CONFIG.evolveCost}
-                <span className="hide-sm"> frutas</span>
+            {m.stage === 1 && next ? (
+              <button className={`mini evo${!blocked?.evolve ? ' ready' : ''}`} disabled={!!blocked?.evolve} title={blocked?.evolve ?? `Evoluir para ${next.name} (${DEFAULT_CONFIG.evolveCost} frutas, 1 ação)`} onClick={() => onEvolve(m.slot)}>
+                <span className="evo-next" aria-hidden="true">
+                  <MonsterArt art={next.art} stage={2} />
+                </span>
+                Evoluir
+                <span className="fruit-need">
+                  <Gem cat="fruit" size={13} /> {Math.min(fr, DEFAULT_CONFIG.evolveCost)}/{DEFAULT_CONFIG.evolveCost}
+                </span>
               </button>
             ) : null}
             {m.stage === 2 ? (
-              <button className={`mini${!blocked?.boost ? ' ready' : ''}`} disabled={!!blocked?.boost} title={blocked?.boost ?? `Reforço: +${DEFAULT_CONFIG.boostMana} mana (${DEFAULT_CONFIG.boostCost} frutas, 1 ação)`} onClick={() => onBoost(m.slot)}>
-                Reforço · {DEFAULT_CONFIG.boostCost}
-                <span className="hide-sm"> frutas</span>
+              <button className={`mini boost${!blocked?.boost ? ' ready' : ''}`} disabled={!!blocked?.boost} title={blocked?.boost ?? `Reforço: +${DEFAULT_CONFIG.boostMana} mana (${DEFAULT_CONFIG.boostCost} frutas, 1 ação)`} onClick={() => onBoost(m.slot)}>
+                Reforço +{DEFAULT_CONFIG.boostMana}
+                <span className="fruit-need">
+                  <Gem cat="fruit" size={13} /> {Math.min(fr, DEFAULT_CONFIG.boostCost)}/{DEFAULT_CONFIG.boostCost}
+                </span>
               </button>
             ) : null}
           </div>
         ) : null}
       </div>
+      {tip ? (
+        <div className="skill-tip" role="note" onClick={() => setTip(null)}>
+          <b>{tip.title}</b>
+          <span>{tip.text}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -204,7 +258,7 @@ export function PlayerPanel({
       <StatusChips match={match} seat={seat} />
       <div className="monsters">
         {p.monsters.map((m) => (
-          <MonsterCard key={m.slot} m={m} legal={local ? legal : null} onInfo={onInfo} {...(onEvolve ? { onEvolve } : {})} {...(onBoost ? { onBoost } : {})} />
+          <MonsterCard key={m.slot} m={m} fruits={p.fruits} legal={local ? legal : null} onInfo={onInfo} {...(onEvolve ? { onEvolve } : {})} {...(onBoost ? { onBoost } : {})} />
         ))}
       </div>
     </section>

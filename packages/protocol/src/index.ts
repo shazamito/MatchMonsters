@@ -5,6 +5,8 @@ import type { GameEvent, MatchResult, Mode, PublicMatchView } from '@mm/engine';
 export const PROTOCOL_VERSION = 1;
 /** Tamanho máximo de mensagem do cliente (bytes). */
 export const MAX_CLIENT_MESSAGE_BYTES = 4096;
+/** Maior índice de assento aceito no protocolo (máximo de 6 jogadores [R]). */
+const MAX_SEAT = 5;
 export const MAX_NAME_LENGTH = 20;
 export const MAX_SPECTATORS = 8;
 
@@ -14,11 +16,11 @@ export const intentSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('swap'), a: coord, b: coord }).strict(),
   z.object({ kind: z.literal('evolve'), slot: z.number().int().min(0).max(1) }).strict(),
   z.object({ kind: z.literal('boost'), slot: z.number().int().min(0).max(1) }).strict(),
-  z.object({ kind: z.literal('set_target'), seat: z.number().int().min(0).max(3) }).strict(),
+  z.object({ kind: z.literal('set_target'), seat: z.number().int().min(0).max(MAX_SEAT) }).strict(),
   z.object({ kind: z.literal('forfeit') }).strict(),
 ]);
 
-export const MODE_VALUES = ['duel', 'ffa3', 'ffa4', 'team2v2'] as const satisfies readonly Mode[];
+export const MODE_VALUES = ['duel', 'ffa3', 'ffa4', 'team2v2', 'ffa5', 'ffa6', 'team3v3'] as const satisfies readonly Mode[];
 
 export const roomConfigSchema = z
   .object({
@@ -29,6 +31,10 @@ export const roomConfigSchema = z
     windowSeconds: z.union([z.literal(10), z.literal(15), z.literal(25), z.literal(40), z.literal(60), z.null()]),
     timeoutPolicy: z.enum(['consume_one', 'end_turn']),
     allowDuplicates: z.boolean(),
+    /** Modo Treino [D do proprietário]: somente duelo; o assento 2 é ocupado pela IA do servidor. */
+    practice: z.boolean().optional(),
+    /** Dificuldade da IA do Treino (padrão: normal). */
+    practiceLevel: z.enum(['easy', 'normal', 'hard']).optional(),
   })
   .strict();
 
@@ -41,6 +47,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   windowSeconds: 25,
   timeoutPolicy: 'consume_one',
   allowDuplicates: false,
+  practice: false,
 };
 
 const actionId = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
@@ -50,7 +57,7 @@ export const clientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('ping'), id: z.number().int().min(0), clientTime: z.number() }).strict(),
   z.object({ t: z.literal('set_name'), name: z.string().min(1).max(MAX_NAME_LENGTH) }).strict(),
   z.object({ t: z.literal('set_config'), config: roomConfigSchema }).strict(),
-  z.object({ t: z.literal('take_seat'), seat: z.number().int().min(0).max(3).nullable() }).strict(),
+  z.object({ t: z.literal('take_seat'), seat: z.number().int().min(0).max(MAX_SEAT).nullable() }).strict(),
   z.object({ t: z.literal('ready'), ready: z.boolean() }).strict(),
   z.object({ t: z.literal('start') }).strict(),
   z.object({ t: z.literal('pick'), formIds: z.array(z.string().min(1).max(32)).max(2), confirm: z.boolean() }).strict(),
@@ -110,7 +117,7 @@ export type RoomPhase = 'lobby' | 'selection' | 'battle' | 'finished';
 export interface SeatView {
   seat: number;
   team: number;
-  occupant: { publicId: string; name: string; connected: boolean; ready: boolean } | null;
+  occupant: { publicId: string; name: string; connected: boolean; ready: boolean; bot?: boolean } | null;
 }
 
 export interface SelectionSeatView {

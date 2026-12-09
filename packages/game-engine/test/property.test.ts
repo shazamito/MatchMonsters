@@ -40,6 +40,29 @@ const TEAMS: Record<Mode, string[][]> = {
     ['blazebun', 'orbiton'],
     ['droplet', 'voidling'],
   ],
+  ffa5: [
+    ['ignix', 'bubblin'],
+    ['coilit', 'mossling'],
+    ['magmuru', 'krakenit'],
+    ['pebblor', 'sparkyx'],
+    ['phantix', 'frostip'],
+  ],
+  ffa6: [
+    ['emberpaw', 'shelloo'],
+    ['thornip', 'voltik'],
+    ['dreamlet', 'fungaloo'],
+    ['flarelisk', 'nimbus'],
+    ['cindrake', 'mistfin'],
+    ['sproutle', 'zappit'],
+  ],
+  team3v3: [
+    ['blazebun', 'orbiton'],
+    ['droplet', 'voidling'],
+    ['ignix', 'bubblin'],
+    ['coilit', 'mossling'],
+    ['magmuru', 'krakenit'],
+    ['pebblor', 'sparkyx'],
+  ],
 };
 
 export function checkInvariants(s: MatchState, events: GameEvent[]): void {
@@ -126,7 +149,7 @@ export function playScript(mode: Mode, seed: string, choices: number[], check = 
 }
 
 describe('propriedades do motor (sequências aleatórias de ações legais)', () => {
-  for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2'] as Mode[]) {
+  for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2', 'ffa5', 'ffa6', 'team3v3'] as Mode[]) {
     it(`invariantes em ${mode}`, () => {
       fc.assert(
         fc.property(fc.string({ minLength: 1, maxLength: 8 }), fc.array(fc.nat({ max: 10_000 }), { minLength: 30, maxLength: 160 }), (seed, choices) => {
@@ -150,7 +173,7 @@ describe('propriedades do motor (sequências aleatórias de ações legais)', ()
   });
 
   it('partidas completas terminam (sem cadeia interminável) e nunca registram incidente técnico', () => {
-    for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2'] as Mode[]) {
+    for (const mode of ['duel', 'ffa3', 'ffa4', 'team2v2', 'ffa5', 'ffa6', 'team3v3'] as Mode[]) {
       for (let i = 0; i < 6; i++) {
         const choices = Array.from({ length: 3000 }, (_, j) => (j * 7919 + i * 104729) % 9973);
         const { state } = playScript(mode, `full-${mode}-${i}`, choices, false);
