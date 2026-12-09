@@ -25,7 +25,9 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Testes executados, limitações transparentes | completo | — | abaixo |
 | Build, deploy documentado, sem segredos | completo | `DEPLOYMENT.md`, `wrangler.jsonc`, `apps/server/src/http.ts` | build ok; deploy em produção Cloudflare + `SESSION_SECRET` via `wrangler secret put`; validação HTTP/assets/WS/duelo em produção |
 
-Ausentes (fases posteriores): salas públicas/matchmaking, cenários além da Arena Clássica, som, contas TTApps. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Cenários (2026-12-09, [D] do proprietário): o duelo usa a tela em "palco" (`apps/web/src/ui/Arena.tsx`) com placar grande, TEMPO central, jogadas e monstros de pé no cenário; 6 locais originais em SVG (`apps/web/src/ui/Scene.tsx`: Rio das Pedras, Floresta Antiga, Cratera Ardente, Pico Gelado, Cânion Seco, Gruta de Cristal) × Dia/Entardecer/Noite × clima (chuva, tempestade, nevasca, cinzas, vaga-lumes, névoa, folhas, areia). Sorteio determinístico pelo `matchId`, com peso pelos elementos em campo; puramente cosmético. `?cena=rio-noite-chuva` força um cenário para conferência. Testes: `apps/web/test/scene.test.ts`.
+
+Ausentes (fases posteriores): salas públicas/matchmaking, som, contas TTApps. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Verificação executada
 

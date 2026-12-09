@@ -54,17 +54,17 @@ test('duelo completo entre duas pessoas com auditoria por replay', async ({ brow
   await expect(ana.locator('.board')).toBeVisible({ timeout: 20_000 });
   await expect(beto.locator('.board')).toBeVisible();
   const anaTurn = await ana
-    .locator('.turnbar.mine')
+    .locator('.hud-center.mine')
     .isVisible()
     .catch(() => false);
   const active = anaTurn ? ana : beto;
   const other = anaTurn ? beto : ana;
-  await expect(active.locator('.turnbar.mine')).toBeVisible();
+  await expect(active.locator('.hud-center.mine')).toBeVisible();
   await expect(active.locator('.board.live')).toBeVisible();
   await expect(active.locator('.board.waiting')).toHaveCount(0);
   await expect(other.locator('.board.waiting')).toBeVisible();
-  await expect(other.locator('.turn-wait-pill')).toBeVisible();
-  await expect(active.locator('.clock')).toHaveText(/^00:\d\d$/);
+  await expect(other.locator('.hud-status')).toHaveText(/^Turno de /);
+  await expect(active.locator('.hud-timer')).toHaveText(/^\d{1,2}$/);
 
   // Jogada válida pela dica (aparece após 9 s de inatividade): toque-toque nas duas gemas sugeridas.
   const hinted = active.locator('.tile.hinted');
