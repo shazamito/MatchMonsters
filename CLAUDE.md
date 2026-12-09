@@ -43,7 +43,7 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 6 humanos** (T
 - Sessões na nuvem não têm credenciais Cloudflare e não devem rodar `wrangler deploy`. O Actions usa os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do repositório.
 - Nunca diga que publicou sem conferir o run: `gh run list -R shazamito/MatchMonsters --workflow deploy-match-monsters.yml --limit 1` (status `completed`/`success`). Se falhar, relate o erro do log (`gh run view <id> --log-failed`).
 - Emergência no PC do proprietário (com `wrangler login`): `npm run build` na raiz, depois `npx wrangler deploy` em `apps/server`.
-- Os outros apps da suíte (portal, Scotland Yard, Não Pode) ficam em `shazamito/ScotlandYard`, com o mesmo padrão (`deploy-<app>.yml`).
+- Os outros apps da suíte têm repositório próprio com o mesmo padrão (`deploy-<app>.yml`): portal em `shazamito/TTApps` (que liga todos os jogos como submódulos em `jogos/`), `shazamito/ScotlandYard`, `shazamito/NaoPode`, `shazamito/ImagemEAcao`, `shazamito/Perfil8`.
 
 ## Fluxo
 Trabalhe em incrementos verticais testáveis; rode `npm run ci` antes de commitar. Atualize `docs/IMPLEMENTATION_STATUS.md` e `docs/KNOWN_ISSUES.md` ao concluir etapas. Não faça force-push nem publique produção sem autorização.
