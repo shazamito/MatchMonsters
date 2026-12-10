@@ -193,12 +193,13 @@ describe('efeitos, escudos e status', () => {
     const hpBefore = r.state.players[1]!.hp;
     const t = resolveSystem(r.state, { kind: 'timeout', windowId: r.state.window.id }, CATALOG, `b${n++}`);
     expect(t.state.players[1]!.hp).toBe(hpBefore);
-    // Ação manual válida de B (combinação elétrica): queima exatamente 2 antes da resolução.
+    // Ação manual válida de B (combinação elétrica): queima exatamente a magnitude do catálogo antes da resolução.
     const b = withBoard(t.state, triple('L', 'FWP'));
     const hit = mustAct(b, 1, SWAP);
     const burn = ofType(hit.events, 'DAMAGE').filter((d) => d.kind === 'status' && d.target === 1);
+    const burnEff = CATALOG.forms.ignix!.abilities.find((a) => a.key === 'ignix.sec')!.effects[0] as { magnitude: number };
     expect(burn).toHaveLength(1);
-    expect(burn[0]!.applied).toBe(2);
+    expect(burn[0]!.applied).toBe(burnEff.magnitude);
   });
 
   it('escudo consumido inicia a recarga integral quando o último vínculo termina', () => {

@@ -2,6 +2,13 @@
 
 ## Não publicado
 
+### Balanceamento (auditoria mm-audit-v1, 2026-12-10, aplicado a pedido do proprietário)
+- Droplet/Tsunamorph: primária 9/12 → 8/11.
+- Ignix/Infernox: primária 10/13 → 9/12 e queimadura 2/3 → 1/2.
+- Fungaloo/Mycorrex: dano base 7/9 → 9/11 (bônus por esporo intacto).
+- Frostip/Glacior: primária 9/12 → 10/13.
+- Equipes 2x2: o primeiro turno da partida (1º jogador da equipe que abre) tem 1 ação; capacidade continua 2.
+
 ### Adicionado
 - Partidas de até 6 jogadores (pedido do proprietário): modos FFA5, FFA6 e Equipes 3x3 no motor, protocolo (assentos 0–5), servidor, lobby e batalha (rivais em duas colunas no PC e três por linha no celular).
 

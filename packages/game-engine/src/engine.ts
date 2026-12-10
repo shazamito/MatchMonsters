@@ -538,6 +538,8 @@ function startTurn(ctx: Ctx, seat: number): void {
   s.turn.globalTurn += 1;
   s.turn.turnId += 1;
   p.actions.available = p.actions.capacity;
+  // Equipes 2x2: o turno global inicial (1º assento da equipe que abre) tem 1 ação; capacidade segue 2 (bônus 4+ legal).
+  if (s.turn.globalTurn === 1 && s.config.mode === 'team2v2') p.actions.available = Math.min(p.actions.available, 1);
   p.actions.manualThisTurn = 0;
   p.actions.normalBonusUsed = false;
   p.actions.matchBonusGrantsThisTurn = 0;

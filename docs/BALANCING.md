@@ -64,6 +64,11 @@ Resultado: [simulation/balance-report.md](simulation/balance-report.md).
 |---|---|---|---|
 | Sparkyx / Thunderix | Arco Voltaico/Trovejante: gatilho de **linha de 5 → linha de 4**; dano 5 → 2×2 golpes (evol. 7 → 3×2) | passiva disparou **0,02** vez por assento/partida (smoke `mm-sim-v1`, n=162 assentos): passiva morta | **0,71** vez por assento/partida na mesma semente. Duelo 58,9% → 62,5% (ICs sobrepostos, n=56). No holdout 47,3% (IC 36,3–58,5%) e na triagem 10k pré-Magmuru 48,6% (IC 44,9–52,3%, n=712): sem evidência de excesso |
 | Magmuru / Volcanor | Erupção/Grande Erupção: **1 → 2 de dano por gema própria** destruída | duelo focado (n=1200, `focus-v1`): **44,1%** (IC 41,3–46,9%). Triagem 10k pré-ajuste: 43,2% (IC 39,7–46,9%, n=724). A Erupção consome as próprias gemas de fogo (combustível de mana) sem crédito proporcional | mesmo foco e semente: **49,1%** (IC 46,3–51,9%). Duração das partidas igual (P50 9 → 8, P95 12 → 12). Dano máximo por ação raiz 58 nas duas rodadas (ver nota de burst no relatório). Triagem 10k final (mesma semente da pré-ajuste): **48,1%** (IC 44,5–51,7%, n=724) |
+| Droplet / Tsunamorph | primária 9/12 → 8/11 | duelo cenário 57,1% (holdout mm-audit-v1, 4000 partidas) | 52,6% |
+| Ignix / Infernox | primária 10/13 → 9/12 e queimadura 2/3 → 1/2 | 57,3% (follow-up, 4000 partidas) | 51,1%; 7 modos entre −1,4 e −6,2 pp, sem piora de qualidade |
+| Fungaloo / Mycorrex | dano base 7/9 → 9/11 | 43,2% | 49,2%; melhora nos 7 modos |
+| Frostip / Glacior | primária 9/12 → 10/13 | 41,1% | 44,9% (passiva linha 3 não teve efeito) |
+| Abertura 2x2 | 1 ação no turno global inicial | equipe que abre 55,2% | 51,0% |
 
 Os resultados após os dois ajustes (smoke, holdout e triagem 10k finais) estão em [SIMULATION_REPORT.md](SIMULATION_REPORT.md#resultados-finais).
 
