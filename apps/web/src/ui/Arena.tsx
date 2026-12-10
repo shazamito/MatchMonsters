@@ -227,7 +227,7 @@ function Figure({
       <div className="fig-badge-slot">{badge}</div>
       <button className="fig-art" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}${m.stage === 2 ? ' (evoluído)' : ''}`}>
         <span className="fig-plat" aria-hidden="true" />
-        <MonsterArt art={f.art} stage={m.stage} />
+        <MonsterArt form={f} />
         {m.charges > 0 ? <span className="fig-charges">{m.charges}</span> : null}
       </button>
       <div className="fig-mana" aria-label={`${f.name}: mana ${m.mana} de ${cost}`} title={`${f.name} · ${f.primary.name}: ${m.mana}/${cost} mana`}>

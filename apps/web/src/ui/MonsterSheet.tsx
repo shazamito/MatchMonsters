@@ -13,7 +13,7 @@ function FormBlock({ f, level }: { f: FormDef; level: 1 | 2 | 3 }) {
     <section className="sheet-form">
       <header className="sheet-head">
         <div className="sheet-art">
-          <MonsterArt art={f.art} stage={f.stage} label={f.name} />
+          <MonsterArt form={f} label={f.name} />
         </div>
         <div>
           <h3>
