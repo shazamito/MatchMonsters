@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createMatch, DEFAULT_CONFIG, publicView } from '@mm/engine';
 import { CATALOG } from '@mm/content';
 import { biomeToBattleTrack, computeBattleIntensity, noteToHz, TRACKS, type SectionData, type TrackId } from '../src/audio/tracks.ts';
+import { computeBattleMood } from '../src/audio/mood.ts';
+import { musicCueFor } from '../src/audio/cues.ts';
 
 function checkSection(name: string, s: SectionData, requireStrings: boolean) {
   expect(s.steps, `${name} steps`).toBeGreaterThan(0);
@@ -20,7 +22,7 @@ function checkSection(name: string, s: SectionData, requireStrings: boolean) {
   }
 }
 
-describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
+describe('trilha sonora adaptativa (chiptune de RPG portátil, composição original)', () => {
   it('converte notas musicais para Hz corretamente', () => {
     expect(noteToHz('A4')).toBeCloseTo(440, 2);
     expect(noteToHz('C4')).toBeCloseTo(261.63, 1);
@@ -54,7 +56,7 @@ describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
     expect(biomeToBattleTrack('gruta', 'trainer')).toBe('trainer');
   });
 
-  it('calcula intensidade 0 (abertura), 1 (evoluído/rodada 8+) e 2 (vida <= 30% ou pressão)', () => {
+  it('humor da batalha: abertura calma, aquecida, reta final, placar, vez e relógio', () => {
     const { state } = createMatch(
       {
         matchId: 'music-test',
@@ -70,6 +72,10 @@ describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
     );
     const v0 = publicView(state, 0);
     expect(computeBattleIntensity(v0)).toBe(0);
+    const calm = computeBattleMood(v0, 0);
+    expect(calm.balance).toBe(0);
+    expect(calm.pinch).toBe(false);
+    expect(calm.myTurn).toBe(v0.turn.seat === 0);
 
     const vEvo = structuredClone(v0);
     vEvo.players[0]!.monsters[0]!.stage = 2;
@@ -79,12 +85,36 @@ describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
     vLate.turn.round = 8;
     expect(computeBattleIntensity(vLate)).toBe(1);
 
+    // Rival quase derrotado: reta final, e eu estou vencendo (camada de brilho).
     const vLow = structuredClone(v0);
     vLow.players[1]!.hp = Math.floor(vLow.players[1]!.maxHp * 0.25);
     expect(computeBattleIntensity(vLow)).toBe(2);
+    expect(computeBattleMood(vLow, 0).balance).toBeGreaterThan(0.5);
+    expect(computeBattleMood(vLow, 1).balance).toBeLessThan(-0.5);
+    expect(computeBattleMood(vLow, 1).danger).toBe(true);
+    expect(computeBattleMood(vLow, 0).danger).toBe(false);
 
     const vPressure = structuredClone(v0);
     (vPressure as { pressurePct?: number }).pressurePct = 60;
     expect(computeBattleIntensity(vPressure)).toBe(2);
+
+    // Relógio: urgência só na sua vez, nos últimos segundos, e nunca em sala sem limite.
+    const timing = { windowId: 1, seat: 0, openedAt: 0, deadlineAt: 25_000, durationMs: 25_000, unlimited: false };
+    expect(computeBattleMood(v0, 0, timing, 5_000).urgency).toBe(0);
+    const late = computeBattleMood(v0, 0, timing, 22_500).urgency;
+    expect(late).toBeGreaterThan(0.5);
+    expect(computeBattleMood(v0, 0, timing, 24_900).urgency).toBeGreaterThan(late);
+    expect(computeBattleMood(v0, 1, timing, 24_900).urgency).toBe(0);
+    expect(computeBattleMood(v0, 1, timing, 24_900).myTurn).toBe(false);
+    expect(computeBattleMood(v0, 0, { ...timing, unlimited: true }, 24_900).urgency).toBe(0);
+  });
+
+  it('lances da partida viram destaques musicais', () => {
+    const base = { id: 1, root: 'r', cascade: 0 };
+    expect(musicCueFor({ ...base, type: 'EVOLVED', seat: 0, slot: 0, from: 'a', to: 'b' }, 0)).toBe('big');
+    expect(musicCueFor({ ...base, cascade: 2, type: 'MATCH_FOUND', seat: 0, cat: 'fruit', tiles: [], maxLine: 3, size: 3, source: 'natural' } as never, 0)).toBe('cascade');
+    expect(musicCueFor({ ...base, type: 'MATCH_FOUND', seat: 0, cat: 'fruit', tiles: [], maxLine: 3, size: 3, source: 'swap' } as never, 0)).toBeNull();
+    expect(musicCueFor({ ...base, type: 'TURN_STARTED', seat: 1, ownTurnNo: 1, round: 1, turnId: 1 }, 0)).toBeNull();
+    expect(musicCueFor({ ...base, type: 'TURN_STARTED', seat: 0, ownTurnNo: 1, round: 1, turnId: 1 }, 0)).toBe('turn');
   });
 });

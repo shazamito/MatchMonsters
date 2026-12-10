@@ -1,10 +1,22 @@
 import { TRACKS, noteToHz, type BattleIntensity, type ChordEvent, type DrumHit, type NoteEvent, type SectionData, type TimbrePreset, type TrackId } from './tracks.ts';
+import { CALM_MOOD, type BattleMood } from './mood.ts';
+
+/** Camadas mixadas separadamente: a batalha abre/fecha camadas sem nunca parar o groove. */
+type Layer = 'lead' | 'harmony' | 'strings' | 'pad' | 'bass' | 'drums' | 'pulse' | 'sparkle' | 'heart' | 'stinger';
+const LAYERS: readonly Layer[] = ['lead', 'harmony', 'strings', 'pad', 'bass', 'drums', 'pulse', 'sparkle', 'heart', 'stinger'];
+
+import type { MusicCue } from './cues.ts';
+
+/** Prioridade dos destaques (o mais forte vence quando dois caem no mesmo tempo). */
+const CUE_RANK: Record<MusicCue, number> = { turn: 1, cascade: 2, hit: 3, big: 4 };
 
 interface DesiredState {
   enabled: boolean;
   volume: number;
   track: TrackId;
   intensity: BattleIntensity;
+  /** Estado contínuo da batalha (só nas faixas de batalha). */
+  mood?: BattleMood;
 }
 
 interface IndexedSection {
@@ -64,6 +76,12 @@ class SoundtrackEngine {
   private unlocked = false;
   private unlockBound = false;
   private fadeTimer: number | null = null;
+  private layerDry = new Map<Layer, GainNode>();
+  private layerWet = new Map<Layer, GainNode>();
+  /** Multiplicador de andamento: só muda no início de cada compasso (o groove nunca tropeça). */
+  private tempoMult = 1;
+  private curChord: number[] = [];
+  private pendingCue: MusicCue | null = null;
 
   private desired: DesiredState = {
     enabled: false,
@@ -157,6 +175,18 @@ class SoundtrackEngine {
       panL.connect(this.masterFilter);
       panR.connect(this.masterFilter);
 
+      for (const layer of LAYERS) {
+        const dry = ctx.createGain();
+        const wet = ctx.createGain();
+        const init = layer === 'pulse' || layer === 'sparkle' || layer === 'heart' ? 0 : 1;
+        dry.gain.value = init;
+        wet.gain.value = init;
+        dry.connect(this.dryBus);
+        wet.connect(this.wetSend);
+        this.layerDry.set(layer, dry);
+        this.layerWet.set(layer, wet);
+      }
+
       this.masterFilter.connect(this.compressor);
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(ctx.destination);
@@ -227,6 +257,13 @@ class SoundtrackEngine {
   public sync(next: DesiredState): void {
     const trackChanged = next.track !== this.desired.track;
     const wasEnabled = this.desired.enabled;
+    const sameOutput = !trackChanged && wasEnabled === next.enabled && this.desired.volume === next.volume;
+    if (sameOutput && this.ctx && (this.timer !== null || this.fadeTimer !== null)) {
+      // Só o humor mudou (chamado várias vezes por segundo na batalha): ajusta a mixagem e segue tocando.
+      this.desired = { ...next, volume: this.desired.volume };
+      this.updateMix(this.ctx.currentTime);
+      return;
+    }
     this.desired = {
       ...next,
       volume: Math.max(0, Math.min(1, next.volume)),
@@ -273,11 +310,62 @@ class SoundtrackEngine {
     if (!this.unlocked && this.ctx.state === 'suspended') return;
     if (this.playingTrack !== this.desired.track) this.switchTrack(this.desired.track);
     const now = this.ctx.currentTime;
-    const cutoff = this.desired.intensity === 2 ? 7400 : this.desired.intensity === 1 ? 5800 : 4600;
-    this.masterFilter.frequency.setTargetAtTime(cutoff, now, 0.08);
+    this.updateMix(now);
     this.masterGain.gain.cancelScheduledValues(now);
     this.masterGain.gain.setTargetAtTime(this.desired.volume * 0.42, now, 0.06);
     this.startScheduler();
+  }
+
+  private isBattleTrack(track: TrackId | null = this.playingTrack): boolean {
+    if (!track) return false;
+    const t = TRACKS[track].timbre;
+    return t === 'battle_brass' || t === 'battle_rock' || t === 'battle_epic';
+  }
+
+  private mood(): BattleMood {
+    return this.isBattleTrack(this.desired.track) ? (this.desired.mood ?? CALM_MOOD) : CALM_MOOD;
+  }
+
+  /** Mixagem adaptativa: alvos suaves por camada a partir do humor da batalha. */
+  private updateMix(now: number): void {
+    if (!this.ctx || !this.masterFilter) return;
+    const battle = this.isBattleTrack(this.desired.track);
+    const m = this.mood();
+    const t = m.tension;
+    const target: Record<Layer, number> = battle
+      ? {
+          lead: m.myTurn ? 1 : 0.72,
+          harmony: m.myTurn ? 0.85 : 1.15,
+          strings: 0.55 + 0.55 * t,
+          pad: 0.95 - 0.3 * t,
+          bass: 1,
+          drums: 0.9 + 0.15 * t,
+          pulse: m.urgency > 0 ? 0.35 + 0.65 * m.urgency : 0,
+          sparkle: m.balance > 0.15 ? Math.min(1, (m.balance - 0.15) / 0.6) : 0,
+          heart: m.danger ? 1 : 0,
+          stinger: 1,
+        }
+      : { lead: 1, harmony: 1, strings: 1, pad: 1, bass: 1, drums: 1, pulse: 0, sparkle: 0, heart: 0, stinger: 1 };
+    for (const layer of LAYERS) {
+      const tc = layer === 'pulse' ? 0.12 : 0.45;
+      this.layerDry.get(layer)?.gain.setTargetAtTime(target[layer], now, tc);
+      this.layerWet.get(layer)?.gain.setTargetAtTime(target[layer], now, tc);
+    }
+    // Brilho: abre o filtro conforme a tensão; perdendo, a mixagem fica um pouco mais escura.
+    const cutoff = battle ? 4300 + 3600 * t + 900 * m.urgency - (m.balance < -0.3 ? 700 : 0) : 4600;
+    this.masterFilter.frequency.setTargetAtTime(cutoff, now, 0.25);
+  }
+
+  /** Andamento-alvo: acelera de leve com a tensão, a reta final e o relógio acabando. */
+  private targetTempo(): number {
+    if (!this.isBattleTrack()) return 1;
+    const m = this.mood();
+    return 1 + 0.045 * m.tension + (m.pinch ? 0.025 : 0) + 0.03 * m.urgency;
+  }
+
+  public cue(kind: MusicCue): void {
+    if (!this.desired.enabled || !this.isBattleTrack()) return;
+    if (!this.pendingCue || CUE_RANK[kind] >= CUE_RANK[this.pendingCue]) this.pendingCue = kind;
   }
 
   private startScheduler(): void {
@@ -304,19 +392,21 @@ class SoundtrackEngine {
 
   private stepDuration(): number {
     const spec = TRACKS[this.playingTrack!];
-    const mult = this.desired.intensity === 2 ? 1.09 : this.desired.intensity === 1 ? 1.03 : 1;
-    return 60 / (spec.bpm * mult) / 4;
+    return 60 / (spec.bpm * this.tempoMult) / 4;
   }
 
   private scheduleStep(at: number): void {
     const trackId = this.playingTrack!;
     const spec = TRACKS[trackId];
     const sec = this.getSection(trackId, this.inIntro) ?? this.getSection(trackId, false)!;
+    if (this.step % 16 === 0) this.tempoMult = this.targetTempo();
     const stepDur = this.stepDuration();
     const intensity = this.desired.intensity;
     const i = this.step;
 
-    const isBattle = spec.timbre === 'battle_brass' || spec.timbre === 'battle_rock' || spec.timbre === 'battle_epic';
+    const isBattle = this.isBattleTrack(trackId);
+    const chordNow = sec.chords.get(i);
+    if (chordNow?.[0]) this.curChord = chordNow[0].notes.map(noteToHz);
 
     // 1. Lead principal (Guitarra Overdrive / Metais de Boss ou Flauta de aventura)
     const leads = sec.lead.get(i);
@@ -325,7 +415,7 @@ class SoundtrackEngine {
         const dur = Math.max(0.05, ev.dur * stepDur * 0.94);
         this.playLead(noteToHz(ev.note), at, dur, spec.timbre, (ev.vel ?? 1) * (isBattle ? 0.24 : 0.21), intensity);
         if (isBattle && intensity >= 1 && ev.dur >= 3) {
-          this.playBossPiano(noteToHz(ev.note) * 2, at, Math.min(0.2, dur * 0.55), intensity === 2 ? 0.065 : 0.04, 0.22);
+          this.playBossPiano(noteToHz(ev.note) * 2, at, Math.min(0.2, dur * 0.55), intensity === 2 ? 0.065 : 0.04, 0.22, 'lead');
         }
       }
     }
@@ -347,7 +437,7 @@ class SoundtrackEngine {
       for (const ev of strs) {
         const dur = Math.max(0.04, ev.dur * stepDur * 0.85);
         if (isBattle) {
-          this.playBossPiano(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32);
+          this.playBossPiano(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32, 'strings');
         } else {
           this.playStringHit(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32);
         }
@@ -388,6 +478,8 @@ class SoundtrackEngine {
       this.playHat(at, 0.032, false);
     }
 
+    if (isBattle) this.scheduleAdaptive(at, stepDur, i);
+
     this.step += 1;
     if (this.step >= sec.steps) {
       this.step = 0;
@@ -396,19 +488,127 @@ class SoundtrackEngine {
     this.nextTime += stepDur;
   }
 
-  private route(node: AudioNode, wetAmount: number, pan = 0): void {
+  /**
+   * Camadas adaptativas sobre o arranjo da faixa (todas no mesmo grid de semicolcheias):
+   * - pulse: relógio "tic-tac" que acelera nos últimos segundos da sua ação;
+   * - sparkle: arpejo de sinos brilhante quando você está na frente;
+   * - heart: batimento grave quando a sua vida está crítica;
+   * - stinger: destaques de lance (cascata, golpe, evolução) encaixados no próximo tempo.
+   */
+  private scheduleAdaptive(at: number, stepDur: number, i: number): void {
+    const m = this.mood();
+    const live = (layer: Layer, wanted: boolean) => wanted || (this.layerDry.get(layer)?.gain.value ?? 0) > 0.01;
+
+    if (live('pulse', m.urgency > 0)) {
+      const fast = m.urgency > 0.55;
+      if (i % 4 === 0) this.playBlip(i % 8 === 0 ? 1568 : 1175, at, 0.05, 0.11);
+      else if (fast && i % 2 === 0) this.playBlip(1175, at, 0.035, 0.06);
+      else if (m.urgency > 0.85) this.playBlip(2093, at, 0.02, 0.035);
+      if (i % 8 === 4 && this.curChord[0]) this.playBass(this.curChord[0] / 2, at, stepDur * 2, 0.16, 'pulse');
+    }
+
+    if (live('sparkle', m.balance > 0.15) && i % 2 === 0 && this.curChord.length > 0) {
+      const pat = [0, 1, 2, 1, 0, 2, 1, 2];
+      const n = this.curChord[pat[(i / 2) % pat.length]! % this.curChord.length]!;
+      this.playBell(n * 4, at, 0.32, 0.05);
+    }
+
+    if (live('heart', m.danger) && (i % 16 === 0 || i % 16 === 3)) {
+      this.playKick(at, i % 16 === 0 ? 0.5 : 0.34, 'heart', 58);
+    }
+
+    if (this.pendingCue && i % 2 === 0) {
+      const cue = this.pendingCue;
+      if (cue === 'turn' && i % 4 !== 0) return;
+      this.pendingCue = null;
+      this.fireCue(cue, at, stepDur);
+    }
+  }
+
+  private fireCue(cue: MusicCue, at: number, stepDur: number): void {
+    const chord = this.curChord.length > 0 ? this.curChord : [261.63, 329.63, 392];
+    if (cue === 'turn') {
+      this.playCrash(at, 'stinger', 0.1);
+      return;
+    }
+    if (cue === 'cascade') {
+      this.playTom(at, 225, 130, 'stinger');
+      this.playTom(at + stepDur, 165, 96, 'stinger');
+      this.playTom(at + stepDur * 2, 120, 72, 'stinger');
+      return;
+    }
+    this.playCrash(at, 'stinger', cue === 'big' ? 0.17 : 0.12);
+    for (const f of chord) this.playHarmonyBrass(f * 2, at, stepDur * (cue === 'big' ? 3 : 1.6), cue === 'big' ? 0.085 : 0.06, 0, 'stinger');
+    if (cue === 'big') {
+      // Floreio ascendente em semicolcheias sobre o acorde atual.
+      const run = [chord[0]!, chord[1 % chord.length]!, chord[2 % chord.length]!, chord[0]! * 2];
+      run.forEach((f, k) => this.playBossPiano(f * 2, at + stepDur * (k + 3), stepDur * 0.9, 0.09, 0.15, 'stinger'));
+      this.playKick(at, 0.45, 'stinger');
+    }
+  }
+
+  private playBlip(freq: number, at: number, dur: number, peak: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, at);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(peak, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(g);
+    this.route(g, 0.1, 0.12, 'pulse');
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    osc.start(at);
+    osc.stop(at + dur + 0.01);
+  }
+
+  private playBell(freq: number, at: number, dur: number, peak: number): void {
+    const ctx = this.ctx!;
+    const a = ctx.createOscillator();
+    const b = ctx.createOscillator();
+    const bg = ctx.createGain();
+    const g = ctx.createGain();
+    a.type = 'sine';
+    b.type = 'sine';
+    a.frequency.setValueAtTime(freq, at);
+    b.frequency.setValueAtTime(freq * 3.01, at);
+    bg.gain.value = 0.25;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(peak, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    a.connect(g);
+    b.connect(bg);
+    bg.connect(g);
+    this.route(g, 0.5, -0.35, 'sparkle');
+    a.onended = () => {
+      a.disconnect();
+      b.disconnect();
+      bg.disconnect();
+      g.disconnect();
+    };
+    a.start(at);
+    b.start(at);
+    a.stop(at + dur + 0.01);
+    b.stop(at + dur + 0.01);
+  }
+
+  private route(node: AudioNode, wetAmount: number, pan: number, layer: Layer): void {
     let target: AudioNode = node;
     if (pan !== 0) {
       const p = this.makePanner(pan);
       node.connect(p);
       target = p;
     }
-    target.connect(this.dryBus!);
+    target.connect(this.layerDry.get(layer) ?? this.dryBus!);
     if (wetAmount > 0) {
       const s = this.ctx!.createGain();
       s.gain.value = wetAmount;
       target.connect(s);
-      s.connect(this.wetSend!);
+      s.connect(this.layerWet.get(layer) ?? this.wetSend!);
     }
   }
 
@@ -475,7 +675,7 @@ class SoundtrackEngine {
     gain.gain.linearRampToValueAtTime(peak * 0.84, sustainAt);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.025);
 
-    this.route(gain, isSoft ? 0.45 : 0.34, 0);
+    this.route(gain, isSoft ? 0.45 : 0.34, 0, 'lead');
 
     oscA.onended = () => {
       oscA.disconnect();
@@ -493,8 +693,8 @@ class SoundtrackEngine {
     oscB.stop(at + dur + 0.04);
   }
 
-  /** Piano/cravo percussivo estilo Cynthia / Final Boss em semicolcheias contínuas. */
-  private playBossPiano(freq: number, at: number, dur: number, peak: number, pan: number): void {
+  /** Piano/cravo percussivo em semicolcheias contínuas. */
+  private playBossPiano(freq: number, at: number, dur: number, peak: number, pan: number, layer: Layer): void {
     const ctx = this.ctx!;
     const body = ctx.createOscillator();
     const edge = ctx.createOscillator();
@@ -522,7 +722,7 @@ class SoundtrackEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, at + envDur);
 
     filt.connect(gain);
-    this.route(gain, 0.34, pan);
+    this.route(gain, 0.34, pan, layer);
     body.onended = () => {
       body.disconnect();
       edge.disconnect();
@@ -536,7 +736,7 @@ class SoundtrackEngine {
     edge.stop(at + envDur + 0.015);
   }
 
-  private playHarmonyBrass(freq: number, at: number, dur: number, peak: number, pan: number): void {
+  private playHarmonyBrass(freq: number, at: number, dur: number, peak: number, pan: number, layer: Layer = 'harmony'): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
     const filt = ctx.createBiquadFilter();
@@ -557,7 +757,7 @@ class SoundtrackEngine {
 
     osc.connect(filt);
     filt.connect(gain);
-    this.route(gain, 0.32, pan);
+    this.route(gain, 0.32, pan, layer);
     osc.onended = () => {
       osc.disconnect();
       filt.disconnect();
@@ -584,7 +784,7 @@ class SoundtrackEngine {
 
     osc.connect(filt);
     filt.connect(gain);
-    this.route(gain, 0.28, pan);
+    this.route(gain, 0.28, pan, 'strings');
     osc.onended = () => {
       osc.disconnect();
       filt.disconnect();
@@ -629,7 +829,7 @@ class SoundtrackEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.03);
 
     filt.connect(gain);
-    this.route(gain, 0.38, 0);
+    this.route(gain, 0.38, 0, 'pad');
 
     oscs[0]!.onended = () => {
       oscs.forEach((o) => o.disconnect());
@@ -642,7 +842,7 @@ class SoundtrackEngine {
     });
   }
 
-  private playBass(freq: number, at: number, dur: number, peak: number): void {
+  private playBass(freq: number, at: number, dur: number, peak: number, layer: Layer = 'bass'): void {
     const ctx = this.ctx!;
     const sub = ctx.createOscillator();
     const pluck = ctx.createOscillator();
@@ -669,7 +869,7 @@ class SoundtrackEngine {
     gain.gain.linearRampToValueAtTime(peak * 0.72, at + dur * 0.65);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.015);
 
-    this.route(gain, 0.04, 0);
+    this.route(gain, 0.04, 0, layer);
     sub.onended = () => {
       sub.disconnect();
       pluck.disconnect();
@@ -683,17 +883,17 @@ class SoundtrackEngine {
     pluck.stop(at + dur + 0.025);
   }
 
-  private playKick(at: number): void {
+  private playKick(at: number, peak = 0.45, layer: Layer = 'drums', startHz = 175): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(175, at);
-    osc.frequency.exponentialRampToValueAtTime(42, at + 0.085);
-    g.gain.setValueAtTime(0.45, at);
+    osc.frequency.setValueAtTime(startHz, at);
+    osc.frequency.exponentialRampToValueAtTime(Math.min(42, startHz * 0.6), at + 0.085);
+    g.gain.setValueAtTime(peak, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
     osc.connect(g);
-    this.route(g, 0.03, 0);
+    this.route(g, 0.03, 0, layer);
     osc.onended = () => {
       osc.disconnect();
       g.disconnect();
@@ -714,7 +914,7 @@ class SoundtrackEngine {
     bGain.gain.setValueAtTime(0.14, at);
     bGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
     body.connect(bGain);
-    this.route(bGain, 0.14, 0.04);
+    this.route(bGain, 0.14, 0.04, 'drums');
 
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
@@ -727,7 +927,7 @@ class SoundtrackEngine {
     nGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
     src.connect(bp);
     bp.connect(nGain);
-    this.route(nGain, 0.22, -0.04);
+    this.route(nGain, 0.22, -0.04, 'drums');
 
     src.onended = () => {
       body.disconnect();
@@ -756,7 +956,7 @@ class SoundtrackEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, at + len);
     src.connect(hp);
     hp.connect(g);
-    this.route(g, 0.16, 0.2);
+    this.route(g, 0.16, 0.2, 'drums');
     src.onended = () => {
       src.disconnect();
       hp.disconnect();
@@ -766,7 +966,7 @@ class SoundtrackEngine {
     src.stop(at + len + 0.01);
   }
 
-  private playCrash(at: number): void {
+  private playCrash(at: number, layer: Layer = 'drums', peak = 0.15): void {
     if (!this.noiseBuf) return;
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
@@ -775,11 +975,11 @@ class SoundtrackEngine {
     hp.type = 'highpass';
     hp.frequency.setValueAtTime(4200, at);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.15, at);
+    g.gain.setValueAtTime(peak, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
     src.connect(hp);
     hp.connect(g);
-    this.route(g, 0.45, -0.25);
+    this.route(g, 0.45, -0.25, layer);
     src.onended = () => {
       src.disconnect();
       hp.disconnect();
@@ -789,7 +989,7 @@ class SoundtrackEngine {
     src.stop(at + 0.44);
   }
 
-  private playTom(at: number, startHz: number, endHz: number): void {
+  private playTom(at: number, startHz: number, endHz: number, layer: Layer = 'drums'): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -799,7 +999,7 @@ class SoundtrackEngine {
     g.gain.setValueAtTime(0.24, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
     osc.connect(g);
-    this.route(g, 0.2, startHz > 180 ? -0.18 : 0.18);
+    this.route(g, 0.2, startHz > 180 ? -0.18 : 0.18, layer);
     osc.onended = () => {
       osc.disconnect();
       g.disconnect();
@@ -817,4 +1017,9 @@ export function unlockSoundtrack(): void {
 
 export function syncSoundtrack(state: DesiredState): void {
   engine.sync(state);
+}
+
+/** Destaque musical de um lance (encaixado no próximo tempo; ignorado fora da batalha). */
+export function cueSoundtrack(kind: MusicCue): void {
+  engine.cue(kind);
 }
