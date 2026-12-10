@@ -1,10 +1,13 @@
 import { TRACKS, type BattleIntensity, type TrackId } from './tracks.ts';
+import type { BattleMood } from './mood.ts';
+import type { MusicCue } from './cues.ts';
 
 interface DesiredState {
   enabled: boolean;
   volume: number;
   track: TrackId;
   intensity: BattleIntensity;
+  mood?: BattleMood;
 }
 
 interface FadeTarget {
@@ -176,7 +179,10 @@ class SoundtrackEngine {
     if (!this.desired.enabled) {
       for (const [id, audio] of this.audios.entries()) {
         if (!audio.paused || audio.volume > 0) {
-          this.setFade(id, 0, MUTE_FADE_TICKS, false);
+          const existing = this.fades.get(id);
+          if (!existing || existing.target !== 0) {
+            this.setFade(id, 0, MUTE_FADE_TICKS, false);
+          }
         }
       }
       return;
@@ -214,16 +220,27 @@ class SoundtrackEngine {
       return;
     }
 
-    // Mesma faixa ativa: garante reprodução se estava pausada (ex.: após desmutar ou voltar à aba) e ajusta volume.
-    if (nextAudio.paused) {
+    // Mesma faixa ativa: garante reprodução se estava pausada e só agenda fade se o volume alvo mudou.
+    const wasPaused = nextAudio.paused;
+    if (wasPaused) {
       this.startPlayback(nextAudio);
     }
     for (const [id, audio] of this.audios.entries()) {
       if (id !== nextId && (!audio.paused || audio.volume > 0)) {
-        this.setFade(id, 0, CROSSFADE_TICKS, true);
+        const existing = this.fades.get(id);
+        if (!existing || existing.target !== 0) {
+          this.setFade(id, 0, CROSSFADE_TICKS, true);
+        }
       }
     }
-    this.setFade(nextId, target, VOL_FADE_TICKS, false);
+    const pending = this.fades.get(nextId);
+    if (pending) {
+      if (Math.abs(pending.target - target) >= 0.005) {
+        this.setFade(nextId, target, VOL_FADE_TICKS, false);
+      }
+    } else if (wasPaused || Math.abs(nextAudio.volume - target) >= 0.005) {
+      this.setFade(nextId, target, VOL_FADE_TICKS, false);
+    }
   }
 
   unlock(): void {
@@ -241,6 +258,7 @@ class SoundtrackEngine {
       volume: vol,
       track: next.track,
       intensity: next.intensity,
+      mood: next.mood,
     };
     this.applyDesired();
   }
@@ -254,4 +272,9 @@ export function unlockSoundtrack(): void {
 
 export function syncSoundtrack(state: DesiredState): void {
   engine.sync(state);
+}
+
+/** Compatibilidade com room.ts: destaques opcionais sem interromper o streaming MP3. */
+export function cueSoundtrack(_cue: MusicCue): void {
+  void _cue;
 }

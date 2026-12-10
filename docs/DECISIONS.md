@@ -39,6 +39,7 @@ Cada decisão é provisória, reversível e ligada a código/teste. Formato: dec
 23. **Gemas com silhuetas distintas por elemento** (hexágono, gota, quadrado facetado, octógono, losango, cacho) — legível para daltonismo.
 24. **Histórico explicável gerado dos eventos** (resumido/detalhado) e ficha em três níveis (Resumo/Detalhes/Cálculos com o modelo [H]).
 25. **Tela de batalha com monstros em destaque** (2026-12, pedido do proprietário) — no PC os monstros ficam nas laterais de um tabuleiro menor; no celular, num palco acima dele; habilidades com estado sempre visível. — Inspiração de layout apenas (sem arte, nomes ou ativos de terceiros).
+30. **Trilha sonora adaptativa em Web Audio** (2026-12, pedido do proprietário: "estilo RPG de monstros portátil") — chiptune sintetizado no cliente, composições originais (sem citar nem imitar melodias de terceiros), sem arquivos de áudio. A faixa de batalha nunca para nem recomeça: o humor da partida (`apps/web/src/audio/mood.ts`, só visão pública) abre/fecha camadas e brilho de forma suave e ajusta o andamento no início do compasso — tensão (vida mais baixa em campo, evoluções, rodada, pressão), vez (lead × contramelodia), placar (sinos quando você lidera, mixagem mais escura quando perde), relógio da sua ação (tic-tac nos últimos 10 s), vida crítica (batimento) e destaques de lance encaixados no próximo tempo (cascata, golpe, evolução/Match Bonus/eliminação). Puramente cosmético; liga/desliga e volume persistem em `mm.prefs.v1`.
 
 ## Exceções aprovadas pelo proprietário
 

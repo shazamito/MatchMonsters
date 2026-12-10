@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '@mm/content';
 import { BIOME_NAME, MODES, activeSceneRules, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
 import { REJECT_TEXT } from '@mm/protocol';
@@ -12,7 +12,8 @@ import { TurnBar } from '../ui/TurnBar.tsx';
 import { Arena } from '../ui/Arena.tsx';
 import { SceneBackdrop, pickScene, sceneOverride } from '../ui/Scene.tsx';
 import { syncSoundtrack } from '../audio/soundtrack.ts';
-import { biomeToBattleTrack, computeBattleIntensity } from '../audio/tracks.ts';
+import { biomeToBattleTrack } from '../audio/tracks.ts';
+import { computeBattleMood, moodTier } from '../audio/mood.ts';
 import { MusicOptions, MusicToggleButton } from '../ui/MusicControl.tsx';
 import { Result } from './Result.tsx';
 
@@ -72,27 +73,28 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     [matchId],
   );
 
-  // Trilha sonora adaptativa: varia por cenário e fase da batalha (normal, evoluído/tardio, ponto crítico, vitória/derrota).
-  const battleIntensity = computeBattleIntensity(shown);
+  // Trilha sonora adaptativa: a faixa do cenário toca sem parar; vida, evoluções, rodada, vez, placar e
+  // o relógio da sua ação mudam camadas, brilho e andamento continuamente (ver audio/mood.ts).
+  const musicRef = useRef({ shown, timing, mySeat });
+  musicRef.current = { shown, timing, mySeat };
+  const battleTrack = biomeToBattleTrack(scene.biome, prefs.musicTrack);
+  const finishedResult = room.phase === 'finished' ? (room.result ?? match?.result ?? null) : null;
+  const won = mySeat !== null && Boolean(finishedResult?.winners.includes(mySeat));
   useEffect(() => {
+    const base = { enabled: prefs.sound, volume: prefs.musicVolume };
     if (room.phase === 'finished') {
-      const result = room.result ?? match?.result;
-      const won = mySeat !== null && Boolean(result?.winners.includes(mySeat));
-      syncSoundtrack({
-        enabled: prefs.sound,
-        volume: prefs.musicVolume,
-        track: won ? 'victory' : 'defeat',
-        intensity: 0,
-      });
+      syncSoundtrack({ ...base, track: won ? 'victory' : 'defeat', intensity: 0 });
       return;
     }
-    syncSoundtrack({
-      enabled: prefs.sound,
-      volume: prefs.musicVolume,
-      track: biomeToBattleTrack(scene.biome, prefs.musicTrack),
-      intensity: battleIntensity,
-    });
-  }, [room.phase, room.result, match?.result, mySeat, scene.biome, battleIntensity, prefs.sound, prefs.musicVolume, prefs.musicTrack]);
+    const tick = () => {
+      const cur = musicRef.current;
+      const mood = computeBattleMood(cur.shown, cur.mySeat, cur.timing, serverNow());
+      syncSoundtrack({ ...base, track: battleTrack, intensity: moodTier(mood), mood });
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [room.phase, won, battleTrack, prefs.sound, prefs.musicVolume, serverNow]);
 
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
