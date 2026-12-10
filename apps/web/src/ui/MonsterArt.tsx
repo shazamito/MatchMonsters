@@ -167,7 +167,9 @@ export const MonsterArt = memo(function MonsterArt({ form, size, label }: { form
       src={src}
       width={typeof size === 'number' ? size : undefined}
       height={typeof size === 'number' ? size : undefined}
-      style={typeof size === 'string' ? { width: size, height: size } : undefined}
+      // Tamanho fixo também no estilo: o CSS de img.monster-art (100%) venceria os atributos width/height
+      // e esticaria a ilustração por toda a largura do contêiner (ex.: espaços da equipe na seleção).
+      style={size !== undefined ? { width: size, height: size, flex: 'none' } : undefined}
       alt={label ?? ''}
       aria-hidden={label ? undefined : true}
       draggable={false}

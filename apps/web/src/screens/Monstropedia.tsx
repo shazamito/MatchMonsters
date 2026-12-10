@@ -4,6 +4,7 @@ import { ELEMENTS, ELEMENT_LABEL, ROLE_LABEL, type Element } from '@mm/engine';
 import { navigate } from '../router.ts';
 import { Gem } from '../ui/Gem.tsx';
 import { MonsterArt } from '../ui/MonsterArt.tsx';
+import { MusicToggleButton } from '../ui/MusicControl.tsx';
 import { MonsterSheet } from '../ui/MonsterSheet.tsx';
 
 const IDENTITY: Record<Element, string> = {
@@ -25,7 +26,10 @@ export function Monstropedia() {
           ← Início
         </button>
         <h1>Monstropédia</h1>
-        <span className="muted small">30 espécies · 60 formas · todas desbloqueadas</span>
+        <span className="topbar-tools">
+          <span className="muted small hide-sm">30 espécies · 60 formas · todas desbloqueadas</span>
+          <MusicToggleButton />
+        </span>
       </header>
       <div className="chips">
         {ELEMENTS.map((e) => (

@@ -3,6 +3,7 @@ import { MODES, isTeamMode } from '@mm/engine';
 import { ConfigForm } from '../ui/ConfigForm.tsx';
 import type { RoomClient, RoomState } from '../net/room.ts';
 import { appPath, navigate } from '../router.ts';
+import { MusicToggleButton } from '../ui/MusicControl.tsx';
 import { SEAT_COLORS } from '../ui/PlayerPanel.tsx';
 
 export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
@@ -34,7 +35,10 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
         <h1>
           Sala <span className="code">{room.code}</span>
         </h1>
-        <button onClick={copy}>{copied ? 'Link copiado!' : 'Copiar convite'}</button>
+        <span className="topbar-tools">
+          <MusicToggleButton />
+          <button onClick={copy}>{copied ? 'Link copiado!' : 'Copiar convite'}</button>
+        </span>
       </header>
       <p className="muted center-text">
         {room.config.practice && room.config.mode === 'duel'
