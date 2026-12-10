@@ -7,6 +7,7 @@ import { memo, type ReactNode } from 'react';
  */
 import { BIOME_NAME, BIOME_WEATHER, INDOOR, TIME_NAME, WEATHER_NAME, sceneLabel, seeded, type Biome, type SceneSpec, type TimeOfDay, type Weather } from '@mm/engine';
 
+import { ArtPicture, artPair } from './Backdrop.tsx';
 export { pickScene, hashString, seeded, BIOME_NAME } from '@mm/engine';
 export type { Biome, SceneSpec, TimeOfDay, Weather } from '@mm/engine';
 
@@ -285,6 +286,16 @@ function Gruta({ rand }: { rand: () => number }) {
 
 /** Fundo de cena em tela cheia (atrás de tudo). */
 export const SceneBackdrop = memo(function SceneBackdrop({ scene, dim, animate }: { scene: SceneSpec; dim?: boolean; animate: boolean }) {
+  // Arte pintada do proprietário (src/assets/cenas): cena-<local>-<horário>-pc/celular; locais fechados sem horário.
+  const artName = INDOOR[scene.biome] ? `cena-${scene.biome}` : `cena-${scene.biome}-${scene.time}`;
+  if (artPair(artName).pc || artPair(artName).cel) {
+    return (
+      <div className={`scene has-art biome-${scene.biome} time-${scene.time}${dim ? ' dim' : ''}${animate ? ' animate' : ''}`} aria-hidden="true">
+        <ArtPicture name={artName} className="scene-art" />
+        <div className="scene-shade" />
+      </div>
+    );
+  }
   const sky = skyFor(scene);
   const rand = seeded(scene.seed);
   const id = `sk${scene.seed}`;

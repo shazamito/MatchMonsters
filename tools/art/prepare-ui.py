@@ -3,6 +3,8 @@
 apps/web/src/assets/ui/<nome>.webp.
 
 Uso: python3 tools/art/prepare-ui.py <arquivos...> [--size 256]
+     python3 tools/art/prepare-ui.py --fundo <arquivos...>   (cenários e fundos: sem recorte, lado maior 1920 px,
+                                                          gravados em apps/web/src/assets/cenas/)
 
 - O nome do arquivo (sem extensão) vira o nome do asset (ex.: gema-fogo.jpeg -> gema-fogo.webp).
 - O fundo sai por IA (rembg, modelo isnet-general-use; `pip install "rembg[cpu]"`).
@@ -24,6 +26,18 @@ def main() -> None:
         i = args.index('--size')
         size = int(args[i + 1])
         del args[i:i + 2]
+    if '--fundo' in args:
+        args.remove('--fundo')
+        out = ROOT / 'apps/web/src/assets/cenas'
+        out.mkdir(parents=True, exist_ok=True)
+        for f in args:
+            p = Path(f)
+            img = Image.open(p).convert('RGB')
+            img.thumbnail((1920, 1920), Image.LANCZOS)
+            dst = out / f'{p.stem.lower()}.webp'
+            img.save(dst, 'WEBP', quality=78, method=6)
+            print(dst.relative_to(ROOT), img.size, dst.stat().st_size)
+        return
     from rembg import new_session, remove
 
     session = new_session('isnet-general-use')

@@ -4099,5 +4099,80 @@ button.primary:disabled {
 
 /* Gemas do tabuleiro: as pinturas são claras e brilhantes; escurecer e saturar deixa cada cor mais fácil de ler. */
 .board .gem-img {
-  filter: brightness(0.78) saturate(1.35) contrast(1.18) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.6));
+  filter: brightness(0.92) saturate(1.1) contrast(1.08) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.6));
+}
+
+/* ---------- Fundos pintados (2026-12-10) ---------- */
+html {
+  background: #1c1640;
+}
+body {
+  background: transparent;
+}
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.menu-art img,
+.scene-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.menu-art img {
+  object-position: center bottom;
+}
+/* Céu claro: um véu roxo por cima para os textos e cartões continuarem legíveis. */
+.menu-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(28, 20, 70, 0.5) 0%, rgba(28, 20, 70, 0.3) 35%, rgba(22, 16, 56, 0.6) 100%);
+}
+.home-bg .menu-tint {
+  background: linear-gradient(180deg, rgba(28, 20, 70, 0.35) 0%, rgba(28, 20, 70, 0.1) 30%, rgba(22, 16, 56, 0.55) 70%);
+}
+.home .tagline,
+.selection .muted,
+.lobby > p,
+.pedia > p,
+.home .portal-link,
+.topbar,
+.topbar h1 {
+  text-shadow: 0 1px 2px #0009, 0 0 10px #0006;
+}
+.scene.has-art {
+  background: #0d0a1c;
+}
+.scene-art img {
+  object-position: center center;
+}
+@media (max-aspect-ratio: 3/4) {
+  .scene-art img {
+    object-position: center top;
+  }
+}
+.scene.has-art .scene-shade {
+  background: linear-gradient(180deg, rgba(8, 6, 20, 0.45) 0, rgba(8, 6, 20, 0) 90px, rgba(8, 6, 20, 0) 60%, rgba(8, 6, 20, 0.25) 100%);
+}
+.home .tagline,
+.home .portal-link,
+.selection > p,
+.selection .muted,
+.lobby > p,
+.lobby .muted,
+.pedia > p,
+.rules > p {
+  color: #fff;
+  text-shadow: 0 1px 2px #000c, 0 0 12px #1c1446cc;
+}
+.selection .card .muted,
+.selection .mcard .muted,
+.lobby .card .muted,
+.modal .muted {
+  color: var(--muted);
+  text-shadow: none;
 }
