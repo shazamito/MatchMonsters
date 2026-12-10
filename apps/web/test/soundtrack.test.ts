@@ -1,33 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, DEFAULT_CONFIG, publicView } from '@mm/engine';
 import { CATALOG } from '@mm/content';
-import { biomeToBattleTrack, computeBattleIntensity, noteToHz, TRACKS, type TrackId } from '../src/audio/tracks.ts';
+import { biomeToBattleTrack, computeBattleIntensity, noteToHz, TRACKS, type SectionData, type TrackId } from '../src/audio/tracks.ts';
 
-describe('soundtrack adaptativa (estilo Pokémon)', () => {
+function checkSection(name: string, s: SectionData, requireStrings: boolean) {
+  expect(s.steps, `${name} steps`).toBeGreaterThan(0);
+  expect(s.drums, `${name} drums length`).toHaveLength(s.steps);
+  expect(s.lead.length, `${name} lead`).toBeGreaterThan(0);
+  expect(s.harmony.length, `${name} harmony`).toBeGreaterThan(0);
+  if (requireStrings) expect(s.strings.length, `${name} strings`).toBeGreaterThan(0);
+  expect(s.chords.length, `${name} chords`).toBeGreaterThan(0);
+  expect(s.bass.length, `${name} bass`).toBeGreaterThan(0);
+  for (const list of [s.lead, s.harmony, s.strings, s.chords, s.bass]) {
+    for (const ev of list) {
+      expect(ev.step, `${name} step bounds`).toBeGreaterThanOrEqual(0);
+      expect(ev.step, `${name} step < steps`).toBeLessThan(s.steps);
+      expect(ev.dur, `${name} dur > 0`).toBeGreaterThan(0);
+    }
+  }
+}
+
+describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
   it('converte notas musicais para Hz corretamente', () => {
     expect(noteToHz('A4')).toBeCloseTo(440, 2);
     expect(noteToHz('C4')).toBeCloseTo(261.63, 1);
     expect(noteToHz('G5')).toBeCloseTo(783.99, 1);
   });
 
-  it('todas as 7 faixas têm BPM positivo e todas as vozes fecham o loop exatamente', () => {
+  it('todas as 7 faixas têm múltiplas camadas, duração completa e intros íntegros', () => {
     const expectedIds: TrackId[] = ['title', 'prep', 'trainer', 'gym', 'champion', 'victory', 'defeat'];
     expect(Object.keys(TRACKS).sort()).toEqual([...expectedIds].sort());
-    const diffs = expectedIds
-      .map((id) => {
-        const s = TRACKS[id];
-        return {
-          id,
-          steps: s.steps,
-          lead: s.lead.length,
-          harmony: s.harmony.length,
-          arp: s.arp.length,
-          bass: s.bass.length,
-          drums: s.drums.length,
-        };
-      })
-      .filter((x) => x.lead !== x.steps || x.harmony !== x.steps || x.arp !== x.steps || x.bass !== x.steps || x.drums !== x.steps);
-    expect(diffs).toEqual([]);
+    for (const id of expectedIds) {
+      const spec = TRACKS[id];
+      expect(spec.bpm).toBeGreaterThan(60);
+      expect(spec.steps).toBeGreaterThanOrEqual(128);
+      checkSection(id, spec, true);
+      if (spec.intro) checkSection(`${id}:intro`, spec.intro, false);
+    }
+    for (const battleId of ['trainer', 'gym', 'champion'] as const) {
+      expect(TRACKS[battleId].steps).toBe(256); // 16 compassos completos (A-A'-B-C)
+      expect(TRACKS[battleId].intro?.steps).toBe(32); // 2 compassos de introdução
+    }
   });
 
   it('escolhe tema pelo cenário em auto e respeita seleção manual', () => {
