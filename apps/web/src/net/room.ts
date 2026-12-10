@@ -42,6 +42,13 @@ export interface RoomState {
   timing: Timing | null;
   offset: number;
   presenting: boolean;
+  /**
+   * Instante (relógio do servidor) em que o cronômetro exibido parou: enquanto a jogada anima, o relógio
+   * fica congelado no valor do momento da jogada; o prazo novo só aparece quando a animação termina.
+   */
+  clockFrozenAt: number | null;
+  /** Escala das animações CSS do tabuleiro durante a apresentação (acompanha a aceleração da fila). */
+  animScale: number | null;
   highlight: ReadonlySet<number>;
   removing: ReadonlySet<number>;
   banners: Banner[];
@@ -99,6 +106,8 @@ export class RoomClient {
       timing: null,
       offset: 0,
       presenting: false,
+      clockFrozenAt: null,
+      animScale: null,
       highlight: new Set(),
       removing: new Set(),
       banners: [],
@@ -268,8 +277,8 @@ export class RoomClient {
         // cronômetro exibidos seguem a apresentação: trocar já para "seu turno" fazia o tabuleiro
         // continuar mexendo (última jogada da IA) depois que o turno dela parecia encerrado.
         this.set({ match: msg.match });
+        // O histórico também segue a apresentação (registrar já entregava o desfecho antes da animação).
         this.queue.push({ events: msg.events, match: msg.match, timing: msg.timing });
-        this.addHistory(msg.events, msg.match);
         void this.run();
         break;
       }
@@ -323,7 +332,7 @@ export class RoomClient {
       }
     } finally {
       this.running = false;
-      this.set({ presenting: false, highlight: new Set(), removing: new Set() });
+      this.set({ presenting: false, clockFrozenAt: null, animScale: null, highlight: new Set(), removing: new Set() });
     }
   }
 
@@ -355,7 +364,7 @@ export class RoomClient {
       case 'EVOLVED':
         return PRESENTATION.evolve;
       case 'TURN_STARTED':
-        return PRESENTATION.turnChange;
+        return PRESENTATION.turnChange + PRESENTATION.settle;
       default:
         return 0;
     }
@@ -365,22 +374,27 @@ export class RoomClient {
     const base = this.state.shown;
     if (!base || base.matchId !== item.match.matchId) {
       this.set({ shown: item.match, timing: item.timing });
+      this.addHistory(item.events, item.match);
       return;
     }
-    let factor = speedFactor(getPrefs());
+    const speed = speedFactor(getPrefs());
+    let factor = speed;
     if (this.queue.length > 0) factor = Math.min(factor, 0.2);
-    const plan = this.planned(item.events) * factor;
+    const hasTurn = item.events.some((e) => e.type === 'TURN_STARTED');
+    const plan = (this.planned(item.events) + (hasTurn ? 0 : PRESENTATION.settle)) * factor;
     if (item.timing && plan > 0) {
       const available = item.timing.openedAt - this.serverNow() - 60;
       if (available < plan) factor *= Math.max(0.05, available / plan);
     }
-    // O prazo desta resolução passa a valer agora (a janela seguinte abre ao fim da animação).
-    this.set({ timing: item.timing });
+    // Tudo o que é visto e ouvido segue a animação: o cronômetro congela no momento da jogada (o prazo
+    // novo só aparece no fim) e as transições do tabuleiro aceleram junto com a fila, para as gemas
+    // nunca ficarem caindo depois que a vez já passou.
+    this.set({ clockFrozenAt: this.state.clockFrozenAt ?? this.serverNow(), animScale: factor });
     const shown = structuredClone(base);
     const me = this.state.you?.seat ?? null;
     const commit = (extra: Partial<RoomState> = {}) => this.set({ shown: { ...shown, board: { ...shown.board, cells: [...shown.board.cells] }, players: [...shown.players] }, ...extra });
     for (const e of item.events) {
-      const dur = this.stepMs(e) * factor;
+      let dur = this.stepMs(e) * factor;
       const cue = musicCueFor(e, me);
       if (cue) cueSoundtrack(cue);
       switch (e.type) {
@@ -474,9 +488,16 @@ export class RoomClient {
         case 'SHUFFLE':
           this.banner('SEM JOGADAS — EMBARALHANDO', 'info');
           break;
-        case 'TURN_STARTED':
+        case 'TURN_STARTED': {
+          // A vez só passa depois que as últimas gemas assentam.
+          const settle = PRESENTATION.settle * factor;
+          if (settle > 4) await sleep(settle);
+          dur -= settle;
+          shown.turn = { ...shown.turn, seat: e.seat, round: e.round, turnId: e.turnId };
+          commit();
           if (e.seat === me) this.banner('SEU TURNO', 'good');
           break;
+        }
         case 'LIFECYCLE':
           if (e.seat === me && e.from === 'COOLDOWN' && e.to === 'READY') this.banner('RECARGA CONCLUÍDA', 'info');
           break;
@@ -488,7 +509,11 @@ export class RoomClient {
       }
       if (dur > 4) await sleep(dur);
     }
-    this.set({ shown: item.match, timing: item.timing, highlight: new Set(), removing: new Set() });
+    if (!hasTurn && PRESENTATION.settle * factor > 4) await sleep(PRESENTATION.settle * factor);
+    // Golpe final: um respiro para o último dano/eliminação aparecer antes da vitória/derrota.
+    if (item.match.phase === 'finished') await sleep(900 * speed);
+    this.set({ shown: item.match, timing: item.timing, clockFrozenAt: null, highlight: new Set(), removing: new Set() });
+    this.addHistory(item.events, item.match);
   }
 }
 

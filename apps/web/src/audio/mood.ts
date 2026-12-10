@@ -63,10 +63,10 @@ export function computeBattleMood(
   const tension = clamp(0.1 + 0.6 * (1 - lowest) + (evolved ? 0.3 : 0) + 0.3 * lateRounds + (pressured ? 0.35 : 0));
   const pinch = lowest <= 0.25 || pressured;
 
-  const turnSeat = timing?.seat ?? match.turn.seat;
-  const myTurn = mySeat !== null && turnSeat === mySeat;
+  // A vez exibida (a do estado apresentado), não a do prazo: o prazo novo chega antes da animação acabar.
+  const myTurn = mySeat !== null && match.turn.seat === mySeat;
   let urgency = 0;
-  if (myTurn && timing && !timing.unlimited && now >= timing.openedAt) {
+  if (myTurn && timing && timing.seat === mySeat && !timing.unlimited && now >= timing.openedAt) {
     const left = timing.deadlineAt - now;
     const win = Math.min(URGENCY_WINDOW_MS, timing.durationMs * 0.45);
     if (left < win) urgency = clamp(1 - left / win);

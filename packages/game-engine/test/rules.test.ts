@@ -302,3 +302,18 @@ describe('projeção pública', () => {
     expect(JSON.stringify(v)).not.toContain(String(s.rng.s[0]));
   });
 });
+
+describe('[D #30] mana guardada só dispara na vez do dono', () => {
+  it('não dispara no meio da jogada do adversário; dispara no início do turno do dono', () => {
+    const s = fixture(lineSetup('F', 3, 'EPL'), 1);
+    s.players[0]!.monsters[0]!.mana = 12; // Ignix: 2× o custo (sobrou do teto de 2 primárias por ação)
+    let r = mustAct(s, 1, SWAP);
+    expect(ofType(r.events, 'PRIMARY').filter((e) => e.seat === 0)).toHaveLength(0);
+    for (let i = 0; i < 4 && r.state.turn.seat !== 0; i++) r = timeout(r.state);
+    expect(r.state.turn.seat).toBe(0);
+    const turnAt = r.events.findIndex((e) => e.type === 'TURN_STARTED' && e.seat === 0);
+    const primAt = r.events.findIndex((e) => e.type === 'PRIMARY' && e.seat === 0);
+    expect(turnAt).toBeGreaterThanOrEqual(0);
+    expect(primAt).toBeGreaterThan(turnAt);
+  });
+});

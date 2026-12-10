@@ -33,6 +33,12 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const [confirmForfeit, setConfirmForfeit] = useState(false);
   const [sceneOpen, setSceneOpen] = useState(false);
   const serverNow = useCallback(() => client.serverNow(), [client]);
+  // Relógio exibido: congelado enquanto a jogada anima (ver RoomState.clockFrozenAt).
+  const frozenAt = st.clockFrozenAt;
+  const clockNow = useCallback(() => frozenAt ?? client.serverNow(), [client, frozenAt]);
+  // Fim de partida exibido: só depois que a jogada final terminou de animar (música, placar e tela de
+  // resultado não podem chegar antes das cascatas).
+  const ended = room.phase === 'finished' && !st.presenting;
   const [, force] = useState(0);
 
   const mySeat = you.seat;
@@ -54,7 +60,8 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const interactive = isMyTurn && match?.turn.seat === mySeat && windowOpen && !st.presenting && !st.pending && room.phase === 'battle';
   const opponentTurn = !isMyTurn && mySeat !== null && room.phase === 'battle';
 
-  const legal = useMemo(() => (match && mySeat !== null ? legalSummary(match as unknown as MatchState, mySeat, CATALOG) : null), [match, mySeat]);
+  // Botões de evoluir/reforçar seguem o estado exibido (no fim da animação, exibido = autoritativo).
+  const legal = useMemo(() => (shown && mySeat !== null ? legalSummary(shown as unknown as MatchState, mySeat, CATALOG) : null), [shown, mySeat]);
 
   // Assistência opcional: sugere uma troca válida após inatividade no próprio turno.
   useEffect(() => {
@@ -75,26 +82,26 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
 
   // Trilha sonora adaptativa: a faixa do cenário toca sem parar; vida, evoluções, rodada, vez, placar e
   // o relógio da sua ação mudam camadas, brilho e andamento continuamente (ver audio/mood.ts).
-  const musicRef = useRef({ shown, timing, mySeat });
-  musicRef.current = { shown, timing, mySeat };
+  const musicRef = useRef({ shown, timing, mySeat, clockNow });
+  musicRef.current = { shown, timing, mySeat, clockNow };
   const battleTrack = biomeToBattleTrack(scene.biome, prefs.musicTrack);
-  const finishedResult = room.phase === 'finished' ? (room.result ?? match?.result ?? null) : null;
+  const finishedResult = ended ? (room.result ?? match?.result ?? null) : null;
   const won = mySeat !== null && Boolean(finishedResult?.winners.includes(mySeat));
   useEffect(() => {
     const base = { enabled: prefs.sound, volume: prefs.musicVolume };
-    if (room.phase === 'finished') {
+    if (ended) {
       syncSoundtrack({ ...base, track: won ? 'victory' : 'defeat', intensity: 0 });
       return;
     }
     const tick = () => {
       const cur = musicRef.current;
-      const mood = computeBattleMood(cur.shown, cur.mySeat, cur.timing, serverNow());
+      const mood = computeBattleMood(cur.shown, cur.mySeat, cur.timing, cur.clockNow());
       syncSoundtrack({ ...base, track: battleTrack, intensity: moodTier(mood), mood });
     };
     tick();
     const id = window.setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [room.phase, won, battleTrack, prefs.sound, prefs.musicVolume, serverNow]);
+  }, [ended, won, battleTrack, prefs.sound, prefs.musicVolume]);
 
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
@@ -109,7 +116,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const rivals = others.filter((s) => info.teams[s] !== myTeam);
   const myTarget = match.players[viewSeat]?.targetSeat ?? null;
   // pressurePct = eficácia de curas/novos escudos (100 = sem redução).
-  const pressure = 100 - ((match as { pressurePct?: number }).pressurePct ?? 100);
+  const pressure = 100 - ((shown as { pressurePct?: number }).pressurePct ?? 100);
 
   const onSwap = (a: Coord, b: Coord) => {
     setHint(null);
@@ -129,7 +136,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const history = detailed ? st.history : st.history.filter((h) => h.major);
 
   const boardNode = (
-    <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat] }}>
+    <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat], ...(st.animScale !== null ? { ['--speed' as string]: st.animScale } : {}) }}>
       <Board
         board={shown.board}
         interactive={interactive}
@@ -203,7 +210,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           <button className="link" onClick={() => setHistoryOpen((v) => !v)}>
             Histórico
           </button>
-          {mySeat !== null && room.phase === 'battle' && !match.players[mySeat]!.eliminated ? (
+          {mySeat !== null && room.phase === 'battle' && !shown.players[mySeat]!.eliminated ? (
             <button className="link danger" onClick={() => setConfirmForfeit(true)}>
               Desistir
             </button>
@@ -237,12 +244,12 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           connected={connected}
           legal={legal}
           floats={st.floats}
-          timing={room.phase === 'battle' ? timing : null}
-          serverNow={serverNow}
+          timing={ended ? null : timing}
+          serverNow={clockNow}
           isMine={isMyTurn}
           presenting={st.presenting}
           pending={!!st.pending}
-          finished={room.phase === 'finished'}
+          finished={ended}
           onInfo={setSheet}
           {...(mySeat !== null ? { onEvolve, onBoost } : {})}
         >
@@ -290,15 +297,15 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
 
           <div className="battle-center">
             <TurnBar
-              timing={room.phase === 'battle' ? timing : null}
-              serverNow={serverNow}
+              timing={ended ? null : timing}
+              serverNow={clockNow}
               isMine={isMyTurn}
               activeName={names(shown.turn.seat)}
               player={shown.players[shown.turn.seat]}
               presenting={st.presenting}
               pending={!!st.pending}
               normalRule={match.config.bonusRule === 'normal'}
-              finished={room.phase === 'finished'}
+              finished={ended}
             />
 
             {boardNode}
@@ -350,7 +357,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           </div>
         </div>
       ) : null}
-      {room.phase === 'finished' && !st.presenting ? <Result client={client} st={st} /> : null}
+      {ended ? <Result client={client} st={st} /> : null}
     </main>
   );
 }
