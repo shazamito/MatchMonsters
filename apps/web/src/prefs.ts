@@ -1,17 +1,29 @@
 import { useSyncExternalStore } from 'react';
 
+export type BattleTrackPref = 'auto' | 'trainer' | 'gym' | 'champion';
+
 /** Preferências locais (sem impacto competitivo). */
 export interface Prefs {
   name: string;
   speed: 'normal' | 'fast' | 'reduced';
   hints: boolean;
   sound: boolean;
+  musicVolume: number;
+  musicTrack: BattleTrackPref;
   favorites: string[];
 }
 
 const KEY = 'mm.prefs.v1';
 const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DEFAULTS: Prefs = { name: '', speed: reducedMotion ? 'reduced' : 'normal', hints: true, sound: false, favorites: [] };
+const DEFAULTS: Prefs = {
+  name: '',
+  speed: reducedMotion ? 'reduced' : 'normal',
+  hints: true,
+  sound: false,
+  musicVolume: 0.45,
+  musicTrack: 'auto',
+  favorites: [],
+};
 
 function load(): Prefs {
   try {

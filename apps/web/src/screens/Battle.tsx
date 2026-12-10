@@ -11,6 +11,9 @@ import { CompactPlayer, PlayerPanel, SEAT_COLORS } from '../ui/PlayerPanel.tsx';
 import { TurnBar } from '../ui/TurnBar.tsx';
 import { Arena } from '../ui/Arena.tsx';
 import { SceneBackdrop, pickScene, sceneOverride } from '../ui/Scene.tsx';
+import { syncSoundtrack } from '../audio/soundtrack.ts';
+import { biomeToBattleTrack, computeBattleIntensity } from '../audio/tracks.ts';
+import { MusicOptions, MusicToggleButton } from '../ui/MusicControl.tsx';
 import { Result } from './Result.tsx';
 
 const RULE_LABEL = { normal: 'Normal', match_bonus: 'Match Bonus' } as const;
@@ -68,6 +71,28 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fixo por partida (evoluir não troca o cenário)
     [matchId],
   );
+
+  // Trilha sonora adaptativa: varia por cenário e fase da batalha (normal, evoluído/tardio, ponto crítico, vitória/derrota).
+  const battleIntensity = computeBattleIntensity(shown);
+  useEffect(() => {
+    if (room.phase === 'finished') {
+      const result = room.result ?? match?.result;
+      const won = mySeat !== null && Boolean(result?.winners.includes(mySeat));
+      syncSoundtrack({
+        enabled: prefs.sound,
+        volume: prefs.musicVolume,
+        track: won ? 'victory' : 'defeat',
+        intensity: 0,
+      });
+      return;
+    }
+    syncSoundtrack({
+      enabled: prefs.sound,
+      volume: prefs.musicVolume,
+      track: biomeToBattleTrack(scene.biome, prefs.musicTrack),
+      intensity: battleIntensity,
+    });
+  }, [room.phase, room.result, match?.result, mySeat, scene.biome, battleIntensity, prefs.sound, prefs.musicVolume, prefs.musicTrack]);
 
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
@@ -152,6 +177,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
           {pressure > 0 ? <b className="pressure"> · −{pressure}%</b> : null}
         </span>
         <span className="head-tools">
+          <MusicToggleButton />
           <span className={`head-prefs${prefsOpen ? ' open' : ''}`}>
             <select aria-label="Velocidade das animações" value={prefs.speed} onChange={(e) => setPrefs({ speed: e.target.value as typeof prefs.speed })}>
               <option value="normal">Animação normal</option>
@@ -161,6 +187,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
             <label className="check small">
               <input type="checkbox" checked={prefs.hints} onChange={(e) => setPrefs({ hints: e.target.checked })} /> Dicas
             </label>
+            <MusicOptions />
           </span>
           <button
             className="link prefs-toggle"

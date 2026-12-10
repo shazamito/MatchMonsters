@@ -225,7 +225,8 @@ h4 {
 .portal-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 .portal-link {
   color: var(--muted);
@@ -3723,4 +3724,40 @@ h4 {
     padding: 0.06rem 0.35rem;
     font-size: 0.6rem;
   }
+}
+
+/* Trilha sonora adaptativa */
+.music-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(16, 12, 36, 0.72);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-height: 28px;
+  cursor: pointer;
+}
+.music-btn.on {
+  color: #ffe787;
+  border-color: rgba(255, 227, 107, 0.55);
+  background: rgba(45, 32, 78, 0.85);
+}
+.music-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.music-vol {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.music-vol input[type='range'] {
+  width: 68px;
+  accent-color: #ffd76e;
 }

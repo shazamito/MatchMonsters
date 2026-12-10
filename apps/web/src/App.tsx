@@ -11,6 +11,8 @@ import { Monstropedia } from './screens/Monstropedia.tsx';
 import { Rules } from './screens/Rules.tsx';
 import { Gem } from './ui/Gem.tsx';
 import { ConfigForm } from './ui/ConfigForm.tsx';
+import { syncSoundtrack } from './audio/soundtrack.ts';
+import { MusicToggleButton } from './ui/MusicControl.tsx';
 
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -61,6 +63,7 @@ function Home() {
         <a className="portal-link" href="/">
           ← Tabletop Apps
         </a>
+        <MusicToggleButton />
       </nav>
       <header className="hero">
         <div className="hero-gems" aria-hidden="true">
@@ -150,6 +153,18 @@ function RoomScreen({ code }: { code: string }) {
     }
   }, [st.status, st.you, prefs.name, client]);
 
+  const roomPhase = st.room?.phase;
+  useEffect(() => {
+    if (!roomPhase || roomPhase === 'lobby' || roomPhase === 'selection') {
+      syncSoundtrack({
+        enabled: prefs.sound,
+        volume: prefs.musicVolume,
+        track: roomPhase === 'selection' ? 'prep' : 'title',
+        intensity: 0,
+      });
+    }
+  }, [roomPhase, prefs.sound, prefs.musicVolume]);
+
   if (st.fatal)
     return (
       <main className="center">
@@ -188,6 +203,12 @@ export function App() {
     document.documentElement.style.setProperty('--speed', String(speedFactor(prefs)));
   }, [prefs]);
   const m = /^\/sala\/([A-Za-z0-9]{6})\/?$/.exec(path);
+  const inRoom = Boolean(m);
+  useEffect(() => {
+    if (!inRoom) {
+      syncSoundtrack({ enabled: prefs.sound, volume: prefs.musicVolume, track: 'title', intensity: 0 });
+    }
+  }, [inRoom, prefs.sound, prefs.musicVolume]);
   if (m) return <RoomScreen key={m[1]!.toUpperCase()} code={m[1]!.toUpperCase()} />;
   if (path.startsWith('/monstropedia')) return <Monstropedia />;
   if (path.startsWith('/regras')) return <Rules />;
