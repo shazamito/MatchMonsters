@@ -571,6 +571,8 @@ function startTurn(ctx: Ctx, seat: number): void {
   if (!p.eliminated) {
     ctx.inTurnStart = true;
     for (const m of p.monsters) enqueueTriggers(ctx, seat, m, (t) => t.on === 'turn_start', null, null);
+    // Mana guardada (teto de primárias da ação anterior) dispara agora, no começo do turno do dono.
+    enqueueReadyPrimaries(ctx, seat);
     processQueue(ctx);
     ctx.inTurnStart = false;
     if (finished(ctx)) return;
@@ -888,14 +890,20 @@ function applyMatchBonus(ctx: Ctx, p: PlayerState, g: MatchGroup): void {
 // Habilidades: fila, primária, secundária/passiva e ciclo de vida
 // ---------------------------------------------------------------------------
 
+/**
+ * Enfileira primárias com mana suficiente. Só o lado que está agindo dispara [D #30]: mana guardada
+ * pelo teto de 2 primárias por ação (#10) espera o próximo turno do dono (dispara no início dele) e
+ * nunca no meio da jogada de um adversário.
+ */
 function enqueueReadyPrimaries(ctx: Ctx, firstSeat: number): void {
   if (finished(ctx)) return;
   const s = ctx.s;
   const start = s.order.indexOf(firstSeat);
+  const actingTeam = player(s, firstSeat).team;
   for (let i = 0; i < s.order.length; i++) {
     const seat = s.order[(start + i) % s.order.length]!;
     const p = player(s, seat);
-    if (p.eliminated) continue;
+    if (p.eliminated || p.team !== actingTeam) continue;
     for (const m of p.monsters) {
       const form = formOf(ctx.catalog, m.formId);
       const key = `${seat}:${m.slot}`;

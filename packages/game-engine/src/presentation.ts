@@ -13,8 +13,11 @@ export const PRESENTATION = {
   status: 160,
   evolve: 800,
   turnChange: 350,
+  /** Folga para as gemas assentarem (transições CSS) e para a latência antes de a vez passar. */
+  settle: 300,
   minimum: 250,
-  maximum: 4500,
+  /** Teto: cascatas longas não podem ser espremidas (o tabuleiro ficava atrás do turno). */
+  maximum: 7000,
 };
 
 export function presentationBudgetMs(events: readonly GameEvent[]): number {
@@ -49,5 +52,6 @@ export function presentationBudgetMs(events: readonly GameEvent[]): number {
         break;
     }
   }
+  if (ms > 0) ms += PRESENTATION.settle;
   return Math.min(PRESENTATION.maximum, Math.max(PRESENTATION.minimum, ms));
 }
