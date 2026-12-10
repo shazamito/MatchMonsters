@@ -29,7 +29,8 @@ function track(id: TrackId, label: string, file: string, loop: boolean, gain: nu
 
 export const TRACKS: Record<TrackId, TrackMeta> = {
   title: track('title', 'Menu Inicial', 'title.mp3', true, 0.9),
-  prep: track('prep', 'Lobby & Seleção', 'prep.mp3', true, 0.9),
+  // Faixa enviada pelo Andrew (2026-12-10); ~5,6 dB mais baixa que as outras, daí o ganho acima de 1.
+  prep: track('prep', 'Lobby & Seleção', 'selecao-monstros.mp3', true, 1.6),
   battle1: track('battle1', 'Batalha 1 (Duel)', 'battle1.mp3', true, 1.0),
   battle2: track('battle2', 'Batalha 2 (Boss Loop)', 'battle2.mp3', true, 1.0),
   victory: track('victory', 'Vitória', 'victory.mp3', true, 0.95),
