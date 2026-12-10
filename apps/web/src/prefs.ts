@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type BattleTrackPref = 'auto' | 'trainer' | 'gym' | 'champion';
+export type BattleTrackPref = 'auto' | 'battle1' | 'battle2';
 
 /** Preferências locais (sem impacto competitivo). */
 export interface Prefs {
@@ -25,10 +25,16 @@ const DEFAULTS: Prefs = {
   favorites: [],
 };
 
+const VALID_TRACK_PREFS = new Set<BattleTrackPref>(['auto', 'battle1', 'battle2']);
+
 function load(): Prefs {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Prefs>) } : DEFAULTS;
+    if (!raw) return DEFAULTS;
+    const parsed = JSON.parse(raw) as Partial<Prefs>;
+    const merged: Prefs = { ...DEFAULTS, ...parsed };
+    if (!VALID_TRACK_PREFS.has(merged.musicTrack)) merged.musicTrack = 'auto';
+    return merged;
   } catch {
     return DEFAULTS;
   }

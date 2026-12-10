@@ -159,7 +159,7 @@ function RoomScreen({ code }: { code: string }) {
       syncSoundtrack({
         enabled: prefs.sound,
         volume: prefs.musicVolume,
-        track: roomPhase === 'selection' ? 'prep' : 'title',
+        track: roomPhase === 'lobby' || roomPhase === 'selection' ? 'prep' : 'title',
         intensity: 0,
       });
     }

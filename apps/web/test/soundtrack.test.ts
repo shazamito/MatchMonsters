@@ -1,57 +1,45 @@
+import { existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createMatch, DEFAULT_CONFIG, publicView } from '@mm/engine';
 import { CATALOG } from '@mm/content';
-import { biomeToBattleTrack, computeBattleIntensity, noteToHz, TRACKS, type SectionData, type TrackId } from '../src/audio/tracks.ts';
+import { biomeToBattleTrack, computeBattleIntensity, TRACK_LABEL, TRACKS, type TrackId } from '../src/audio/tracks.ts';
 
-function checkSection(name: string, s: SectionData, requireStrings: boolean) {
-  expect(s.steps, `${name} steps`).toBeGreaterThan(0);
-  expect(s.drums, `${name} drums length`).toHaveLength(s.steps);
-  expect(s.lead.length, `${name} lead`).toBeGreaterThan(0);
-  expect(s.harmony.length, `${name} harmony`).toBeGreaterThan(0);
-  if (requireStrings) expect(s.strings.length, `${name} strings`).toBeGreaterThan(0);
-  expect(s.chords.length, `${name} chords`).toBeGreaterThan(0);
-  expect(s.bass.length, `${name} bass`).toBeGreaterThan(0);
-  for (const list of [s.lead, s.harmony, s.strings, s.chords, s.bass]) {
-    for (const ev of list) {
-      expect(ev.step, `${name} step bounds`).toBeGreaterThanOrEqual(0);
-      expect(ev.step, `${name} step < steps`).toBeLessThan(s.steps);
-      expect(ev.dur, `${name} dur > 0`).toBeGreaterThan(0);
-    }
-  }
-}
+const testDir = path.dirname(fileURLToPath(import.meta.url));
+const audioDir = path.resolve(testDir, '../public/audio');
 
-describe('soundtrack adaptativa (estilo Pokémon multi-instrumento)', () => {
-  it('converte notas musicais para Hz corretamente', () => {
-    expect(noteToHz('A4')).toBeCloseTo(440, 2);
-    expect(noteToHz('C4')).toBeCloseTo(261.63, 1);
-    expect(noteToHz('G5')).toBeCloseTo(783.99, 1);
-  });
-
-  it('todas as 7 faixas têm múltiplas camadas, duração completa e intros íntegros', () => {
-    const expectedIds: TrackId[] = ['title', 'prep', 'trainer', 'gym', 'champion', 'victory', 'defeat'];
+describe('trilha sonora (Flow Music MP3)', () => {
+  it('mapeia todas as 6 faixas esperadas para arquivos MP3 válidos em public/audio/', () => {
+    const expectedIds: TrackId[] = ['title', 'prep', 'battle1', 'battle2', 'victory', 'defeat'];
     expect(Object.keys(TRACKS).sort()).toEqual([...expectedIds].sort());
+    expect(Object.keys(TRACK_LABEL).sort()).toEqual(['auto', 'battle1', 'battle2'].sort());
+
     for (const id of expectedIds) {
-      const spec = TRACKS[id];
-      expect(spec.bpm).toBeGreaterThan(60);
-      expect(spec.steps).toBeGreaterThanOrEqual(128);
-      checkSection(id, spec, true);
-      if (spec.intro) checkSection(`${id}:intro`, spec.intro, false);
-    }
-    for (const battleId of ['trainer', 'gym', 'champion'] as const) {
-      expect(TRACKS[battleId].steps).toBe(256); // 16 compassos completos (A-A'-B-C)
-      expect(TRACKS[battleId].intro?.steps).toBe(32); // 2 compassos de introdução
+      const meta = TRACKS[id];
+      expect(meta.id).toBe(id);
+      expect(meta.src.endsWith('.mp3'), `${id} src ends with .mp3`).toBe(true);
+      expect(meta.gain).toBeGreaterThan(0);
+      expect(meta.gain).toBeLessThanOrEqual(1);
+      expect(meta.loop).toBe(true);
+
+      const diskPath = path.join(audioDir, meta.file);
+      expect(existsSync(diskPath), `${diskPath} exists`).toBe(true);
+      const size = statSync(diskPath).size;
+      expect(size, `${meta.file} non-empty`).toBeGreaterThan(100_000);
+      expect(size, `${meta.file} under 25 MiB Workers limit`).toBeLessThan(25 * 1024 * 1024);
     }
   });
 
-  it('escolhe tema pelo cenário em auto e respeita seleção manual', () => {
-    expect(biomeToBattleTrack('rio', 'auto')).toBe('trainer');
-    expect(biomeToBattleTrack('floresta', 'auto')).toBe('trainer');
-    expect(biomeToBattleTrack('vulcao', 'auto')).toBe('gym');
-    expect(biomeToBattleTrack('canion', 'auto')).toBe('gym');
-    expect(biomeToBattleTrack('neve', 'auto')).toBe('champion');
-    expect(biomeToBattleTrack('gruta', 'auto')).toBe('champion');
-    expect(biomeToBattleTrack('rio', 'champion')).toBe('champion');
-    expect(biomeToBattleTrack('gruta', 'trainer')).toBe('trainer');
+  it('escolhe Battle 1 ou Battle 2 pelo cenário em auto e respeita seleção manual', () => {
+    expect(biomeToBattleTrack('rio', 'auto')).toBe('battle1');
+    expect(biomeToBattleTrack('floresta', 'auto')).toBe('battle1');
+    expect(biomeToBattleTrack('canion', 'auto')).toBe('battle1');
+    expect(biomeToBattleTrack('vulcao', 'auto')).toBe('battle2');
+    expect(biomeToBattleTrack('neve', 'auto')).toBe('battle2');
+    expect(biomeToBattleTrack('gruta', 'auto')).toBe('battle2');
+    expect(biomeToBattleTrack('rio', 'battle2')).toBe('battle2');
+    expect(biomeToBattleTrack('gruta', 'battle1')).toBe('battle1');
   });
 
   it('calcula intensidade 0 (abertura), 1 (evoluído/rodada 8+) e 2 (vida <= 30% ou pressão)', () => {

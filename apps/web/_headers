@@ -9,3 +9,5 @@
   Cache-Control: no-cache, no-store, must-revalidate
 /match-monsters/assets/*
   Cache-Control: public, max-age=31536000, immutable
+/match-monsters/audio/*
+  Cache-Control: public, max-age=604800
