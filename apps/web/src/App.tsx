@@ -13,6 +13,8 @@ import { Gem, uiArt } from './ui/Gem.tsx';
 import { ConfigForm } from './ui/ConfigForm.tsx';
 import { syncSoundtrack } from './audio/soundtrack.ts';
 import { MusicToggleButton } from './ui/MusicControl.tsx';
+import { MenuBackdrop } from './ui/Backdrop.tsx';
+import { HeroLogo } from './ui/HeroLogo.tsx';
 
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -67,9 +69,7 @@ function Home() {
       </nav>
       <header className="hero">
         {uiArt('logo') ? (
-          <h1 className="hero-logo">
-            <img src={uiArt('logo')} alt="Match Monsters" />
-          </h1>
+          <HeroLogo src={uiArt('logo')!} />
         ) : (
           <h1 className="game-title">Match Monsters</h1>
         )}
@@ -230,8 +230,11 @@ export function App() {
       syncSoundtrack({ enabled: prefs.sound, volume: prefs.musicVolume, track: 'title', intensity: 0 });
     }
   }, [inRoom, prefs.sound, prefs.musicVolume]);
-  if (m) return <RoomScreen key={m[1]!.toUpperCase()} code={m[1]!.toUpperCase()} />;
-  if (path.startsWith('/monstropedia')) return <Monstropedia />;
-  if (path.startsWith('/regras')) return <Rules />;
-  return <Home />;
+  const isHome = !m && !path.startsWith('/monstropedia') && !path.startsWith('/regras');
+  return (
+    <>
+      <MenuBackdrop home={isHome} />
+      {m ? <RoomScreen key={m[1]!.toUpperCase()} code={m[1]!.toUpperCase()} /> : path.startsWith('/monstropedia') ? <Monstropedia /> : path.startsWith('/regras') ? <Rules /> : <Home />}
+    </>
+  );
 }

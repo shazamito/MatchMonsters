@@ -50,4 +50,6 @@ Não verificado: proxy final no domínio `https://ttapps.pages.dev/match-monster
 
 - Arte de interface pintada (Gemini, do proprietário) em `apps/web/src/assets/ui/*.webp`, tratada por `tools/art/prepare-ui.py` (rembg). Já usadas: 6 gemas (`Gem.tsx` usa a imagem se existir, senão o SVG antigo), `vitoria` e `derrota` na tela de resultado.
 - Fonte Fredoka (`@fontsource-variable/fredoka`), botões com volume, painéis, tela inicial reorganizada (Treinar / Jogar com amigos com "Opções da sala" recolhidas / Entrar com código).
-- Pendentes (aguardando imagens; prompts em `mm-visual-app/prompts-visual-app.md` nos arquivos do projeto): logo, ícone, início e fundo dos menus, 14 cenários de batalha × PC/celular. `uiArt('logo')` já troca o título pelo logo quando o arquivo existir.
+- Cenários pintados em `apps/web/src/assets/cenas/` (`prepare-ui.py --fundo`, WebP até 1920 px): 14 cenas de batalha × PC/celular (`cena-<bioma>-<dia|tarde|noite>-<pc|celular>`, vulcão e gruta únicos), `menu-pc`, `menu-celular`, `inicio-celular`. `ui/Backdrop.tsx` (`<picture>` escolhe PC ou celular por proporção, só baixa uma); `Scene.tsx` usa a pintura se existir, senão o SVG. Gemas substituídas pela segunda versão (mais escuras).
+- Logo 3D (`assets/ui/logo.webp`, `ui/HeroLogo.tsx`): respira (escala 1 → 1,03 em 3,5 s, sombra cresce) e se desloca até 9 px no sentido oposto ao mouse ou à inclinação do celular; parado com `prefers-reduced-motion`.
+- Pendentes: ícone do app, `inicio-pc` (PC usa `menu-pc`).
