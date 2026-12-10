@@ -84,19 +84,19 @@ const FIRE: SpeciesSpec[] = [
     base: {
       id: 'ignix', name: 'Ignix', flavor: 'Salamandra de brasa que deixa rastros ardentes por onde passa.',
       art: art('salamander', '#f2542d', '#ffc145', '#7a1f12', ['tail_flame', 'flame_crest']),
-      cost: 6, primaryName: 'Língua de Brasa', primary: [dmg(10)],
+      cost: 6, primaryName: 'Língua de Brasa', primary: [dmg(9)],
       abilities: [
-        sec('ignix.sec', 'Brasa Persistente', 2, [{ k: 'status', status: 'burn', target: 'target', magnitude: 2, turns: 1 }]),
+        sec('ignix.sec', 'Brasa Persistente', 2, [{ k: 'status', status: 'burn', target: 'target', magnitude: 1, turns: 1 }]),
         pas('ignix.pas', 'Fagulha', { on: 'match', element: 'any', minLine: 4 }, 2, [dmg(2)]),
       ],
     },
     evo: {
       id: 'infernox', name: 'Infernox', flavor: 'Senhor das brasas; suas chamas impedem feridas de fechar.',
       art: art('drake', '#d62828', '#ffb703', '#5c0f0f', ['wings', 'horns', 'tail_flame', 'flame_crest'], 'sharp'),
-      cost: 6, primaryName: 'Rugido Infernal', primary: [dmg(13)],
+      cost: 6, primaryName: 'Rugido Infernal', primary: [dmg(12)],
       abilities: [
         sec('ignix.sec', 'Inferno Persistente', 2, [
-          { k: 'status', status: 'burn', target: 'target', magnitude: 3, turns: 1 },
+          { k: 'status', status: 'burn', target: 'target', magnitude: 2, turns: 1 },
           { k: 'status', status: 'anti_heal', target: 'target', magnitude: 50, turns: 1 },
         ]),
         pas('ignix.pas', 'Fagulha Viva', { on: 'match', element: 'any', minLine: 4 }, 2, [dmg(3)]),
@@ -299,7 +299,7 @@ const WATER: SpeciesSpec[] = [
     base: {
       id: 'droplet', name: 'Droplet', flavor: 'Gota inquieta que puxa uma linha inteira do tabuleiro.',
       art: art('droplet', '#00b4d8', '#90e0ef', '#03045e', []),
-      cost: 6, primaryName: 'Gota Pesada', primary: [dmg(9)],
+      cost: 6, primaryName: 'Gota Pesada', primary: [dmg(8)],
       abilities: [
         sec('droplet.sec', 'Correnteza', 2, [{ k: 'collect', shape: 'best_line' }]),
         pas('droplet.pas', 'Gota Rápida', { on: 'cascade', minDepth: 2 }, 2, [{ k: 'mana', amount: 1, to: 'self_monster' }]),
@@ -308,7 +308,7 @@ const WATER: SpeciesSpec[] = [
     evo: {
       id: 'tsunamorph', name: 'Tsunamorph', flavor: 'Onda com vontade própria que prepara a próxima rebentação.',
       art: art('droplet', '#0077b6', '#48cae4', '#011f4b', ['crown', 'fins'], 'sharp'),
-      cost: 6, primaryName: "Muralha d'Água", primary: [dmg(12)],
+      cost: 6, primaryName: "Muralha d'Água", primary: [dmg(11)],
       abilities: [
         sec('droplet.sec', 'Correnteza Total', 2, [
           { k: 'collect', shape: 'best_line' },
@@ -349,7 +349,7 @@ const WATER: SpeciesSpec[] = [
     base: {
       id: 'frostip', name: 'Frostip', flavor: 'Passarinho gélido que congela gemas com o bico.',
       art: art('bird', '#8ecae6', '#e0fbfc', '#264653', ['crystals']),
-      cost: 6, primaryName: 'Bico Gélido', primary: [dmg(9)],
+      cost: 6, primaryName: 'Bico Gélido', primary: [dmg(10)],
       abilities: [
         sec('frostip.sec', 'Geada', 2, [{ k: 'freeze', count: 3, turns: 1 }]),
         pas('frostip.pas', 'Frio Cortante', { on: 'match', element: 'water', minLine: 4 }, 2, [{ k: 'freeze', count: 1, turns: 1 }]),
@@ -358,7 +358,7 @@ const WATER: SpeciesSpec[] = [
     evo: {
       id: 'glacior', name: 'Glacior', flavor: 'Ave glacial cujas asas cristalizam o campo.',
       art: art('bird', '#48cae4', '#ffffff', '#1d3557', ['wings', 'crystals', 'crown'], 'sharp'),
-      cost: 6, primaryName: 'Nevasca', primary: [dmg(12)],
+      cost: 6, primaryName: 'Nevasca', primary: [dmg(13)],
       abilities: [
         sec('frostip.sec', 'Era Glacial', 2, [{ k: 'freeze', count: 4, turns: 1 }]),
         pas('frostip.pas', 'Gelo Vivo', { on: 'match', element: 'water', minLine: 4 }, 2, [{ k: 'freeze', count: 2, turns: 1 }]),
@@ -487,7 +487,7 @@ const EARTH: SpeciesSpec[] = [
     base: {
       id: 'fungaloo', name: 'Fungaloo', flavor: 'Cogumelo que espalha esporos e depois os detona.',
       art: art('mushroom', '#9c6644', '#e5989b', '#3d2314', ['cap'], 'sleepy'),
-      cost: 6, primaryName: 'Nuvem de Esporos', primary: [dmg(7, { perMarker: { marker: 'spore', amount: 2 } })],
+      cost: 6, primaryName: 'Nuvem de Esporos', primary: [dmg(9, { perMarker: { marker: 'spore', amount: 2 } })],
       abilities: [
         sec('fungaloo.sec', 'Esporos', 1, [{ k: 'plant', marker: 'spore', count: 3, turns: 3 }]),
         pas('fungaloo.pas', 'Micélio', { on: 'match', element: 'fruit', minLine: 3 }, 2, [{ k: 'plant', marker: 'spore', count: 1, turns: 2 }]),
@@ -496,7 +496,7 @@ const EARTH: SpeciesSpec[] = [
     evo: {
       id: 'mycorrex', name: 'Mycorrex', flavor: 'Rei do micélio; seus esporos envenenam.',
       art: art('mushroom', '#7f4f24', '#b5179e', '#2a160a', ['cap', 'crown', 'spikes'], 'sharp'),
-      cost: 6, primaryName: 'Micélio Voraz', primary: [dmg(9, { perMarker: { marker: 'spore', amount: 3 } })],
+      cost: 6, primaryName: 'Micélio Voraz', primary: [dmg(11, { perMarker: { marker: 'spore', amount: 3 } })],
       abilities: [
         sec('fungaloo.sec', 'Esporos Tóxicos', 2, [
           { k: 'plant', marker: 'spore', count: 4, turns: 3 },
