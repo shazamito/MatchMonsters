@@ -120,7 +120,7 @@ export function MonsterCard({
   return (
     <div className={`monster${compact ? ' compact' : ''}${m.mana >= cost ? ' charged' : ''}`} style={{ ['--el' as string]: GEM_COLORS[f.element].fill }}>
       <button className="monster-art-btn" onClick={() => onInfo(m.formId)} aria-label={`Ficha de ${f.name}${m.stage === 2 ? " (evoluído)" : ""}`}>
-        <MonsterArt art={f.art} stage={m.stage} />
+        <MonsterArt form={f} />
         <span className="el-badge">
           <Gem cat={f.element} size={16} />
         </span>
@@ -154,7 +154,7 @@ export function MonsterCard({
             {m.stage === 1 && next ? (
               <button className={`mini evo${!blocked?.evolve ? ' ready' : ''}`} disabled={!!blocked?.evolve} title={blocked?.evolve ?? `Evoluir para ${next.name} (${DEFAULT_CONFIG.evolveCost} frutas, 1 ação)`} onClick={() => onEvolve(m.slot)}>
                 <span className="evo-next" aria-hidden="true">
-                  <MonsterArt art={next.art} stage={2} />
+                  <MonsterArt form={next} />
                 </span>
                 Evoluir
                 <span className="fruit-need">

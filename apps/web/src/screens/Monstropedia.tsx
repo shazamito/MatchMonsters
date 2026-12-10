@@ -42,7 +42,7 @@ export function Monstropedia() {
             <article key={f.id} className="pedia-card">
               <div className="pedia-forms">
                 <button onClick={() => setSheet(f.id)} aria-label={`Ficha de ${f.name}`}>
-                  <MonsterArt art={f.art} stage={1} />
+                  <MonsterArt form={f} />
                   <span>{f.name}</span>
                 </button>
                 <span className="arrow" aria-hidden="true">
@@ -50,7 +50,7 @@ export function Monstropedia() {
                 </span>
                 {evo ? (
                   <button onClick={() => setSheet(evo.id)} aria-label={`Ficha de ${evo.name}`}>
-                    <MonsterArt art={evo.art} stage={2} />
+                    <MonsterArt form={evo} />
                     <span>{evo.name}</span>
                   </button>
                 ) : null}

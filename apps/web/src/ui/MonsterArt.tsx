@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import type { ArtFeature, ArtSpec, BodyShape } from '@mm/engine';
+import type { ArtFeature, ArtSpec, BodyShape, FormDef } from '@mm/engine';
 
 /**
  * Arte procedural ORIGINAL (SVG) gerada do ArtSpec do catálogo: corpo, cores, adornos e olhos.
@@ -151,7 +151,33 @@ function Eyes({ a, x, y, s }: { a: ArtSpec; x: number; y: number; s: number }) {
   );
 }
 
-export const MonsterArt = memo(function MonsterArt({ art, stage, size, label }: { art: ArtSpec; stage: 1 | 2; size?: number | string; label?: string }) {
+/** Ilustrações pintadas (src/assets/monsters/<formId>.webp), geradas fora do repo e tratadas por tools/art/prepare-monsters.py. */
+const IMAGES: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../assets/monsters/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -5), url]),
+);
+
+/**
+ * Arte do monstro: a ilustração da forma, quando existe; senão a arte procedural antiga.
+ */
+export const MonsterArt = memo(function MonsterArt({ form, size, label }: { form: FormDef; size?: number | string; label?: string }) {
+  const src = IMAGES[form.id];
+  if (!src) return <LegacyArt art={form.art} stage={form.stage} size={size} label={label} />;
+  return (
+    <img
+      src={src}
+      width={typeof size === 'number' ? size : undefined}
+      height={typeof size === 'number' ? size : undefined}
+      style={typeof size === 'string' ? { width: size, height: size } : undefined}
+      alt={label ?? ''}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+      decoding="async"
+      className={`monster-art monster-img st-${form.stage}`}
+    />
+  );
+});
+
+function LegacyArt({ art, stage, size, label }: { art: ArtSpec; stage: 1 | 2; size?: number | string; label?: string }) {
   const body = BODIES[art.body];
   const back = art.features.filter((f) => BACK.has(f));
   const front = art.features.filter((f) => !BACK.has(f));
@@ -179,4 +205,4 @@ export const MonsterArt = memo(function MonsterArt({ art, stage, size, label }: 
       {stage === 2 ? <path d="M18 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill={art.accent} opacity=".9" /> : null}
     </svg>
   );
-});
+}

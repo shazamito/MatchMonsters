@@ -126,7 +126,7 @@ export function Selection({ client, st }: { client: RoomClient; st: RoomState })
             <span className="sel-picks">
               {(s.formIds ?? []).map((id) => (
                 <span key={id} className="mini-pick" title={CATALOG.forms[id]?.name}>
-                  <MonsterArt art={CATALOG.forms[id]!.art} stage={1} size={28} />
+                  <MonsterArt form={CATALOG.forms[id]!} size={28} />
                 </span>
               ))}
               {!draft ? (s.confirmed ? ' confirmado' : ' escolhendo…') : null}
@@ -156,7 +156,7 @@ export function Selection({ client, st }: { client: RoomClient; st: RoomState })
               <div key={i} className={`slot${f ? ' filled' : ''}`}>
                 {f ? (
                   <>
-                    <MonsterArt art={f.art} stage={1} size={56} />
+                    <MonsterArt form={f} size={56} />
                     <div>
                       <b>{f.name}</b>
                       <div className="muted small">
@@ -230,7 +230,7 @@ export function Selection({ client, st }: { client: RoomClient; st: RoomState })
           return (
             <div key={f.id} className={`mcard${chosen ? ' chosen' : ''}${why ? ' unavailable' : ''}`}>
               <button className="mcard-main" onClick={() => toggle(f)} aria-pressed={chosen} title={why ?? `Selecionar ${f.name}`}>
-                <MonsterArt art={f.art} stage={1} />
+                <MonsterArt form={f} />
                 <span className="mcard-name">
                   <Gem cat={f.element} size={14} /> {f.name}
                 </span>
