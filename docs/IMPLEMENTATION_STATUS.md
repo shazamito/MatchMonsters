@@ -45,3 +45,9 @@ Comandos efetivamente rodados nesta data, com o resultado:
 | Simulações | smoke 1k, holdout 1k, triagem 10k (replay 200/200), frutas 5×1k, match-bonus 1k, foco Magmuru 2×1,2k: 0 rejeições/incidentes ([SIMULATION_REPORT.md](SIMULATION_REPORT.md)) |
 
 Não verificado: proxy final no domínio `https://ttapps.pages.dev/match-monsters/` (depende da rota em `pages-proxy/_worker.js` no portal TTApps), dispositivos móveis reais (só emulação), CI do GitHub Actions (workflow escrito, não executado).
+
+## Visual de app de jogo (2026-12-10, em andamento)
+
+- Arte de interface pintada (Gemini, do proprietário) em `apps/web/src/assets/ui/*.webp`, tratada por `tools/art/prepare-ui.py` (rembg). Já usadas: 6 gemas (`Gem.tsx` usa a imagem se existir, senão o SVG antigo), `vitoria` e `derrota` na tela de resultado.
+- Fonte Fredoka (`@fontsource-variable/fredoka`), botões com volume, painéis, tela inicial reorganizada (Treinar / Jogar com amigos com "Opções da sala" recolhidas / Entrar com código).
+- Pendentes (aguardando imagens; prompts em `mm-visual-app/prompts-visual-app.md` nos arquivos do projeto): logo, ícone, início e fundo dos menus, 14 cenários de batalha × PC/celular. `uiArt('logo')` já troca o título pelo logo quando o arquivo existir.

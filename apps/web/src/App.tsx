@@ -9,7 +9,7 @@ import { Selection } from './screens/Selection.tsx';
 import { Battle } from './screens/Battle.tsx';
 import { Monstropedia } from './screens/Monstropedia.tsx';
 import { Rules } from './screens/Rules.tsx';
-import { Gem } from './ui/Gem.tsx';
+import { Gem, uiArt } from './ui/Gem.tsx';
 import { ConfigForm } from './ui/ConfigForm.tsx';
 import { syncSoundtrack } from './audio/soundtrack.ts';
 import { MusicToggleButton } from './ui/MusicControl.tsx';
@@ -66,45 +66,66 @@ function Home() {
         <MusicToggleButton />
       </nav>
       <header className="hero">
+        {uiArt('logo') ? (
+          <h1 className="hero-logo">
+            <img src={uiArt('logo')} alt="Match Monsters" />
+          </h1>
+        ) : (
+          <h1 className="game-title">Match Monsters</h1>
+        )}
         <div className="hero-gems" aria-hidden="true">
-          {(['fire', 'water', 'earth', 'electric', 'psychic', 'fruit'] as const).map((c) => (
-            <Gem key={c} cat={c} size={44} />
+          {(['fire', 'water', 'earth', 'electric', 'psychic', 'fruit'] as const).map((c, i) => (
+            <span key={c} className="hero-gem" style={{ ['--i' as string]: i }}>
+              <Gem cat={c} size={44} />
+            </span>
           ))}
         </div>
-        <h1>Match Monsters</h1>
-        <p>Match-3 tático multiplayer online · 2 a 6 pessoas · TTApps</p>
+        <p className="tagline">Batalha de monstros com combinações de 3 · 2 a 6 pessoas online</p>
       </header>
-      <section className="card">
+      <section className="card name-card">
         <label className="name-field">
           Seu apelido
           <input value={prefs.name} maxLength={20} placeholder="Jogador" onChange={(e) => setPrefs({ name: e.target.value })} onBlur={(e) => setPrefs({ name: e.target.value ? sanitizeName(e.target.value) : '' })} />
         </label>
       </section>
       <div className="home-grid">
-        <section className="card">
-          <h2>Criar sala</h2>
-          <ConfigForm value={cfg} onChange={setCfg} />
-          <button className="primary" disabled={busy} onClick={() => create()}>
+        <section className="card play-card play-practice">
+          <h2>Treinar</h2>
+          <p className="muted small">Duelo rápido contra a IA, com as mesmas regras.</p>
+          <div className="seg" role="radiogroup" aria-label="Dificuldade da IA">
+            {(
+              [
+                ['easy', 'Fácil'],
+                ['normal', 'Normal'],
+                ['hard', 'Difícil'],
+              ] as const
+            ).map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={level === v} className={level === v ? 'seg-btn on' : 'seg-btn'} onClick={() => setLevel(v)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="primary big" disabled={busy} onClick={() => create(true)} title="Duelo contra a IA do servidor, com as mesmas regras">
+            Treinar contra IA
+          </button>
+        </section>
+        <section className="card play-card play-create">
+          <h2>Jogar com amigos</h2>
+          <p className="muted small">Crie uma sala e mande o convite. Salas com convite são sempre entre pessoas reais.</p>
+          <details className="room-options">
+            <summary>Opções da sala</summary>
+            <ConfigForm value={cfg} onChange={setCfg} />
+          </details>
+          <button className="primary big blue" disabled={busy} onClick={() => create()}>
             Criar e convidar
           </button>
-          <div className="practice-row">
-            <button disabled={busy} onClick={() => create(true)} title="Duelo contra a IA do servidor, com as mesmas regras">
-              Treinar contra IA
-            </button>
-            <select aria-label="Dificuldade da IA" value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
-              <option value="easy">IA Fácil</option>
-              <option value="normal">IA Normal</option>
-              <option value="hard">IA Difícil</option>
-            </select>
-          </div>
         </section>
-        <section className="card">
+        <section className="card play-card play-join">
           <h2>Entrar com código</h2>
-          <input className="code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="EX.: K7M2QX" maxLength={6} aria-label="Código da sala" onKeyDown={(e) => e.key === 'Enter' && join()} />
-          <button disabled={busy} onClick={join}>
+          <input className="code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="K7M2QX" maxLength={6} aria-label="Código da sala" onKeyDown={(e) => e.key === 'Enter' && join()} />
+          <button className="primary big green" disabled={busy} onClick={join}>
             Entrar
           </button>
-          <p className="muted small">Salas com convite são sempre entre pessoas reais. A IA só aparece no modo Treino, que você escolhe ao criar a sala.</p>
         </section>
       </div>
       {err ? (
@@ -113,11 +134,11 @@ function Home() {
         </p>
       ) : null}
       <nav className="home-links">
-        <button className="link" onClick={() => navigate('/monstropedia')}>
-          Monstropédia
+        <button className="tile-link" onClick={() => navigate('/monstropedia')}>
+          <Gem cat="earth" size={28} /> Monstropédia
         </button>
-        <button className="link" onClick={() => navigate('/regras')}>
-          Regras e glossário
+        <button className="tile-link" onClick={() => navigate('/regras')}>
+          <Gem cat="psychic" size={28} /> Regras e glossário
         </button>
       </nav>
     </main>

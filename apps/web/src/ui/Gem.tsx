@@ -85,7 +85,31 @@ function Shape({ cat }: { cat: Category }) {
   }
 }
 
+/** Gemas pintadas (src/assets/ui/gema-*.webp, tratadas por tools/art/prepare-ui.py); o SVG fica de reserva. */
+const GEM_FILE: Record<Category, string> = { fire: 'fogo', water: 'agua', earth: 'terra', electric: 'eletrico', psychic: 'psiquico', fruit: 'fruta' };
+const UI_ART: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../assets/ui/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -5), url]),
+);
+export function uiArt(name: string): string | undefined {
+  return UI_ART[name];
+}
+
 export function Gem({ cat, size, title }: { cat: Category; size?: number | string; title?: string }) {
+  const url = UI_ART[`gema-${GEM_FILE[cat]}`];
+  if (url) {
+    const dim = size ?? '100%';
+    return (
+      <img
+        src={url}
+        alt={title ?? ''}
+        aria-hidden={title ? undefined : true}
+        title={title}
+        draggable={false}
+        className={`gem gem-${cat} gem-img`}
+        style={{ width: dim, height: dim }}
+      />
+    );
+  }
   return (
     <svg viewBox="0 0 100 100" width={size ?? '100%'} height={size ?? '100%'} aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className={`gem gem-${cat}`}>
       {title ? <title>{title}</title> : null}
