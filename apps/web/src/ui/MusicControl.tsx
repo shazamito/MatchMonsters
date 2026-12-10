@@ -12,7 +12,7 @@ export function MusicToggleButton() {
       className={`music-btn${on ? ' on' : ''}`}
       aria-pressed={on}
       aria-label={on ? 'Silenciar trilha sonora' : 'Ativar trilha sonora'}
-      title={on ? 'Música ligada (clique para silenciar)' : 'Ativar trilha sonora estilo Pokémon'}
+      title={on ? 'Música ligada (clique para silenciar)' : 'Ativar trilha sonora'}
       onClick={() => {
         if (!on) unlockSoundtrack();
         setPrefs({ sound: !on });

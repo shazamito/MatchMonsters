@@ -5,6 +5,8 @@ import { PROTOCOL_VERSION, REJECT_TEXT, type ClientMessage, type RoomView, type 
 import { describeEvents, type HistoryEntry } from '../game/history.ts';
 import { getPrefs, speedFactor } from '../prefs.ts';
 import { BASE_URL } from '../router.ts';
+import { cueSoundtrack } from '../audio/soundtrack.ts';
+import { musicCueFor } from '../audio/cues.ts';
 
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -379,6 +381,8 @@ export class RoomClient {
     const commit = (extra: Partial<RoomState> = {}) => this.set({ shown: { ...shown, board: { ...shown.board, cells: [...shown.board.cells] }, players: [...shown.players] }, ...extra });
     for (const e of item.events) {
       const dur = this.stepMs(e) * factor;
+      const cue = musicCueFor(e, me);
+      if (cue) cueSoundtrack(cue);
       switch (e.type) {
         case 'SWAP': {
           const ia = e.a.r * shown.board.cols + e.a.c;

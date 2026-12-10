@@ -1,5 +1,6 @@
 import type { Biome, PublicMatchView } from '@mm/engine';
 import type { BattleTrackPref } from '../prefs.ts';
+import { computeBattleMood, moodTier } from './mood.ts';
 
 export type TrackId = 'title' | 'prep' | 'trainer' | 'gym' | 'champion' | 'victory' | 'defeat';
 export type BattleTrackId = 'trainer' | 'gym' | 'champion';
@@ -8,9 +9,9 @@ export type TimbrePreset = 'adventure' | 'battle_brass' | 'battle_rock' | 'battl
 
 export const TRACK_LABEL: Record<BattleTrackPref, string> = {
   auto: 'Trilha automática (cenário)',
-  trainer: 'Tema Treinador (Rota/Campo)',
-  gym: 'Tema Ginásio (Arena)',
-  champion: 'Tema Campeão (Épico)',
+  trainer: 'Tema da Trilha (rio/floresta)',
+  gym: 'Tema da Arena (vulcão/cânion)',
+  champion: 'Tema do Desafio Final (neve/gruta)',
 };
 
 export type DrumHit = 'K' | 'S' | 'H' | 'O' | 'C' | 'T1' | 'T2' | 'T3';
@@ -112,7 +113,7 @@ function stringOstinato(chords: readonly ChordEvent[], mode: 'gallop' | 'sixteen
         out.push({ step: ch.step + off, note: n[idx]!, dur: 2, vel: 0.78 });
       }
     } else {
-      // Galope clássico estilo Pokémon Battle: 1-2-3-4-5-6... com acento em colcheia + duas semicolcheias
+      // Galope: colcheia + duas semicolcheias, com acento nos tempos
       const hits = [0, 2, 3, 4, 6, 7];
       for (let base = 0; base < ch.dur; base += 8) {
         for (const h of hits) {
@@ -165,20 +166,14 @@ export function biomeToBattleTrack(biome: Biome, pref: BattleTrackPref): BattleT
   }
 }
 
-/** Varia arranjo, harmonia e andamento conforme estágio dos monstros, rodada e vida crítica. */
-export function computeBattleIntensity(match: PublicMatchView | null | undefined): BattleIntensity {
-  if (!match) return 0;
-  const pressure = (match as { pressurePct?: number }).pressurePct ?? 100;
-  if (pressure < 100) return 2;
-  const alive = match.players.filter((p) => !p.eliminated);
-  if (alive.some((p) => p.maxHp > 0 && p.hp / p.maxHp <= 0.3)) return 2;
-  if (alive.some((p) => p.monsters.some((m) => m.stage === 2)) || match.turn.round >= 8) return 1;
-  return 0;
+/** Patamar 0/1/2 do arranjo (atalho de `computeBattleMood` + `moodTier`, sem relógio). */
+export function computeBattleIntensity(match: PublicMatchView | null | undefined, mySeat: number | null = null): BattleIntensity {
+  return moodTier(computeBattleMood(match, mySeat));
 }
 
 // ---------------------------------------------------------------------------
-// 1. BOSS RIVAL / MINI-BOSS (164 BPM, 16 compassos em Ré menor harmônico / Frígio)
-// Agressivo estilo Rival/Giratina: corrida frenética + virada em Eb -> A7
+// 1. TRILHA (164 BPM, 16 compassos em Ré menor harmônico) — composição original
+// Corrida de semicolcheias + virada napolitana Eb -> A7
 // ---------------------------------------------------------------------------
 const trainerChords = chordSeq(`
   D4,F4,A4:16  C4,E4,G4:16  Bb3,D4,F4:16  A3,C#4,E4,G4:16
@@ -190,8 +185,8 @@ const trainerChords = chordSeq(`
 const trainerIntroChords = chordSeq('D4,F4,A4:16 A3,C#4,E4,G4:16');
 
 // ---------------------------------------------------------------------------
-// 2. BOSS LENDÁRIO / GINÁSIO (170 BPM, 16 compassos em Mi menor / Frígio)
-// Guitarra rock + bumbo duplo estilo Rayquaza / Ho-Oh / Ginásio intenso
+// 2. ARENA (170 BPM, 16 compassos em Mi frígio) — composição original
+// Guitarra com drive + bumbo duplo
 // ---------------------------------------------------------------------------
 const gymChords = chordSeq(`
   E4,G4,B4:16  F4,A4,C5:16  G4,B4,D5:16  B3,D#4,F#4,A4:16
@@ -203,8 +198,8 @@ const gymChords = chordSeq(`
 const gymIntroChords = chordSeq('E4,G4,B4:16 B3,D#4,F#4,A4:16');
 
 // ---------------------------------------------------------------------------
-// 3. FINAL BOSS / CAMPEÃO (168 BPM, 16 compassos em Dó menor harmônico)
-// Estilo Cynthia / Red / Lance: cascata de piano 16th + órgão sombrio + virada épica
+// 3. DESAFIO FINAL (168 BPM, 16 compassos em Dó menor harmônico) — composição original
+// Piano em semicolcheias + órgão grave + virada épica
 // ---------------------------------------------------------------------------
 const champChords = chordSeq(`
   C4,Eb4,G4:16  Ab3,C4,Eb4:16 F4,Ab4,C5:16  G4,B4,D5,F5:16
@@ -445,9 +440,9 @@ export const TRACKS: Record<TrackId, TrackSpec> = {
     timbre: 'battle_epic',
     intro: {
       steps: 32,
-      // Cascata frenética de semicolcheias em Dó menor harmônico (assinatura de Champion Cynthia!)
-      lead: notesSeq('C5:1 Eb5:1 G5:1 B5:1 C6:1 B5:1 G5:1 Eb5:1 Ab5:1 G5:1 F5:1 Eb5:1 D5:1 C5:1 B4:1 D5:1  G5:1 F5:1 D5:1 B4:1 G4:1 B4:1 D5:1 F5:1 G5:4 B5:4'),
-      harmony: notesSeq('G4:1 C5:1 Eb5:1 G5:1 G5:1 Eb5:1 C5:1 G4:1 Eb5:1 D5:1 C5:1 B4:1 G4:1 G4:1 G4:1 B4:1  D5:1 B4:1 G4:1 F4:1 D4:1 G4:1 B4:1 D5:1 D5:4 G5:4'),
+      // Chamado em quartas ascendentes + resposta em tercinas de semicolcheia (original)
+      lead: notesSeq('C5:2 F5:2 Bb5:2 Eb6:2 D6:1 C6:1 Bb5:1 C6:1 D6:4  B5:2 D6:2 F6:2 Ab6:2 G6:1 F6:1 D6:1 B5:1 G5:4'),
+      harmony: notesSeq('G4:2 C5:2 F5:2 Bb5:2 Ab5:1 G5:1 F5:1 G5:1 Ab5:4  G5:2 B5:2 D6:2 F6:2 D6:1 B5:1 G5:1 F5:1 D5:4'),
       strings: stringOstinato(champIntroChords, 'sixteen'),
       chords: champIntroChords,
       bass: notesSeq('C2:2 C3:2 C2:2 C3:2 C2:2 Eb2:2 G2:2 C3:2  G1:2 G2:2 F2:2 D2:2 G1:4 G2:4'),
