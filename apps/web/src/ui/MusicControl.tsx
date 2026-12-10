@@ -15,7 +15,7 @@ export function MusicToggleButton() {
       title={on ? 'Música ligada (clique para silenciar)' : 'Ativar trilha sonora'}
       onClick={() => {
         if (!on) unlockSoundtrack();
-        setPrefs({ sound: !on });
+        setPrefs({ sound: !on, soundChosen: true });
       }}
     >
       <span aria-hidden="true">{on ? '♪' : '♩'}</span>

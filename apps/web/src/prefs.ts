@@ -8,6 +8,8 @@ export interface Prefs {
   speed: 'normal' | 'fast' | 'reduced';
   hints: boolean;
   sound: boolean;
+  /** true depois que a pessoa mexeu no botão de música (antes disso vale o padrão: ligada). */
+  soundChosen?: boolean;
   musicVolume: number;
   musicTrack: BattleTrackPref;
   favorites: string[];
@@ -19,7 +21,7 @@ const DEFAULTS: Prefs = {
   name: '',
   speed: reducedMotion ? 'reduced' : 'normal',
   hints: true,
-  sound: false,
+  sound: true,
   musicVolume: 0.45,
   musicTrack: 'auto',
   favorites: [],
@@ -34,6 +36,9 @@ function load(): Prefs {
     const parsed = JSON.parse(raw) as Partial<Prefs>;
     const merged: Prefs = { ...DEFAULTS, ...parsed };
     if (!VALID_TRACK_PREFS.has(merged.musicTrack)) merged.musicTrack = 'auto';
+    // Até 2026-12-10 a música vinha desligada e esse "false" era gravado junto com o apelido.
+    // Quem nunca escolheu passa a ter a música ligada; quem desligou no botão continua sem.
+    if (!merged.soundChosen) merged.sound = true;
     return merged;
   } catch {
     return DEFAULTS;

@@ -6,6 +6,7 @@ import { setPrefs, usePrefs } from '../prefs.ts';
 import { Gem } from '../ui/Gem.tsx';
 import { MonsterArt } from '../ui/MonsterArt.tsx';
 import { MonsterSheet } from '../ui/MonsterSheet.tsx';
+import { MusicToggleButton } from '../ui/MusicControl.tsx';
 import { SEAT_COLORS } from '../ui/PlayerPanel.tsx';
 
 function useCountdown(deadline: number, client: RoomClient): number {
@@ -110,8 +111,11 @@ export function Selection({ client, st }: { client: RoomClient; st: RoomState })
     <main className="selection">
       <header className="topbar">
         <h1>Seleção de monstros</h1>
-        <span className={`countdown${left <= 10 ? ' urgent' : ''}`} aria-label={`${left} segundos para escolher`}>
-          {left}s
+        <span className="topbar-tools">
+          <MusicToggleButton />
+          <span className={`countdown${left <= 10 ? ' urgent' : ''}`} aria-label={`${left} segundos para escolher`}>
+            {left}s
+          </span>
         </span>
       </header>
       <p className="muted center-text">

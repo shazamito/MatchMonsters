@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG, STATUS_INFO, type StatusKind } from '@mm/engine';
 import { navigate } from '../router.ts';
+import { MusicToggleButton } from '../ui/MusicControl.tsx';
 import { Gem } from '../ui/Gem.tsx';
 
 /** Guia estático de regras e glossário (sem tutorial contra IA). Valores vêm da configuração do motor. */
@@ -12,7 +13,7 @@ export function Rules() {
           ← Início
         </button>
         <h1>Regras e glossário</h1>
-        <span />
+        <MusicToggleButton />
       </header>
       <section className="card prose">
         <h2>Objetivo</h2>
