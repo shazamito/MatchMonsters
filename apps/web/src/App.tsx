@@ -14,6 +14,7 @@ import { ConfigForm } from './ui/ConfigForm.tsx';
 import { syncSoundtrack } from './audio/soundtrack.ts';
 import { MusicToggleButton } from './ui/MusicControl.tsx';
 import { MenuBackdrop } from './ui/Backdrop.tsx';
+import { HeroLogo } from './ui/HeroLogo.tsx';
 
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -68,9 +69,7 @@ function Home() {
       </nav>
       <header className="hero">
         {uiArt('logo') ? (
-          <h1 className="hero-logo">
-            <img src={uiArt('logo')} alt="Match Monsters" />
-          </h1>
+          <HeroLogo src={uiArt('logo')!} />
         ) : (
           <h1 className="game-title">Match Monsters</h1>
         )}

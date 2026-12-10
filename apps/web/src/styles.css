@@ -3939,11 +3939,25 @@ input {
 }
 .hero-logo {
   margin: 0;
+  transform: translate3d(var(--px, 0), var(--py, 0), 0);
+  transition: transform 0.35s ease-out;
 }
 .hero-logo img {
-  width: min(560px, 88vw);
+  width: min(600px, 92vw);
   height: auto;
-  filter: drop-shadow(0 8px 18px #0008);
+  filter: drop-shadow(0 6px 10px #0008);
+  animation: logo-breathe 3.5s ease-in-out infinite;
+}
+@keyframes logo-breathe {
+  50% {
+    transform: scale(1.03);
+    filter: drop-shadow(0 12px 22px #000a);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo img {
+    animation: none;
+  }
 }
 .hero-gems {
   gap: clamp(0.3rem, 2vw, 0.8rem);
