@@ -177,41 +177,43 @@ export function computeBattleIntensity(match: PublicMatchView | null | undefined
 }
 
 // ---------------------------------------------------------------------------
-// 1. TEMA TREINADOR (152 BPM, 16 compassos em Ré menor / Fá maior)
-// A (0-3) -> A' (4-7) -> B Heroico em Fá/Sib (8-11) -> C Tensão & Virada (12-15)
+// 1. BOSS RIVAL / MINI-BOSS (164 BPM, 16 compassos em Ré menor harmônico / Frígio)
+// Agressivo estilo Rival/Giratina: corrida frenética + virada em Eb -> A7
 // ---------------------------------------------------------------------------
 const trainerChords = chordSeq(`
-  D4,F4,A4:16  D4,F4,A4:16  Bb3,D4,F4:16  C4,E4,G4:16
-  D4,F4,A4:16  F4,A4,C5:16  G4,Bb4,D5:16  A4,C#5,E5:16
-  F4,A4,C5:16  C4,E4,G4:16  D4,F4,A4:16  Bb3,D4,F4:16
-  G4,Bb4,D5:16 A4,C#5,E5:16 Bb3,D4,F4:8 C4,E4,G4:8 A4,C#5,E5:16
+  D4,F4,A4:16  C4,E4,G4:16  Bb3,D4,F4:16  A3,C#4,E4,G4:16
+  D4,F4,A4:16  G4,Bb4,D5:16 Eb4,G4,Bb4:16 A4,C#5,E5:16
+  Bb3,D4,F4:16 C4,E4,G4:16  D4,F4,A4:16   G3,Bb3,D4:16
+  Eb4,G4,Bb4:16 A3,C#4,E4,G4:16 Bb3,D4,F4:8 C#4,E4,G4:8 A4,C#5,E5:16
 `);
 
-const trainerIntroChords = chordSeq('D4,F4,A4:16 A4,C#5,E5:16');
+const trainerIntroChords = chordSeq('D4,F4,A4:16 A3,C#4,E4,G4:16');
 
 // ---------------------------------------------------------------------------
-// 2. TEMA GINÁSIO (158 BPM, 16 compassos em Mi menor / Sol maior)
+// 2. BOSS LENDÁRIO / GINÁSIO (170 BPM, 16 compassos em Mi menor / Frígio)
+// Guitarra rock + bumbo duplo estilo Rayquaza / Ho-Oh / Ginásio intenso
 // ---------------------------------------------------------------------------
 const gymChords = chordSeq(`
+  E4,G4,B4:16  F4,A4,C5:16  G4,B4,D5:16  B3,D#4,F#4,A4:16
   E4,G4,B4:16  D4,F#4,A4:16 C4,E4,G4:16  B3,D#4,F#4:16
-  E4,G4,B4:16  G4,B4,D5:16  A4,C5,E5:16  B4,D#5,F#5:16
-  C4,E4,G4:16  D4,F#4,A4:16 B3,D4,G4:16  E4,G4,B4:16
-  A4,C5,E5:16  F#4,A4,D5:16 C4,E4,G4:8 A4,C5,E5:8 B3,D#4,F#4:16
+  C4,E4,G4:16  D4,F#4,A4:16 E4,G4,B4:16  G4,B4,D5:16
+  F4,A4,C5:16  D4,F#4,A4:16 C4,E4,G4:8 D4,F#4,A4:8 B3,D#4,F#4,A4:16
 `);
 
-const gymIntroChords = chordSeq('E4,G4,B4:16 B3,D#4,F#4:16');
+const gymIntroChords = chordSeq('E4,G4,B4:16 B3,D#4,F#4,A4:16');
 
 // ---------------------------------------------------------------------------
-// 3. TEMA CAMPEÃO (154 BPM, 16 compassos em Dó menor harmônico)
+// 3. FINAL BOSS / CAMPEÃO (168 BPM, 16 compassos em Dó menor harmônico)
+// Estilo Cynthia / Red / Lance: cascata de piano 16th + órgão sombrio + virada épica
 // ---------------------------------------------------------------------------
 const champChords = chordSeq(`
-  C4,Eb4,G4:16  Ab3,C4,Eb4:16 F4,Ab4,C5:16  G4,B4,D5:16
-  C4,Eb4,G4:16  Eb4,G4,Bb4:16 Ab3,C4,Eb4:16 G4,B4,D5:16
-  Ab3,C4,Eb4:16 Bb3,D4,F4:16  G4,Bb4,Eb5:16 C4,Eb4,G4:16
-  F4,Ab4,C5:16  D4,F4,Ab4:16  G4,C5,Eb5:8 F4,Ab4,C5:8 G4,B4,D5:16
+  C4,Eb4,G4:16  Ab3,C4,Eb4:16 F4,Ab4,C5:16  G4,B4,D5,F5:16
+  C4,Eb4,G4:16  Db4,F4,Ab4:16 D4,F4,Ab4:16 G4,B4,D5:16
+  Ab3,C4,Eb4:16 Bb3,D4,F4:16  C4,Eb4,G4:16 G4,Bb4,Eb5:16
+  F4,Ab4,C5:16  D4,F4,Ab4,B4:16 Ab3,C4,Eb4:8 G4,B4,D5:8 C4,Eb4,G4:16
 `);
 
-const champIntroChords = chordSeq('C4,Eb4,G4:16 G4,B4,D5:16');
+const champIntroChords = chordSeq('C4,Eb4,G4:16 G4,B4,D5,F5:16');
 
 // ---------------------------------------------------------------------------
 // 4. AVENTURA / TÍTULO (120 BPM, 16 compassos em Sol maior)
@@ -324,172 +326,173 @@ export const TRACKS: Record<TrackId, TrackSpec> = {
 
   trainer: {
     id: 'trainer',
-    bpm: 152,
+    bpm: 164,
     steps: 256,
     timbre: 'battle_brass',
     intro: {
       steps: 32,
-      lead: notesSeq('D5:2 Eb5:2 E5:2 F5:2 F#5:2 G5:2 G#5:2 A5:2  Bb5:4 A5:4 G5:4 E5:4'),
-      harmony: notesSeq('A4:2 Bb4:2 B4:2 C5:2 C#5:2 D5:2 D#5:2 E5:2  F5:4 E5:4 D5:4 C#5:4'),
+      lead: notesSeq('D5:1 F5:1 A5:1 C#6:1 D6:1 A5:1 F5:1 D5:1 Bb5:2 A5:2 G5:2 F5:2  E5:2 G5:2 Bb5:2 A5:2 C#6:2 E6:2 A5:4'),
+      harmony: notesSeq('A4:1 D5:1 F5:1 A5:1 A5:1 F5:1 D5:1 A4:1 G5:2 F5:2 E5:2 D5:2  C#5:2 E5:2 G5:2 E5:2 A5:2 C#6:2 E5:4'),
       strings: stringOstinato(trainerIntroChords, 'sixteen'),
       chords: trainerIntroChords,
-      bass: notesSeq('D2:2 D2:2 D3:2 D2:2 D2:2 D3:2 F2:2 A2:2  Bb2:4 A2:4 G2:4 A2:4'),
-      drums: drumSeq('333322221111SSSS Y.XHA.XHX.XHS123'),
+      bass: notesSeq('D2:2 D2:2 D3:2 D2:2 D2:2 D3:2 F2:2 A2:2  A1:2 A2:2 A1:2 A2:2 C#2:2 E2:2 A2:4'),
+      drums: drumSeq('123K123K332211SS YKKHAAKKXKKSS123'),
     },
     lead: notesSeq(`
-      D5:2 F5:2 A5:4 D6:4 C6:2 A5:2  Bb5:3 A5:1 G5:2 F5:2 E5:4 -:4
-      F5:2 G5:2 A5:4 C6:4 Bb5:2 A5:2 G5:2 F5:2 E5:2 D5:2 C#5:4 A4:4
-      D5:2 E5:2 F5:2 G5:2 A5:4 D6:4  F6:3 E6:1 D6:2 C6:2 Bb5:4 A5:4
-      G5:2 A5:2 Bb5:2 A5:2 G5:2 F5:2 E5:4 A5:2 G5:2 F5:2 E5:2 D5:6 -:2
+      D5:2 F5:2 A5:3 D6:1 C#6:2 A5:2 F5:2 D5:2  E5:2 G5:2 C6:4 B5:2 A5:2 G5:4
+      Bb5:3 A5:1 G5:2 F5:2 E5:2 F5:2 G5:2 Bb5:2  A5:4 E5:4 C#6:4 A5:4
+      D5:2 F5:2 A5:3 D6:1 F6:3 E6:1 D6:2 C6:2  Bb5:2 D6:2 G6:4 F6:2 E6:2 D6:4
+      Eb6:3 D6:1 Bb5:2 G5:2 F5:2 Eb5:2 D5:2 Eb5:2 E5:4 A5:4 C#6:4 -:4
 
-      F5:4 C6:4 A5:2 Bb5:2 C6:4  D6:2 C6:2 Bb5:2 A5:2 G5:4 C5:4
-      A5:4 F6:4 D6:2 E6:2 F6:4  G6:2 F6:2 E6:2 D6:2 C#6:4 A5:4
-      Bb5:4 F6:4 D6:2 C6:2 Bb5:4 C6:4 G5:4 E5:4 C5:4
-      Bb5:2 A5:2 G5:2 F5:2 E5:4 A5:4 A5:2 Bb5:2 A5:2 G5:2 F5:2 E5:2 D5:4
+      Bb5:4 F6:4 D6:2 Eb6:2 F6:4  G6:3 F6:1 Eb6:2 D6:2 C6:4 G5:4
+      A5:4 D6:4 F6:2 E6:2 D6:4  G5:2 Bb5:2 D6:4 Bb5:4 G5:4
+      Eb6:4 Bb5:4 G5:2 Bb5:2 Eb6:4  C#6:4 A5:4 E5:4 A5:4
+      Bb5:2 C6:2 D6:2 F6:2 E6:2 C#6:2 A5:2 G5:2 F5:2 E5:2 D5:2 C#5:2 D5:6 -:2
     `),
     harmony: notesSeq(`
-      A4:2 D5:2 F5:4 A5:4 G5:2 F5:2  G5:3 F5:1 E5:2 D5:2 C#5:4 -:4
-      D5:2 E5:2 F5:4 A5:4 G5:2 F5:2 E5:2 D5:2 C#5:2 B4:2 A4:4 E4:4
-      A4:2 C#5:2 D5:2 E5:2 F5:4 A5:4 D6:3 C6:1 Bb5:2 A5:2 G5:4 F5:4
-      E5:2 F5:2 G5:2 F5:2 E5:2 D5:2 C#5:4 E5:2 D5:2 C#5:2 A4:2 A4:6 -:2
+      A4:2 D5:2 F5:3 A5:1 G5:2 F5:2 D5:2 A4:2  C5:2 E5:2 G5:4 G5:2 F5:2 E5:4
+      F5:3 F5:1 D5:2 D5:2 C#5:2 D5:2 E5:2 G5:2  E5:4 C#5:4 A5:4 E5:4
+      A4:2 D5:2 F5:3 A5:1 D6:3 C6:1 Bb5:2 A5:2  G5:2 Bb5:2 D6:4 D6:2 C6:2 Bb5:4
+      Bb5:3 Bb5:1 G5:2 Eb5:2 D5:2 Bb4:2 Bb4:2 C#5:2 C#5:4 E5:4 A5:4 -:4
 
-      C5:4 A5:4 F5:2 G5:2 A5:4  Bb5:2 A5:2 G5:2 F5:2 E5:4 G4:4
-      F5:4 D6:4 A5:2 C6:2 D6:4  E6:2 D6:2 C6:2 Bb5:2 A5:4 E5:4
-      F5:4 D6:4 Bb5:2 A5:2 F5:4 E5:4 C5:4 C5:4 G4:4
-      G5:2 F5:2 E5:2 D5:2 C#5:4 E5:4 C#5:2 D5:2 E5:2 E5:2 D5:2 C#5:2 A4:4
+      F5:4 D6:4 Bb5:2 C6:2 D6:4  E6:3 D6:1 C6:2 Bb5:2 G5:4 E5:4
+      F5:4 A5:4 D6:2 C#6:2 A5:4  D5:2 G5:2 Bb5:4 G5:4 D5:4
+      Bb5:4 G5:4 Eb5:2 G5:2 Bb5:4  A5:4 E5:4 C#5:4 E5:4
+      G5:2 A5:2 Bb5:2 D6:2 C#6:2 A5:2 E5:2 E5:2 D5:2 C#5:2 A4:2 A4:2 A4:6 -:2
     `),
-    strings: stringOstinato(trainerChords, 'gallop'),
+    strings: stringOstinato(trainerChords, 'sixteen'),
     chords: trainerChords,
     bass: notesSeq(`
-      D2:2 D3:2 D2:2 D3:2 D2:2 D3:2 F2:2 A2:2  D2:2 D3:2 D2:2 D3:2 D2:2 A2:2 F2:2 D2:2
-      Bb1:2 Bb2:2 Bb1:2 Bb2:2 Bb1:2 F2:2 D2:2 F2:2  C2:2 C3:2 C2:2 C3:2 C2:2 G2:2 E2:2 G2:2
-      D2:2 D3:2 D2:2 D3:2 D2:2 A2:2 F2:2 D2:2  F2:2 F3:2 F2:2 F3:2 F2:2 C3:2 A2:2 F2:2
-      G2:2 G3:2 G2:2 Bb2:2 G2:2 D3:2 Bb2:2 G2:2  A2:2 E3:2 A2:2 E3:2 A2:2 G2:2 F2:2 E2:2
+      D2:2 D3:2 D2:2 D3:2 D2:2 D2:2 F2:2 A2:2  C2:2 C3:2 C2:2 C3:2 C2:2 G2:2 E2:2 C2:2
+      Bb1:2 Bb2:2 Bb1:2 Bb2:2 Bb1:2 F2:2 D2:2 F2:2  A1:2 A2:2 A1:2 E2:2 A2:2 G2:2 F2:2 E2:2
+      D2:2 D3:2 D2:2 D3:2 D2:2 A2:2 F2:2 D2:2  G2:2 D3:2 G2:2 Bb2:2 G2:2 D3:2 Bb2:2 G2:2
+      Eb2:2 Bb2:2 Eb3:2 Bb2:2 Eb2:2 Bb2:2 G2:2 Eb2:2 A1:2 E2:2 A2:2 E2:2 A2:2 G2:2 F2:2 E2:2
 
-      F2:2 F3:2 F2:2 F3:2 F2:2 C3:2 A2:2 F2:2  C2:2 C3:2 C2:2 C3:2 C2:2 G2:2 E2:2 C2:2
-      D2:2 D3:2 D2:2 D3:2 D2:2 A2:2 F2:2 D2:2  Bb1:2 Bb2:2 Bb1:2 Bb2:2 Bb1:2 F2:2 D2:2 Bb1:2
-      G2:2 G3:2 G2:2 G3:2 G2:2 D3:2 Bb2:2 G2:2  A2:2 A3:2 A2:2 A3:2 A2:2 E3:2 C#3:2 A2:2
-      Bb1:2 Bb2:2 D2:2 Bb2:2 C2:2 C3:2 E2:2 C3:2  A2:2 E3:2 A2:2 E3:2 A2:2 E3:2 A2:4
+      Bb1:2 F2:2 Bb2:2 F2:2 Bb1:2 F2:2 D2:2 Bb1:2  C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 E2:2 C2:2
+      D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F2:2 D2:2  G1:2 D2:2 G2:2 D2:2 G2:2 Bb2:2 D3:2 Bb2:2
+      Eb2:2 Bb2:2 Eb3:2 Bb2:2 Eb2:2 Bb2:2 G2:2 Eb2:2 A1:2 E2:2 A2:2 C#3:2 A2:2 E2:2 C#2:2 A1:2
+      Bb1:2 Bb2:2 Bb1:2 D2:2 C#2:2 A2:2 E2:2 A2:2 A1:2 E2:2 A2:2 E2:2 D2:6 -:2
     `),
     drums: drumSeq(`
-      YXHAAHX.YXHAAHAS XKHSA.HSXKHSAAHS YXHAAHX.XKHSA.HS XKHSA.HSX.SS1233
-      YXHAAHX.YXHAAHAS XKHSA.HSXKHSAAHS YXHAAHX.XKHSA.HS XKHSA.HSX.HS1233
-      YXHAAHX.YXHAAHAS XKHSA.HSXKHSAAHS YXHAAHX.XKHSA.HS XKHSA.HSX.SS1233
-      YXHAAHX.YXHAAHAS XKHSA.HSXKHSAAHS YXHAAHX.XKHSA.HS XKHSXKHSA.SS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSSAKKSS112233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS YKKSSAKKSSSS1233
     `),
   },
 
   gym: {
     id: 'gym',
-    bpm: 158,
+    bpm: 170,
     steps: 256,
     timbre: 'battle_rock',
     intro: {
       steps: 32,
-      lead: notesSeq('E5:2 -:2 G5:2 -:2 B5:4 E6:4  D#6:4 B5:4 F#5:4 B5:4'),
-      harmony: notesSeq('B4:2 -:2 E5:2 -:2 G5:4 B5:4  A5:4 F#5:4 D#5:4 F#5:4'),
+      lead: notesSeq('E5:2 -:2 F5:2 -:2 G5:2 A5:2 B5:2 E6:2  D#6:1 C6:1 B5:1 A5:1 G5:1 F#5:1 E5:1 D#5:1 B4:4 -:4'),
+      harmony: notesSeq('B4:2 -:2 C5:2 -:2 E5:2 F#5:2 G5:2 B5:2  A5:2 F#5:2 D#5:2 C5:2 B4:4 -:4'),
       strings: stringOstinato(gymIntroChords, 'sixteen'),
       chords: gymIntroChords,
-      bass: notesSeq('E2:2 E2:2 E3:2 E2:2 E2:2 B2:2 E3:2 B2:2  B1:4 B2:4 B1:4 F#2:4'),
-      drums: drumSeq('Y.X.Y.X.XKHSXKHS Y.X.XKHSXXSS1233'),
+      bass: notesSeq('E2:2 E2:2 F2:2 F2:2 G2:2 A2:2 B2:2 E3:2  B1:2 B2:2 A2:2 F#2:2 B2:4 B1:4'),
+      drums: drumSeq('Y.K.Y.K.KKHSA.HS Y.K.XKSS112233SS'),
     },
     lead: notesSeq(`
-      E5:4 B5:2 A5:2 G5:2 F#5:2 E5:4  D5:2 E5:2 F#5:2 G5:2 A5:4 B5:4
-      C6:3 B5:1 A5:2 G5:2 A5:4 G5:4  F#5:2 G5:2 A5:2 F#5:2 B5:6 -:2
-      E5:2 G5:2 B5:4 E6:4 D6:2 C6:2  B5:2 G5:2 D6:4 B5:4 G5:4
-      A5:2 B5:2 C6:2 A5:2 F#5:4 D#5:4 B5:2 A5:2 G5:2 F#5:2 E5:6 -:2
+      E5:4 B5:3 A5:1 G5:2 F5:2 E5:4  F5:2 A5:2 C6:4 B5:2 A5:2 G5:4
+      G5:2 B5:2 D6:4 C6:2 B5:2 A5:4  B5:3 A5:1 F#5:2 D#5:2 B5:6 -:2
+      E5:2 G5:2 B5:3 E6:1 F6:2 E6:2 D6:2 C6:2  D6:4 A5:4 F#5:4 D5:4
+      E5:2 G5:2 C6:4 B5:2 A5:2 G5:2 F#5:2  B5:4 D#6:4 E6:4 -:4
 
-      G5:4 E6:4 D6:2 C6:2 B5:4  A5:4 D6:4 B5:2 A5:2 G5:4
-      G5:2 A5:2 B5:4 D6:4 B5:4  E6:2 D6:2 C6:2 B5:2 B5:6 -:2
-      C6:4 A5:4 F#5:2 G5:2 A5:4  B5:2 A5:2 G5:2 F#5:2 G5:4 E5:4
-      C6:2 B5:2 A5:2 G5:2 A5:4 E5:4 F#5:4 B5:4 E5:6 -:2
+      C6:4 G6:4 E6:2 F#6:2 G6:4  F#6:3 E6:1 D6:2 C6:2 B5:4 F#5:4
+      G5:2 B5:2 E6:4 D6:2 C6:2 B5:4  D6:4 B5:4 G5:4 D5:4
+      F5:2 A5:2 C6:4 F6:2 E6:2 D6:2 C6:2  D6:4 A5:4 F#5:4 D5:4
+      E5:2 F#5:2 G5:2 A5:2 B5:2 C6:2 D6:2 E6:2  D#6:4 B5:4 E6:6 -:2
     `),
     harmony: notesSeq(`
-      B4:4 G5:2 F#5:2 E5:2 D5:2 B4:4  A4:2 B4:2 D5:2 E5:2 F#5:4 G5:4
-      G5:3 G5:1 E5:2 E5:2 E5:4 E5:4  D#5:2 E5:2 F#5:2 D#5:2 F#5:6 -:2
-      B4:2 E5:2 G5:4 B5:4 B5:2 A5:2  G5:4 B5:4 G5:4 D5:4
-      E5:2 G5:2 A5:2 E5:2 D5:4 B4:4 G5:2 F#5:2 D#5:2 B4:2 B4:6 -:2
+      B4:4 G5:3 F#5:1 E5:2 D5:2 B4:4  C5:2 F5:2 A5:4 G5:2 F5:2 E5:4
+      D5:2 G5:2 B5:4 A5:2 G5:2 F#5:4  F#5:3 F#5:1 D#5:2 B4:2 F#5:6 -:2
+      B4:2 E5:2 G5:3 B5:1 D6:2 C6:2 B5:2 A5:2  A5:4 F#5:4 D5:4 A4:4
+      C5:2 E5:2 G5:4 G5:2 F#5:2 E5:2 D#5:2  F#5:4 B5:4 B5:4 -:4
 
-      E5:4 C6:4 B5:2 A5:2 G5:4  F#5:4 A5:4 G5:2 F#5:2 D5:4
-      D5:2 E5:2 G5:4 B5:4 G5:4  C6:2 B5:2 A5:2 G5:2 F#5:6 -:2
-      A5:4 E5:4 D5:2 E5:2 F#5:4  G5:2 F#5:2 E5:2 D5:2 E5:4 B4:4
-      A5:2 G5:2 F#5:2 E5:2 E5:4 C5:4 D#5:4 F#5:4 B4:6 -:2
+      G5:4 E6:4 C6:2 D6:2 E6:4  D6:3 C6:1 A5:2 A5:2 F#5:4 D5:4
+      E5:2 G5:2 B5:4 B5:2 A5:2 G5:4  B5:4 G5:4 D5:4 B4:4
+      C5:2 F5:2 A5:4 C6:2 C6:2 Bb5:2 A5:2  A5:4 F#5:4 D5:4 A4:4
+      C5:2 D5:2 E5:2 F#5:2 G5:2 A5:2 B5:2 C6:2  B5:4 F#5:4 B5:6 -:2
     `),
     strings: stringOstinato(gymChords, 'sixteen'),
     chords: gymChords,
     bass: notesSeq(`
-      E2:2 E3:2 E2:2 B2:2 E2:2 E3:2 E2:2 B2:2  D2:2 D3:2 D2:2 A2:2 D2:2 D3:2 F#2:2 A2:2
-      C2:2 C3:2 C2:2 G2:2 C2:2 C3:2 G2:2 C3:2  B1:2 B2:2 B1:2 F#2:2 B1:2 F#2:2 B2:2 D#3:2
-      E2:2 E3:2 G2:2 B2:2 E3:2 B2:2 G2:2 E2:2  G2:2 D3:2 G2:2 B2:2 G2:2 D3:2 B2:2 G2:2
-      A2:2 E3:2 A2:2 C3:2 A2:2 E3:2 C3:2 A2:2  B1:2 F#2:2 B2:2 D#3:2 B2:2 F#2:2 B1:4
+      E2:2 E3:2 E2:2 E3:2 E2:2 B2:2 E2:2 B2:2  F2:2 C3:2 F2:2 C3:2 F2:2 C3:2 A2:2 F2:2
+      G2:2 D3:2 G2:2 D3:2 G2:2 D3:2 B2:2 G2:2  B1:2 F#2:2 B2:2 F#2:2 B1:2 D#2:2 F#2:2 B2:2
+      E2:2 B2:2 E3:2 B2:2 E2:2 B2:2 G2:2 E2:2  D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F#2:2 D2:2
+      C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 E2:2 C2:2  B1:2 F#2:2 B2:2 D#3:2 B2:2 F#2:2 B1:4
 
-      C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 C3:2 E2:2  D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F#2:2 D2:2
-      G2:2 D3:2 G3:2 D3:2 G2:2 D3:2 B2:2 G2:2  E2:2 B2:2 E3:2 B2:2 E2:2 B2:2 G2:2 E2:2
-      A2:2 E3:2 A2:2 C3:2 A2:2 E3:2 A2:2 E2:2  D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F#2:2 D2:2
-      C2:2 G2:2 A2:2 E3:2 A2:2 E3:2 C3:2 A2:2  B1:2 F#2:2 B2:2 D#3:2 E2:2 B2:2 E2:4
+      C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 E2:2 C2:2  D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F#2:2 D2:2
+      E2:2 B2:2 E3:2 B2:2 E2:2 B2:2 G2:2 E2:2  G2:2 D3:2 G3:2 D3:2 G2:2 D3:2 B2:2 G2:2
+      F2:2 C3:2 F2:2 C3:2 F2:2 C3:2 A2:2 F2:2  D2:2 A2:2 D3:2 A2:2 D2:2 A2:2 F#2:2 D2:2
+      C2:2 G2:2 D2:2 A2:2 E2:2 B2:2 G2:2 E2:2  B1:2 F#2:2 B2:2 D#3:2 E2:6 -:2
     `),
     drums: drumSeq(`
-      YKHSXKHSXKHSXAAH XKHSXKHSXKHSA.AA YKHSXKHSXKHSXAAH XKHSXKHSXXSS1233
-      YKHSXKHSXKHSXAAH XKHSXKHSXKHSA.AA YKHSXKHSXKHSXAAH XKHSXKHSXKHSSAAX
-      YKHSXKHSXKHSXAAH XKHSXKHSXKHSA.AA YKHSXKHSXKHSXAAH XKHSXKHSXXSS1233
-      YKHSXKHSXKHSXAAH XKHSXKHSXKHSA.AA YKHSXKHSXKHSXAAH XKHSXKHSSASS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSSAKKSS112233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS YKKSSAKKSSSS1233
     `),
   },
 
   champion: {
     id: 'champion',
-    bpm: 154,
+    bpm: 168,
     steps: 256,
     timbre: 'battle_epic',
     intro: {
       steps: 32,
-      lead: notesSeq('C5:2 -:2 G5:2 -:2 C6:4 B5:4  G5:4 Ab5:4 F5:4 G5:4'),
-      harmony: notesSeq('G4:2 -:2 Eb5:2 -:2 G5:4 G5:4  D5:4 Eb5:4 D5:4 B4:4'),
+      // Cascata frenética de semicolcheias em Dó menor harmônico (assinatura de Champion Cynthia!)
+      lead: notesSeq('C5:1 Eb5:1 G5:1 B5:1 C6:1 B5:1 G5:1 Eb5:1 Ab5:1 G5:1 F5:1 Eb5:1 D5:1 C5:1 B4:1 D5:1  G5:1 F5:1 D5:1 B4:1 G4:1 B4:1 D5:1 F5:1 G5:4 B5:4'),
+      harmony: notesSeq('G4:1 C5:1 Eb5:1 G5:1 G5:1 Eb5:1 C5:1 G4:1 Eb5:1 D5:1 C5:1 B4:1 G4:1 G4:1 G4:1 B4:1  D5:1 B4:1 G4:1 F4:1 D4:1 G4:1 B4:1 D5:1 D5:4 G5:4'),
       strings: stringOstinato(champIntroChords, 'sixteen'),
       chords: champIntroChords,
-      bass: notesSeq('C2:2 C2:2 C3:2 C2:2 C2:2 G2:2 Eb2:2 C2:2  G1:4 Ab1:4 F1:4 G1:4'),
-      drums: drumSeq('Y.X.Y.X.XKHSSAAH Y.X.XKHSXKSS1233'),
+      bass: notesSeq('C2:2 C3:2 C2:2 C3:2 C2:2 Eb2:2 G2:2 C3:2  G1:2 G2:2 F2:2 D2:2 G1:4 G2:4'),
+      drums: drumSeq('123K123K123K123K Y.KKSSKKXKKSS123'),
     },
     lead: notesSeq(`
-      C5:2 Eb5:2 G5:4 C6:4 B5:2 G5:2  Ab5:4 G5:2 F5:2 G5:4 D5:4
-      F5:2 Ab5:2 C6:4 Bb5:2 Ab5:2 G5:2 F5:2 G5:4 B5:4 D6:4 -:4
-      C6:4 G5:2 Eb5:2 C5:2 Eb5:2 G5:4 Eb6:4 D6:2 C6:2 Bb5:4 G5:4
-      Ab5:2 Bb5:2 C6:4 Ab5:4 F5:4 G5:4 B5:4 C6:6 -:2
+      C5:2 Eb5:2 G5:3 C6:1 B5:2 G5:2 Eb5:2 C5:2  Ab5:4 G5:2 F5:2 Eb5:4 C5:4
+      F5:2 Ab5:2 C6:3 F6:1 Eb6:2 D6:2 C6:2 Ab5:2  G5:4 B5:4 D6:4 -:4
+      C6:4 G5:2 Eb5:2 C5:2 Eb5:2 G5:4  Db6:3 C6:1 Bb5:2 Ab5:2 F5:4 Db5:4
+      D5:2 F5:2 Ab5:4 B5:2 Ab5:2 F5:2 D5:2  G5:4 B5:4 C6:6 -:2
 
-      Ab5:4 Eb6:4 D6:2 C6:2 Bb5:4  Bb5:2 C6:2 D6:4 F6:4 D6:4
-      Eb6:4 Bb5:4 G5:4 Eb5:4  C6:2 Bb5:2 Ab5:2 G5:2 G5:6 -:2
-      F5:2 Ab5:2 C6:4 Eb6:4 D6:2 C6:2  D6:4 Ab5:4 F5:4 D5:4
-      Eb5:2 G5:2 C6:4 F5:2 Ab5:2 C6:4  B5:2 G5:2 D5:2 B4:2 C5:6 -:2
+      Ab5:4 Eb6:4 C6:2 Db6:2 Eb6:4  F6:3 Eb6:1 D6:2 C6:2 Bb5:4 F5:4
+      G5:2 Bb5:2 Eb6:4 D6:2 C6:2 Bb5:4  G6:4 Eb6:4 Bb5:4 G5:4
+      F5:2 Ab5:2 C6:4 F6:2 Eb6:2 D6:2 C6:2  B5:4 F6:4 D6:4 Ab5:4
+      Eb6:2 D6:2 C6:2 B5:2 C6:2 Eb6:2 G6:4  F6:2 D6:2 B5:2 G5:2 C6:6 -:2
     `),
     harmony: notesSeq(`
-      G4:2 C5:2 Eb5:4 G5:4 G5:2 D5:2  Eb5:4 Eb5:2 D5:2 D5:4 B4:4
-      C5:2 F5:2 Ab5:4 G5:2 F5:2 Eb5:2 D5:2 D5:4 G5:4 B5:4 -:4
-      G5:4 Eb5:2 C5:2 G4:2 C5:2 Eb5:4 Bb5:4 Bb5:2 Ab5:2 G5:4 Eb5:4
-      Eb5:2 G5:2 Ab5:4 Eb5:4 D5:4 D5:4 G5:4 G5:6 -:2
+      G4:2 C5:2 Eb5:3 G5:1 G5:2 Eb5:2 C5:2 G4:2  Eb5:4 Eb5:2 C5:2 C5:4 Ab4:4
+      C5:2 F5:2 Ab5:3 C6:1 C6:2 Bb5:2 Ab5:2 F5:2  D5:4 G5:4 B5:4 -:4
+      G5:4 Eb5:2 C5:2 G4:2 C5:2 Eb5:4  Ab5:3 Ab5:1 F5:2 F5:2 Db5:4 Bb4:4
+      Ab4:2 D5:2 F5:4 Ab5:2 F5:2 D5:2 B4:2  D5:4 G5:4 G5:6 -:2
 
-      Eb5:4 C6:4 Bb5:2 Ab5:2 F5:4  F5:2 Ab5:2 Bb5:4 D6:4 Bb5:4
-      Bb5:4 G5:4 Eb5:4 Bb4:4  G5:2 G5:2 F5:2 Eb5:2 D5:6 -:2
-      C5:2 F5:2 Ab5:4 C6:4 B5:2 Ab5:2  Ab5:4 F5:4 D5:4 B4:4
-      C5:2 Eb5:2 G5:4 C5:2 F5:2 Ab5:4  G5:2 D5:2 B4:2 G4:2 G4:6 -:2
+      Eb5:4 C6:4 Ab5:2 Bb5:2 C6:4  D6:3 C6:1 Bb5:2 Ab5:2 F5:4 D5:4
+      Eb5:2 G5:2 Bb5:4 Bb5:2 Ab5:2 G5:4  Eb6:4 Bb5:4 G5:4 Eb5:4
+      C5:2 F5:2 Ab5:4 C6:2 C6:2 B5:2 Ab5:2  G5:4 D6:4 B5:4 F5:4
+      C6:2 B5:2 Ab5:2 G5:2 G5:2 C6:2 Eb6:4  D6:2 B5:2 G5:2 D5:2 G5:6 -:2
     `),
     strings: stringOstinato(champChords, 'sixteen'),
     chords: champChords,
     bass: notesSeq(`
-      C2:2 C3:2 C2:2 C3:2 G2:2 G3:2 B2:2 G2:2  Ab1:2 Ab2:2 Eb2:2 Ab2:2 Ab1:2 Ab2:2 Eb2:2 C2:2
-      F1:2 F2:2 C2:2 F2:2 F1:2 F2:2 C2:2 F2:2  G1:2 G2:2 D2:2 G2:2 G1:2 D2:2 G2:2 B2:2
-      C2:2 C3:2 G2:2 Eb2:2 C2:2 C3:2 G2:2 C2:2  Eb2:2 Eb3:2 Bb2:2 G2:2 Eb2:2 Bb2:2 G2:2 Eb2:2
-      Ab1:2 Ab2:2 Eb2:2 Ab2:2 F1:2 C2:2 F2:2 C2:2  G1:2 D2:2 G2:2 B2:2 C2:2 G2:2 C2:4
+      C2:2 C3:2 C2:2 C3:2 C2:2 G2:2 Eb2:2 C2:2  Ab1:2 Eb2:2 Ab2:2 Eb2:2 Ab1:2 Eb2:2 C2:2 Ab1:2
+      F1:2 C2:2 F2:2 C2:2 F1:2 C2:2 Ab1:2 F1:2  G1:2 D2:2 G2:2 D2:2 G1:2 D2:2 G2:2 B2:2
+      C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 Eb2:2 C2:2  Db2:2 Ab2:2 Db3:2 Ab2:2 Db2:2 Ab2:2 F2:2 Db2:2
+      D2:2 Ab2:2 D3:2 Ab2:2 D2:2 Ab2:2 F2:2 D2:2  G1:2 D2:2 G2:2 B2:2 C2:2 G2:2 C2:4
 
-      Ab1:2 Eb2:2 Ab2:2 Eb2:2 Ab1:2 Eb2:2 Ab2:2 C2:2  Bb1:2 F2:2 Bb2:2 F2:2 Bb1:2 F2:2 D2:2 Bb1:2
-      Eb2:2 Bb2:2 Eb3:2 Bb2:2 G2:2 D3:2 G2:2 Eb2:2  C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 Eb2:2 C2:2
-      F1:2 C2:2 F2:2 C2:2 F1:2 C2:2 F2:2 Ab1:2  D2:2 Ab2:2 D3:2 Ab2:2 D2:2 Ab2:2 F2:2 D2:2
-      G2:2 D3:2 G2:2 C2:2 F1:2 C2:2 F2:2 C2:2  G1:2 D2:2 G2:2 B2:2 C2:2 G2:2 C2:4
+      Ab1:2 Eb2:2 Ab2:2 Eb2:2 Ab1:2 Eb2:2 C2:2 Ab1:2  Bb1:2 F2:2 Bb2:2 F2:2 Bb1:2 F2:2 D2:2 Bb1:2
+      C2:2 G2:2 C3:2 G2:2 C2:2 G2:2 Eb2:2 C2:2  Eb2:2 Bb2:2 Eb3:2 Bb2:2 Eb2:2 Bb2:2 G2:2 Eb2:2
+      F1:2 C2:2 F2:2 C2:2 F1:2 C2:2 Ab1:2 F1:2  D2:2 Ab2:2 D3:2 Ab2:2 B1:2 F2:2 B2:2 D3:2
+      Ab1:2 Eb2:2 Ab2:2 C3:2 G1:2 D2:2 G2:2 B2:2 C2:2 G2:2 C3:2 G2:2 C2:6 -:2
     `),
     drums: drumSeq(`
-      YKHSA.HSX.XHA.HS XKHSA.HSXKHSAAHS YKHSA.HSX.XHA.HS XKHSA.HSXXSS1233
-      YKHSA.HSX.XHA.HS XKHSA.HSXKHSAAHS YKHSA.HSX.XHA.HS XKHSXKHSX.SS1233
-      YKHSA.HSX.XHA.HS XKHSA.HSXKHSAAHS YKHSA.HSX.XHA.HS XKHSA.HSXXSS1233
-      YKHSA.HSX.XHA.HS XKHSA.HSXKHSAAHS YKHSA.HSX.XHA.HS YKHSXKHSSASS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSSAKKSS112233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS XKKSA.HSXXSS1233
+      YKKSA.HSKKKSA.HS XKKSA.HSKKKSA.AA YKKSA.HSKKKSA.HS YKKSSAKKSSSS1233
     `),
   },
 

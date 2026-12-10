@@ -53,6 +53,7 @@ class SoundtrackEngine {
   private compressor: DynamicsCompressorNode | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+  private driveCurve: Float32Array<ArrayBuffer> | null = null;
 
   private readonly cache = new Map<string, IndexedSection>();
   private timer: number | null = null;
@@ -160,8 +161,20 @@ class SoundtrackEngine {
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(ctx.destination);
       this.noiseBuf = this.buildNoiseBuffer(ctx);
+      this.driveCurve = this.buildDriveCurve(16);
     }
     return true;
+  }
+
+  private buildDriveCurve(amount: number): Float32Array<ArrayBuffer> {
+    const n = 512;
+    const buf = new ArrayBuffer(n * 4);
+    const curve = new Float32Array(buf);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+    }
+    return curve;
   }
 
   private makePanner(pan: number): AudioNode {
@@ -303,53 +316,59 @@ class SoundtrackEngine {
     const intensity = this.desired.intensity;
     const i = this.step;
 
-    // 1. Lead principal (metais Pokémon ou flauta/sino suave)
+    const isBattle = spec.timbre === 'battle_brass' || spec.timbre === 'battle_rock' || spec.timbre === 'battle_epic';
+
+    // 1. Lead principal (Guitarra Overdrive / Metais de Boss ou Flauta de aventura)
     const leads = sec.lead.get(i);
     if (leads) {
       for (const ev of leads) {
         const dur = Math.max(0.05, ev.dur * stepDur * 0.94);
-        this.playLead(noteToHz(ev.note), at, dur, spec.timbre, (ev.vel ?? 1) * 0.22);
-        if (intensity === 2 && ev.dur >= 3 && (spec.timbre === 'battle_brass' || spec.timbre === 'battle_rock' || spec.timbre === 'battle_epic')) {
-          this.playStringHit(noteToHz(ev.note) * 2, at, Math.min(0.24, dur * 0.65), 0.045, 0.25);
+        this.playLead(noteToHz(ev.note), at, dur, spec.timbre, (ev.vel ?? 1) * (isBattle ? 0.24 : 0.21), intensity);
+        if (isBattle && intensity >= 1 && ev.dur >= 3) {
+          this.playBossPiano(noteToHz(ev.note) * 2, at, Math.min(0.2, dur * 0.55), intensity === 2 ? 0.065 : 0.04, 0.22);
         }
       }
     }
 
-    // 2. Contramelodia / Metais de resposta (ganha força no estágio 1 e 2)
+    // 2. Contramelodia / Metais de resposta (ativa desde o início nas batalhas, cresce no estágio 1 e 2)
     const harms = sec.harmony.get(i);
     if (harms) {
-      const hGain = intensity === 0 ? 0.065 : intensity === 1 ? 0.125 : 0.15;
+      const hGain = isBattle ? (intensity === 0 ? 0.095 : intensity === 1 ? 0.135 : 0.16) : intensity === 0 ? 0.06 : 0.12;
       for (const ev of harms) {
         const dur = Math.max(0.05, ev.dur * stepDur * 0.92);
         this.playHarmonyBrass(noteToHz(ev.note), at, dur, hGain * (ev.vel ?? 1), -0.28);
       }
     }
 
-    // 3. Cordas staccato em ostinato (energia portátil clássica)
+    // 3. Piano frenético / Cordas staccato em semicolcheias (contínuo desde o compasso 0 em Boss Battles!)
     const strs = sec.strings.get(i);
-    if (strs && (intensity >= 1 || i % 2 === 0)) {
-      const sGain = intensity === 2 ? 0.095 : intensity === 1 ? 0.078 : 0.048;
+    if (strs && (isBattle || intensity >= 1 || i % 2 === 0)) {
+      const sGain = isBattle ? (intensity === 2 ? 0.125 : intensity === 1 ? 0.11 : 0.095) : intensity === 2 ? 0.09 : 0.065;
       for (const ev of strs) {
-        const dur = Math.max(0.04, ev.dur * stepDur * 0.8);
-        this.playStringHit(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32);
+        const dur = Math.max(0.04, ev.dur * stepDur * 0.85);
+        if (isBattle) {
+          this.playBossPiano(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32);
+        } else {
+          this.playStringHit(noteToHz(ev.note), at, dur, sGain * (ev.vel ?? 1), 0.32);
+        }
       }
     }
 
-    // 4. Pad polifônico de acordes sustentados
+    // 4. Pad polifônico (Órgão sombrio em batalhas de Boss / Pad quente nas demais)
     const chs = sec.chords.get(i);
     if (chs) {
       for (const ch of chs) {
         const dur = Math.max(0.12, ch.dur * stepDur * 0.96);
-        this.playChordPad(ch.notes.map(noteToHz), at, dur, (ch.vel ?? 1) * 0.058);
+        this.playChordPad(ch.notes.map(noteToHz), at, dur, (ch.vel ?? 1) * (isBattle ? 0.068 : 0.056), isBattle);
       }
     }
 
-    // 5. Baixo encorpado (fundamental + punch de ataque)
+    // 5. Baixo encorpado (dobrado em ataque dente-de-serra)
     const basses = sec.bass.get(i);
     if (basses) {
       for (const ev of basses) {
         const dur = Math.max(0.05, ev.dur * stepDur * 0.9);
-        this.playBass(noteToHz(ev.note), at, dur, (ev.vel ?? 1) * 0.26);
+        this.playBass(noteToHz(ev.note), at, dur, (ev.vel ?? 1) * (isBattle ? 0.28 : 0.25));
       }
     }
 
@@ -393,36 +412,38 @@ class SoundtrackEngine {
     }
   }
 
-  private playLead(freq: number, at: number, dur: number, timbre: TimbrePreset, peak: number): void {
+  private playLead(freq: number, at: number, dur: number, timbre: TimbrePreset, peak: number, intensity: BattleIntensity): void {
     const ctx = this.ctx!;
     const oscA = ctx.createOscillator();
     const oscB = ctx.createOscillator();
     const filt = ctx.createBiquadFilter();
     const gain = ctx.createGain();
+    let shaper: WaveShaperNode | null = null;
 
     const isSoft = timbre === 'adventure' || timbre === 'calm';
+    const isBoss = timbre === 'battle_brass' || timbre === 'battle_rock' || timbre === 'battle_epic';
     oscA.type = isSoft ? 'triangle' : timbre === 'battle_rock' ? 'sawtooth' : 'square';
     oscB.type = isSoft ? 'sine' : 'sawtooth';
     oscA.frequency.setValueAtTime(freq, at);
-    oscB.frequency.setValueAtTime(freq * (isSoft ? 2 : 1), at);
-    oscA.detune.setValueAtTime(-4, at);
-    oscB.detune.setValueAtTime(isSoft ? 0 : 4, at);
+    oscB.frequency.setValueAtTime(freq * (isSoft ? 2 : isBoss && intensity >= 1 ? 2 : 1), at);
+    oscA.detune.setValueAtTime(-5, at);
+    oscB.detune.setValueAtTime(isSoft ? 0 : 5, at);
 
-    // Filtro com ataque de metais: abre no ataque e estabiliza para soar encorpado
+    // Filtro com ataque cortante de Boss / Metais
     filt.type = 'lowpass';
-    filt.frequency.setValueAtTime(isSoft ? 2600 : 4800, at);
-    filt.frequency.exponentialRampToValueAtTime(isSoft ? 1700 : 2300, at + Math.min(0.14, dur * 0.5));
-    filt.Q.value = isSoft ? 0.5 : 1.1;
+    filt.frequency.setValueAtTime(isSoft ? 2600 : isBoss ? 5800 : 4800, at);
+    filt.frequency.exponentialRampToValueAtTime(isSoft ? 1700 : isBoss ? 2800 : 2300, at + Math.min(0.14, dur * 0.5));
+    filt.Q.value = isSoft ? 0.5 : isBoss ? 1.8 : 1.1;
 
-    // Vibrato expressivo entrando após ~0.16s em notas sustentadas
+    // Vibrato expressivo entrando após ~0.14s em notas sustentadas
     let lfo: OscillatorNode | null = null;
     let lfoGain: GainNode | null = null;
-    if (dur > 0.2) {
+    if (dur > 0.18) {
       lfo = ctx.createOscillator();
       lfoGain = ctx.createGain();
-      lfo.frequency.setValueAtTime(5.5, at);
+      lfo.frequency.setValueAtTime(6.0, at);
       lfoGain.gain.setValueAtTime(0, at);
-      lfoGain.gain.linearRampToValueAtTime(isSoft ? 8 : 13, at + Math.min(0.28, dur * 0.7));
+      lfoGain.gain.linearRampToValueAtTime(isSoft ? 8 : 15, at + Math.min(0.24, dur * 0.65));
       lfo.connect(lfoGain);
       lfoGain.connect(oscA.detune);
       lfoGain.connect(oscB.detune);
@@ -431,27 +452,37 @@ class SoundtrackEngine {
     }
 
     const mixB = ctx.createGain();
-    mixB.gain.value = isSoft ? 0.22 : 0.62;
+    mixB.gain.value = isSoft ? 0.22 : isBoss && intensity >= 1 ? 0.48 : 0.68;
     oscA.connect(filt);
     oscB.connect(mixB);
     mixB.connect(filt);
 
-    const attack = Math.min(0.018, dur * 0.2);
-    const release = Math.min(0.065, dur * 0.3);
+    if (isBoss && this.driveCurve) {
+      shaper = ctx.createWaveShaper();
+      shaper.curve = this.driveCurve;
+      shaper.oversample = '2x';
+      filt.connect(shaper);
+      shaper.connect(gain);
+    } else {
+      filt.connect(gain);
+    }
+
+    const attack = Math.min(0.015, dur * 0.18);
+    const release = Math.min(0.06, dur * 0.28);
     const sustainAt = Math.max(at + attack + 0.01, at + dur - release);
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(peak, at + attack);
-    gain.gain.linearRampToValueAtTime(peak * 0.82, sustainAt);
+    gain.gain.linearRampToValueAtTime(peak * 0.84, sustainAt);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.025);
 
-    filt.connect(gain);
-    this.route(gain, isSoft ? 0.45 : 0.35, 0);
+    this.route(gain, isSoft ? 0.45 : 0.34, 0);
 
     oscA.onended = () => {
       oscA.disconnect();
       oscB.disconnect();
       mixB.disconnect();
       filt.disconnect();
+      shaper?.disconnect();
       gain.disconnect();
       lfo?.disconnect();
       lfoGain?.disconnect();
@@ -460,6 +491,49 @@ class SoundtrackEngine {
     oscB.start(at);
     oscA.stop(at + dur + 0.04);
     oscB.stop(at + dur + 0.04);
+  }
+
+  /** Piano/cravo percussivo estilo Cynthia / Final Boss em semicolcheias contínuas. */
+  private playBossPiano(freq: number, at: number, dur: number, peak: number, pan: number): void {
+    const ctx = this.ctx!;
+    const body = ctx.createOscillator();
+    const edge = ctx.createOscillator();
+    const filt = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    body.type = 'triangle';
+    edge.type = 'sawtooth';
+    body.frequency.setValueAtTime(freq, at);
+    edge.frequency.setValueAtTime(freq * 2, at);
+
+    const edgeGain = ctx.createGain();
+    edgeGain.gain.value = 0.28;
+    body.connect(filt);
+    edge.connect(edgeGain);
+    edgeGain.connect(filt);
+
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(Math.min(6800, freq * 5), at);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 1.8), at + Math.min(0.11, dur));
+
+    const envDur = Math.max(0.08, dur * 1.15);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peak, at + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + envDur);
+
+    filt.connect(gain);
+    this.route(gain, 0.34, pan);
+    body.onended = () => {
+      body.disconnect();
+      edge.disconnect();
+      edgeGain.disconnect();
+      filt.disconnect();
+      gain.disconnect();
+    };
+    body.start(at);
+    edge.start(at);
+    body.stop(at + envDur + 0.015);
+    edge.stop(at + envDur + 0.015);
   }
 
   private playHarmonyBrass(freq: number, at: number, dur: number, peak: number, pan: number): void {
@@ -520,33 +594,42 @@ class SoundtrackEngine {
     osc.stop(at + dur + 0.025);
   }
 
-  private playChordPad(freqs: readonly number[], at: number, dur: number, peakPerVoice: number): void {
+  private playChordPad(freqs: readonly number[], at: number, dur: number, peakPerVoice: number, darkOrgan: boolean): void {
     const ctx = this.ctx!;
     const filt = ctx.createBiquadFilter();
     const gain = ctx.createGain();
     filt.type = 'lowpass';
-    filt.frequency.setValueAtTime(1450, at);
+    filt.frequency.setValueAtTime(darkOrgan ? 1950 : 1450, at);
 
     const oscs: OscillatorNode[] = [];
     freqs.forEach((f, idx) => {
       const osc = ctx.createOscillator();
-      osc.type = 'triangle';
+      osc.type = darkOrgan ? 'sawtooth' : 'triangle';
       osc.frequency.setValueAtTime(f, at);
-      osc.detune.setValueAtTime((idx - 1) * 4, at);
+      osc.detune.setValueAtTime((idx - 1) * 5, at);
       osc.connect(filt);
       oscs.push(osc);
     });
+    if (darkOrgan && freqs[0]) {
+      // Oitava grave de órgão de tubos para dar peso sombrio de Boss
+      const rootLow = ctx.createOscillator();
+      rootLow.type = 'sawtooth';
+      rootLow.frequency.setValueAtTime(freqs[0] * 0.5, at);
+      rootLow.connect(filt);
+      oscs.push(rootLow);
+    }
 
-    const attack = Math.min(0.06, dur * 0.2);
-    const release = Math.min(0.12, dur * 0.25);
+    const attack = Math.min(0.04, dur * 0.16);
+    const release = Math.min(0.11, dur * 0.25);
     const sustainAt = Math.max(at + attack + 0.02, at + dur - release);
+    const totalPeak = peakPerVoice * freqs.length;
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(peakPerVoice * freqs.length, at + attack);
-    gain.gain.linearRampToValueAtTime(peakPerVoice * freqs.length * 0.85, sustainAt);
+    gain.gain.linearRampToValueAtTime(totalPeak, at + attack);
+    gain.gain.linearRampToValueAtTime(totalPeak * 0.85, sustainAt);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.03);
 
     filt.connect(gain);
-    this.route(gain, 0.4, 0);
+    this.route(gain, 0.38, 0);
 
     oscs[0]!.onended = () => {
       oscs.forEach((o) => o.disconnect());
@@ -605,10 +688,10 @@ class SoundtrackEngine {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(155, at);
-    osc.frequency.exponentialRampToValueAtTime(46, at + 0.09);
-    g.gain.setValueAtTime(0.42, at);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
+    osc.frequency.setValueAtTime(175, at);
+    osc.frequency.exponentialRampToValueAtTime(42, at + 0.085);
+    g.gain.setValueAtTime(0.45, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
     osc.connect(g);
     this.route(g, 0.03, 0);
     osc.onended = () => {
