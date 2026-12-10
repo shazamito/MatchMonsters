@@ -13,7 +13,7 @@
 - **5–6 jogadores**: a espera entre turnos no FFA6/3x3 pode passar de 4 minutos com 25 s por ação; no celular, rivais aparecem só com retrato e mana (habilidades pelo “i”). Testado em rede local (`test:multiplayer`), ainda não em produção nem no E2E do CI com seis navegadores.
 
 - **Histórico não é restaurado na reconexão**: após recarregar a página, o histórico textual recomeça; o estado da partida é restaurado integralmente. A exportação para replay marca `complete: false` nesses casos.
-- **Arte procedural provisória**: monstros em SVG procedural; arte final não produzida.
+- **Arte dos monstros**: 60 ilustrações pintadas (WebP 512, fundo removido com rembg) em `apps/web/src/assets/monsters`; Voidling perdeu parte do orbe escuro e as gemas de Orbiton ficaram fracas no recorte. Forma sem imagem cai no SVG procedural antigo.
 - **Som não implementado** (preferência existe, desligada).
 - **Contas**: somente sessões de convidado; sem integração de contas TTApps, ranking ou moderação de apelidos além da sanitização.
 - **Limite de criação de salas em memória do isolado** do Worker (não global entre isolados).

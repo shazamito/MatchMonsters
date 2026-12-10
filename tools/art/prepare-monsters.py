@@ -5,18 +5,17 @@ apps/web/src/assets/monsters/<formId>.webp.
 Uso: python3 tools/art/prepare-monsters.py <pasta-ou-arquivos...> [--rembg] [--size 512]
 
 - O nome do arquivo deve ser o nome do monstro (ex.: Ignix.png, infernox.jpg); acentos/espaços são ignorados.
-- Fundo: imagens já transparentes são mantidas; fundo branco/liso é removido por preenchimento a partir das bordas
-  (ou com o modelo rembg, se instalado e com --rembg).
+- Fundo: imagens já transparentes são mantidas; com --rembg (recomendado) o fundo sai por IA; sem ele, por
+  preenchimento de cor a partir das bordas (falha em vãos fechados e em partes brancas do monstro).
 - Recorta no contorno, centraliza com o "chão" a 94% da altura, quadrado de --size px, WebP com transparência.
 """
 import re
 import sys
 import unicodedata
-from collections import deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'apps/web/src/assets/monsters'
@@ -42,24 +41,16 @@ def remove_flat_background(img: Image.Image, tol: int = 38) -> Image.Image:
     corners = np.array([rgb[0, 0], rgb[0, w - 1], rgb[h - 1, 0], rgb[h - 1, w - 1]])
     bg = np.median(corners, axis=0)
     close = np.abs(rgb - bg).max(axis=2) <= tol
-    seen = np.zeros((h, w), bool)
-    q = deque()
-    for x in range(w):
+    mask = Image.fromarray((close * 255).astype(np.uint8)).copy()
+    for x in range(0, w, 8):
         for y in (0, h - 1):
-            if close[y, x] and not seen[y, x]:
-                seen[y, x] = True
-                q.append((y, x))
-    for y in range(h):
+            if mask.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    for y in range(0, h, 8):
         for x in (0, w - 1):
-            if close[y, x] and not seen[y, x]:
-                seen[y, x] = True
-                q.append((y, x))
-    while q:
-        y, x = q.popleft()
-        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if 0 <= ny < h and 0 <= nx < w and close[ny, nx] and not seen[ny, nx]:
-                seen[ny, nx] = True
-                q.append((ny, nx))
+            if mask.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    seen = np.array(mask) == 128
     alpha = Image.fromarray(np.where(seen, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
     # tira o halo branco das bordas puxando a cor das bordas para longe do fundo
     a = np.array(alpha).astype(np.float32) / 255
@@ -73,10 +64,18 @@ def remove_flat_background(img: Image.Image, tol: int = 38) -> Image.Image:
     return Image.fromarray(out)
 
 
-def remove_rembg(img: Image.Image) -> Image.Image:
-    from rembg import remove  # type: ignore
+_SESSION = None
 
-    return remove(img.convert('RGBA'))
+
+def remove_rembg(img: Image.Image) -> Image.Image:
+    """Recorte por IA (pip install "rembg[cpu]"; modelo isnet-general-use, baixado na 1ª vez). Lida com vãos fechados
+    (asas, anéis) e partes brancas do próprio monstro, onde o preenchimento por cor falha."""
+    global _SESSION
+    from rembg import new_session, remove  # type: ignore
+
+    if _SESSION is None:
+        _SESSION = new_session('isnet-general-use')
+    return remove(img.convert('RGBA'), session=_SESSION)
 
 
 def frame(img: Image.Image, size: int) -> Image.Image:
@@ -115,6 +114,8 @@ def main(argv: list[str]) -> int:
             skipped.append(p.name)
             continue
         img = Image.open(p)
+        if max(img.size) > 1024:
+            img.thumbnail((1024, 1024), Image.LANCZOS)
         img = remove_rembg(img) if use_rembg else remove_flat_background(img)
         frame(img, size).save(OUT / f'{fid}.webp', 'WEBP', quality=88, method=6)
         done.append(fid)
