@@ -2,6 +2,7 @@ import { MODES } from '@mm/engine';
 import type { RoomClient, RoomState } from '../net/room.ts';
 import { navigate } from '../router.ts';
 import { SEAT_COLORS } from '../ui/PlayerPanel.tsx';
+import { uiArt } from '../ui/Gem.tsx';
 
 const REASON: Record<string, string> = {
   elimination: 'por eliminação',
@@ -21,6 +22,7 @@ export function Result({ client, st }: { client: RoomClient; st: RoomState }) {
   const won = you.seat !== null && result.winners.includes(you.seat);
   const title = result.draw ? 'Empate' : you.seat === null ? `Vitória de ${result.winners.map(names).join(' e ')}` : won ? 'Vitória!' : 'Derrota';
   const info = MODES[match.config.mode];
+  const art = result.draw ? undefined : won || you.seat === null ? uiArt('vitoria') : uiArt('derrota');
 
   const exportHistory = () => {
     // Exportação segura: somente dados públicos após o fim (a semente já foi revelada pelo servidor).
@@ -47,6 +49,7 @@ export function Result({ client, st }: { client: RoomClient; st: RoomState }) {
   return (
     <div className="modal-backdrop result-backdrop">
       <div className="modal result" role="dialog" aria-modal="true" aria-label="Resultado da partida">
+        {art ? <img className={`result-art${won || you.seat === null ? ' pop' : ''}`} src={art} alt="" aria-hidden="true" /> : null}
         <h2 className={won ? 'win' : result.draw ? '' : 'lose'}>{title}</h2>
         <p className="muted">
           {info.label} · {REASON[result.reason] ?? result.reason} · rodada {match.turn.round}

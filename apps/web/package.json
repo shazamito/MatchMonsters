@@ -9,6 +9,19 @@
     "build": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": { "@mm/engine": "*", "@mm/content": "*", "@mm/protocol": "*", "@mm/balance": "*", "react": "^19.3.1", "react-dom": "^19.3.1" },
-  "devDependencies": { "@types/react": "^19.3.0", "@types/react-dom": "^19.3.0", "@vitejs/plugin-react": "^6.3.1", "vite": "^8.4.2" }
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@mm/balance": "*",
+    "@mm/content": "*",
+    "@mm/engine": "*",
+    "@mm/protocol": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
 }
