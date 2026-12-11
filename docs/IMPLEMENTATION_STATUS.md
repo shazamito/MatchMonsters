@@ -20,14 +20,14 @@ Versão `2.0.0-alpha.1`, branch `main`, verificada em 2026-12-08 (Windows 11, No
 | Antistalling, fim garantido | completo | pressão R13+, limite 24 | `rules.test.ts`; simulação: 0,87% no limite, `stall` 4,6% |
 | Matemática documentada, simulações reproduzíveis | parcial | `packages/balance`, `tools/simulation` | [SIMULATION_REPORT.md](SIMULATION_REPORT.md); calibração 50k+ pendente |
 | Cronômetro 25 s por ação | completo | `authority.ts` | `room.test.ts` (cronômetro) |
-| Layout, gemas, animações, mobile | parcial (sem som); tela de batalha com monstros em destaque (PC: monstros nas laterais do tabuleiro; celular: palco acima do tabuleiro), faixas de primária/secundária/passiva com estado e resumo ao toque, evoluir/reforço com progresso de frutas | `apps/web` | E2E (sem rolagem horizontal no celular); inspeção manual no navegador |
+| Layout, gemas, animações, mobile | parcial; música adaptativa (MP3) e efeitos sonoros sintetizados (`apps/web/src/audio/sfx.ts`); tela de batalha com monstros em destaque (PC: monstros nas laterais do tabuleiro; celular: palco acima do tabuleiro), faixas de primária/secundária/passiva com estado e resumo ao toque, evoluir/reforço com progresso de frutas | `apps/web` | E2E (sem rolagem horizontal no celular); inspeção manual no navegador |
 | Fichas 3 níveis, histórico, acessibilidade | parcial (histórico não volta na reconexão) | `MonsterSheet.tsx`, `Battle.tsx` | manual |
 | Testes executados, limitações transparentes | completo | — | abaixo |
 | Build, deploy documentado, sem segredos | completo | `DEPLOYMENT.md`, `wrangler.jsonc`, `apps/server/src/http.ts` | build ok; deploy em produção Cloudflare + `SESSION_SECRET` via `wrangler secret put`; validação HTTP/assets/WS/duelo em produção |
 
 Cenários (2026-12-09, [D] do proprietário): o duelo usa a tela em "palco" (`apps/web/src/ui/Arena.tsx`) com placar grande, TEMPO central, jogadas e monstros de pé no cenário; 6 locais originais em SVG (`apps/web/src/ui/Scene.tsx`: Rio das Pedras, Floresta Antiga, Cratera Ardente, Pico Gelado, Cânion Seco, Gruta de Cristal) × Dia/Entardecer/Noite × clima (chuva, tempestade, nevasca, cinzas, vaga-lumes, névoa, folhas, areia). Sorteio determinístico pelo `matchId`, com peso pelos elementos em campo; puramente cosmético. `?cena=rio-noite-chuva` força um cenário para conferência. Testes: `apps/web/test/scene.test.ts`.
 
-Ausentes (fases posteriores): salas públicas/matchmaking, som, contas TTApps. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Ausentes (fases posteriores): salas públicas/matchmaking, contas TTApps. Ver [ROADMAP.md](ROADMAP.md) e [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Verificação executada
 
@@ -45,6 +45,12 @@ Comandos efetivamente rodados nesta data, com o resultado:
 | Simulações | smoke 1k, holdout 1k, triagem 10k (replay 200/200), frutas 5×1k, match-bonus 1k, foco Magmuru 2×1,2k: 0 rejeições/incidentes ([SIMULATION_REPORT.md](SIMULATION_REPORT.md)) |
 
 Não verificado: proxy final no domínio `https://ttapps.pages.dev/match-monsters/` (depende da rota em `pages-proxy/_worker.js` no portal TTApps), dispositivos móveis reais (só emulação), CI do GitHub Actions (workflow escrito, não executado).
+
+## Efeitos sonoros (2026-12-11)
+- Todos sintetizados na hora com Web Audio (`audio/sfx.ts`): osciladores, ruído filtrado e compressor; nenhum arquivo de som, nada de terceiros.
+- `audio/sfxMap.ts` traduz cada `GameEvent` num som; `net/room.ts` toca no mesmo passo da fila de apresentação (som junto com a animação). Fila acelerada (atraso) toca só os sons principais.
+- Combinação com timbre por categoria (fogo, água, terra, elétrico, psíquico, fruta), tom subindo em escala pentatônica a cada cascata e brilho extra em linha 4+/5+; estouro das gemas; mana por elemento; frutas; primária (investida + explosão do elemento); secundária e passiva com sons distintos; dano proporcional, escudo/bloqueio, cura, buff/debuff, tiques de veneno/queimadura/regeneração, evolução, reforço, +1 jogada, bloqueio de jogada, match bonus, tempo esgotado, embaralhar, "sua vez", recarga concluída, eliminação e jogada recusada.
+- Preferências `sfx`/`sfxVolume` (ligado, 60%), independentes da música: botão 🔊 na barra da batalha e controle "Efeitos" nas opções.
 
 ## Visual de app de jogo (2026-12-10, em andamento)
 

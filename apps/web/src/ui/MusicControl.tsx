@@ -24,13 +24,32 @@ export function MusicToggleButton() {
   );
 }
 
+/** Liga/desliga os efeitos sonoros da batalha (independente da música). */
+export function SfxToggleButton() {
+  const prefs = usePrefs();
+  const on = prefs.sfx;
+  return (
+    <button
+      type="button"
+      className={`music-btn${on ? ' on' : ''}`}
+      aria-pressed={on}
+      aria-label={on ? 'Silenciar efeitos sonoros' : 'Ativar efeitos sonoros'}
+      title={on ? 'Efeitos ligados (clique para silenciar)' : 'Ativar efeitos sonoros'}
+      onClick={() => setPrefs({ sfx: !on })}
+    >
+      <span aria-hidden="true">{on ? '🔊' : '🔈'}</span>
+      <span className="hide-sm">{on ? 'Efeitos' : 'Sem efeitos'}</span>
+    </button>
+  );
+}
+
 /** Controles completos de música (volume e tema de batalha) para a home ou painel de opções. */
 export function MusicOptions() {
   const prefs = usePrefs();
   return (
     <div className="music-controls">
       <label className="music-vol" title={`Volume da trilha: ${Math.round(prefs.musicVolume * 100)}%`}>
-        <span className="small muted">Vol</span>
+        <span className="small muted">Música</span>
         <input
           type="range"
           min={10}
@@ -39,6 +58,18 @@ export function MusicOptions() {
           aria-label="Volume da trilha sonora"
           value={Math.round(prefs.musicVolume * 100)}
           onChange={(e) => setPrefs({ musicVolume: Number(e.target.value) / 100 })}
+        />
+      </label>
+      <label className="music-vol" title={`Volume dos efeitos: ${Math.round(prefs.sfxVolume * 100)}%`}>
+        <span className="small muted">Efeitos</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          aria-label="Volume dos efeitos sonoros"
+          value={Math.round(prefs.sfxVolume * 100)}
+          onChange={(e) => setPrefs({ sfxVolume: Number(e.target.value) / 100, sfx: Number(e.target.value) > 0 })}
         />
       </label>
       <select
