@@ -11,6 +11,9 @@ export interface Prefs {
   /** true depois que a pessoa mexeu no botão de música (antes disso vale o padrão: ligada). */
   soundChosen?: boolean;
   musicVolume: number;
+  /** Efeitos sonoros da batalha (golpes, cascatas, mana...), independentes da música. */
+  sfx: boolean;
+  sfxVolume: number;
   musicTrack: BattleTrackPref;
   favorites: string[];
 }
@@ -23,6 +26,8 @@ const DEFAULTS: Prefs = {
   hints: true,
   sound: true,
   musicVolume: 0.45,
+  sfx: true,
+  sfxVolume: 0.6,
   musicTrack: 'auto',
   favorites: [],
 };
@@ -60,12 +65,14 @@ export function setPrefs(patch: Partial<Prefs>): void {
 
 export const getPrefs = (): Prefs => current;
 
+export function subscribePrefs(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
 export function usePrefs(): Prefs {
   return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
+    subscribePrefs,
     () => current,
   );
 }

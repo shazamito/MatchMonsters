@@ -14,7 +14,7 @@ import { SceneBackdrop, pickScene, sceneOverride } from '../ui/Scene.tsx';
 import { syncSoundtrack } from '../audio/soundtrack.ts';
 import { biomeToBattleTrack } from '../audio/tracks.ts';
 import { computeBattleMood, moodTier } from '../audio/mood.ts';
-import { MusicOptions, MusicToggleButton } from '../ui/MusicControl.tsx';
+import { MusicOptions, MusicToggleButton, SfxToggleButton } from '../ui/MusicControl.tsx';
 import { Result } from './Result.tsx';
 
 const RULE_LABEL = { normal: 'Normal', match_bonus: 'Match Bonus' } as const;
@@ -187,6 +187,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         </span>
         <span className="head-tools">
           <MusicToggleButton />
+          <SfxToggleButton />
           <span className={`head-prefs${prefsOpen ? ' open' : ''}`}>
             <select aria-label="Velocidade das animações" value={prefs.speed} onChange={(e) => setPrefs({ speed: e.target.value as typeof prefs.speed })}>
               <option value="normal">Animação normal</option>

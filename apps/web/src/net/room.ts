@@ -7,6 +7,8 @@ import { getPrefs, speedFactor } from '../prefs.ts';
 import { BASE_URL } from '../router.ts';
 import { cueSoundtrack } from '../audio/soundtrack.ts';
 import { musicCueFor } from '../audio/cues.ts';
+import { playSfx } from '../audio/sfx.ts';
+import { sfxFor, type SfxContext } from '../audio/sfxMap.ts';
 
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -287,6 +289,7 @@ export class RoomClient {
         break;
       case 'rejected':
         if (msg.actionId && this.state.pending === msg.actionId) this.set({ pending: null });
+        playSfx({ id: 'reject', mine: true });
         this.toast(REJECT_TEXT[msg.reason] ?? `Ação recusada (${msg.reason}).`, 'warn');
         this.set({ shake: this.state.shake + 1 });
         break;
@@ -392,11 +395,23 @@ export class RoomClient {
     this.set({ clockFrozenAt: this.state.clockFrozenAt ?? this.serverNow(), animScale: factor });
     const shown = structuredClone(base);
     const me = this.state.you?.seat ?? null;
+    const sfxCtx: SfxContext = {
+      me,
+      formElement: (formId) => CATALOG.forms[formId]?.element,
+      abilityKind: (formId, key) => CATALOG.forms[formId]?.abilities.find((a) => a.key === key)?.kind,
+      slotElement: (seat, slot) => {
+        const id = shown.players[seat]?.monsters[slot]?.formId;
+        return id ? CATALOG.forms[id]?.element : undefined;
+      },
+    };
+    // Fila atrasada (acelerando para alcançar o servidor): só os sons principais.
+    const fastForward = factor < speed * 0.6;
     const commit = (extra: Partial<RoomState> = {}) => this.set({ shown: { ...shown, board: { ...shown.board, cells: [...shown.board.cells] }, players: [...shown.players] }, ...extra });
     for (const e of item.events) {
       let dur = this.stepMs(e) * factor;
       const cue = musicCueFor(e, me);
       if (cue) cueSoundtrack(cue);
+      playSfx(sfxFor(e, sfxCtx), { fastForward });
       switch (e.type) {
         case 'SWAP': {
           const ia = e.a.r * shown.board.cols + e.a.c;
