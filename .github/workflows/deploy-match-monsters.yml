@@ -53,13 +53,18 @@ jobs:
         env:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
             row=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA" --jq '[.workflow_runs[] | select(.name == "CI")][0] // empty | "\(.status // "-") \(.conclusion // "-")"')
             if [ -z "$row" ]; then
-              echo "Sem run de CI para $SHA (deploy manual/emergência); seguindo."
-              exit 0
+              if [ "$EVENT" = "workflow_dispatch" ]; then
+                echo "Sem run de CI para $SHA (deploy manual/emergência); seguindo."
+                exit 0
+              fi
+              echo "::error::Push em main sem run de CI para o SHA — publicação bloqueada."
+              exit 1
             fi
             status=${row%% *}; conclusion=${row##* }
             echo "CI do commit $SHA: status=$status conclusão=$conclusion (tentativa $i/60)"
