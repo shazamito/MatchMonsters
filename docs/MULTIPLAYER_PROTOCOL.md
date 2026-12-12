@@ -4,7 +4,7 @@ Definição executável: `packages/protocol/src/index.ts` (schemas Zod `.strict(
 
 ## Sessão e conexão
 
-1. `POST /api/session` → cookie `mm_session` (HttpOnly, SameSite=Strict, Secure em HTTPS) com token `v1.<sessionId>.<emitidoEm>.<HMAC>` (validade 30 dias). O `publicId` exibido a outros é derivado por SHA-256 e não permite reconstruir a sessão.
+1. `POST /api/session` → cookie `mm_session` (HttpOnly, SameSite=Lax, Secure em HTTPS) com token `v1.<sessionId>.<emitidoEm>.<HMAC>` (validade 30 dias). O `publicId` exibido a outros é derivado por SHA-256 e não permite reconstruir a sessão.
 2. `POST /api/rooms` (corpo: `RoomConfig`) → `{ code }`.
 3. WebSocket `GET /ws/:code` com o cookie; o Worker valida a sessão e a origem e encaminha ao Durable Object da sala.
 4. Cliente envia `hello {v}`; versão diferente → `error PROTOCOL_MISMATCH` e fechamento.
