@@ -38,7 +38,7 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 6 humanos** (T
 - Deploy de preview: somente com autorização explícita do proprietário (`npm run deploy:preview`).
 
 ## Deploy de produção (GitHub Actions)
-- `.github/workflows/deploy-match-monsters.yml` publica o Worker `match-monsters` (https://match-monsters.campus-alt.workers.dev, também em ttapps.pages.dev/match-monsters) a cada push em `main` que mude código (ignora `*.md`, `docs/`, `legacy/`, `.github/`). Roda `npm run ci`, `npm run build`, `wrangler deploy` em `apps/server` e confere `/api/health`.
+- `.github/workflows/deploy-match-monsters.yml` publica o Worker `match-monsters` (https://match-monsters.campus-alt.workers.dev, também em ttapps.pages.dev/match-monsters) a cada push em `main` que mude código (ignora `*.md`, `docs/`, `legacy/`, `.github/`), **depois de o CI completo do mesmo commit terminar verde** (checks + E2E + multiplayer real; sem run de CI para o SHA — deploy manual de emergência — o gate é pulado). Roda `npm run ci`, `npm run build`, `wrangler deploy` em `apps/server` e confere `/api/health`.
 - Publicar = fazer merge em `main` (só com autorização do proprietário). Disparo manual: `gh workflow run deploy-match-monsters.yml -R shazamito/MatchMonsters --ref main`.
 - Sessões na nuvem não têm credenciais Cloudflare e não devem rodar `wrangler deploy`. O Actions usa os secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do repositório.
 - Nunca diga que publicou sem conferir o run: `gh run list -R shazamito/MatchMonsters --workflow deploy-match-monsters.yml --limit 1` (status `completed`/`success`). Se falhar, relate o erro do log (`gh run view <id> --log-failed`).
