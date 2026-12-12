@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 import { CATALOG } from '@mm/content';
 import { inputsFromEvents, replayMatch, seedFromHex, type GameEvent, type Mode, type PublicMatchView } from '@mm/engine';
+import type { ServerMessage } from '@mm/protocol';
 import { QaClient, createRoom, newSession, type QaOptions } from './client.ts';
 
 const args = process.argv.slice(2);
@@ -95,9 +96,12 @@ async function runMode(mode: Mode): Promise<string[]> {
     const r = await active.reply(id);
     assert(r.t === 'ack', `ação válida aceita (${r.t === 'rejected' ? r.reason : ''})`);
     if (!duplicateChecked) {
+      // Reenvia o MESMO actionId com payload diferente: tem de responder o MESMO ack (idempotência).
+      // Espera por condição em vez de sleep fixo: 150 ms cego dava flake sob carga no workerd local.
       active.intent({ kind: 'swap', a: { r: 0, c: 0 }, b: { r: 0, c: 1 } }, id);
-      await new Promise((res) => setTimeout(res, 150));
-      assert(active.messages.filter((m) => m.t === 'ack' && m.actionId === id).length === 2, 'actionId duplicado responde o mesmo ack');
+      await active.waitFor(() => active.messages.filter((m) => m.t === 'ack' && m.actionId === id).length === 2, 5000, 'ack do actionId duplicado');
+      const acks = active.messages.filter((m): m is Extract<ServerMessage, { t: 'ack' }> => m.t === 'ack' && m.actionId === id);
+      assert(acks[0]!.stateVersion === acks[1]!.stateVersion, 'actionId duplicado responde o mesmo ack');
       duplicateChecked = true;
       notes.push('actionId duplicado: idempotente');
     }

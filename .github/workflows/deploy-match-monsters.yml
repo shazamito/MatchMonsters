@@ -4,6 +4,10 @@
 # Dispara a cada push em `main` (merge de PR) que mude código, ou manualmente:
 #   gh workflow run deploy-match-monsters.yml -R shazamito/MatchMonsters --ref main
 #
+# Só publica depois de o CI completo do MESMO commit terminar verde (checks + E2E +
+# multiplayer real). Em `workflow_dispatch` sem run de CI para o SHA (emergência),
+# o gate é pulado e o deploy segue direto.
+#
 # Requer os secrets do repositório CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
 # Sem eles o job FALHA com mensagem explícita (nunca "passa" sem publicar).
 name: Deploy Match Monsters (Worker)
@@ -20,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: deploy-production
@@ -29,10 +34,11 @@ jobs:
   deploy:
     name: Verificar, construir e publicar
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Conferir secrets da Cloudflare
         run: |
@@ -40,6 +46,37 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o secret CLOUDFLARE_API_TOKEN (Settings > Secrets and variables > Actions)."; missing=1; fi
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::Falta o secret CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)."; missing=1; fi
           exit $missing
+
+      # Gate de CI: espera o run de CI do mesmo SHA terminar e exige sucesso
+      # (inclui E2E e multiplayer real, que o `npm run ci` deste workflow não cobre).
+      - name: Aguardar CI verde no mesmo commit
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            row=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA" --jq '[.workflow_runs[] | select(.name == "CI")][0] // empty | "\(.status // "-") \(.conclusion // "-")"')
+            if [ -z "$row" ]; then
+              if [ "$EVENT" = "workflow_dispatch" ]; then
+                echo "Sem run de CI para $SHA (deploy manual/emergência); seguindo."
+                exit 0
+              fi
+              echo "::error::Push em main sem run de CI para o SHA — publicação bloqueada."
+              exit 1
+            fi
+            status=${row%% *}; conclusion=${row##* }
+            echo "CI do commit $SHA: status=$status conclusão=$conclusion (tentativa $i/60)"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then exit 0; fi
+              echo "::error::CI do commit $SHA terminou com conclusão '$conclusion' — publicação bloqueada."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::CI do commit $SHA não terminou em 30 minutos — publicação bloqueada."
+          exit 1
 
       - uses: actions/checkout@v4
 
