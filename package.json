@@ -2,7 +2,7 @@
   "name": "match-monsters",
   "private": true,
   "version": "2.0.0-alpha.1",
-  "description": "Match Monsters (TTApps) — match-3 tático multiplayer online para 2 a 4 humanos.",
+  "description": "Match Monsters (TTApps) — match-3 tático multiplayer online para 2 a 6 humanos.",
   "type": "module",
   "workspaces": [
     "packages/*",

@@ -14,7 +14,7 @@
 
 - **Histórico não é restaurado na reconexão**: após recarregar a página, o histórico textual recomeça; o estado da partida é restaurado integralmente. A exportação para replay marca `complete: false` nesses casos.
 - **Arte dos monstros**: 60 ilustrações pintadas (WebP 512, fundo removido com rembg) em `apps/web/src/assets/monsters`; Voidling perdeu parte do orbe escuro e as gemas de Orbiton ficaram fracas no recorte. Forma sem imagem cai no SVG procedural antigo.
-- **Som não implementado** (preferência existe, desligada).
+- **Som**: implementado (trilha por tela e efeitos sintetizados de batalha, #11/#13/#19), ligado por padrão com preferência para desligar. Sem arquivos de áudio (tudo sintetizado).
 - **Contas**: somente sessões de convidado; sem integração de contas TTApps, ranking ou moderação de apelidos além da sanitização.
 - **Limite de criação de salas em memória do isolado** do Worker (não global entre isolados).
 - **Cota gratuita compartilhada de Durable Objects**: os limites gratuitos (100k reqs/dia e 100k linhas escritas SQLite/dia) são compartilhados na conta Cloudflare com outros apps (Baker Street, Não Pode); ver estimativa em [DEPLOYMENT.md](DEPLOYMENT.md#auditoria-de-cota-de-durable-objects-plano-gratuito).
