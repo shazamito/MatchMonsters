@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerState } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
 
@@ -19,15 +19,61 @@ function fmt(ms: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Relógio do servidor atualizado a cada 100 ms (evita re-render a 60 fps). */
-export function useServerNow(serverNow: () => number): number {
+/**
+ * Relógio do servidor para o cronômetro: re-renderiza só quando algo visível muda (o segundo exibido,
+ * a faixa de cor ou a abertura da janela), em vez de 10 vezes por segundo. A barra regressiva anda
+ * sozinha no compositor (TimeBarFill), então não precisa de tiques do React.
+ */
+export function useServerNow(serverNow: () => number, timing: Timing | null = null): number {
   const [now, setNow] = useState(serverNow());
   useEffect(() => {
-    setNow(serverNow());
-    const id = setInterval(() => setNow(serverNow()), 100);
-    return () => clearInterval(id);
-  }, [serverNow]);
+    let id = 0;
+    const tick = () => {
+      const t = serverNow();
+      setNow(t);
+      id = window.setTimeout(tick, nextClockChange(timing, t));
+    };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [serverNow, timing]);
   return now;
+}
+
+/** Milissegundos até a próxima mudança visível do cronômetro (segundo exibido, faixa ou abertura). */
+export function nextClockChange(timing: Timing | null, now: number): number {
+  if (!timing || timing.unlimited) return 1000;
+  if (now < timing.openedAt) return Math.max(16, timing.openedAt - now + 5);
+  const remaining = timing.deadlineAt - now;
+  if (remaining <= 0) return 1000;
+  const scale = timing.durationMs / 25_000;
+  let next = remaining % 1000 || 1000;
+  for (const edge of [10_000 * scale, 5_000 * scale]) if (remaining > edge) next = Math.min(next, remaining - edge);
+  return Math.max(16, next + 5);
+}
+
+/**
+ * Barra regressiva do prazo animada no compositor (Web Animations em transform): fluida mesmo com a
+ * thread principal ocupada e sem repintar a tela. Parada (valor fixo) enquanto a jogada anima.
+ */
+export function TimeBarFill({ className, timing, serverNow, running }: { className: string; timing: Timing | null; serverNow: () => number; running: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const now = serverNow();
+    const frac = timing && !timing.unlimited ? clockOf(timing, now).frac : 1;
+    el.style.transform = `scaleX(${frac})`;
+    if (!running || !timing || timing.unlimited || frac <= 0 || typeof el.animate !== 'function') return;
+    const remaining = timing.deadlineAt - Math.max(now, timing.openedAt);
+    const anim = el.animate([{ transform: `scaleX(${frac})` }, { transform: 'scaleX(0)' }], {
+      duration: remaining,
+      delay: Math.max(0, timing.openedAt - now),
+      easing: 'linear',
+      fill: 'forwards',
+    });
+    return () => anim.cancel();
+  }, [timing, serverNow, running]);
+  return <div ref={ref} className={className} />;
 }
 
 export type ClockBand = 'calm' | 'green' | 'amber' | 'red';
@@ -52,7 +98,7 @@ export function turnStatus(o: { finished: boolean; presenting: boolean; open: bo
 
 /** Indicador de turno + joias de ações + cronômetro MM:SS e barra regressiva (modos com 3+ jogadores). */
 export function TurnBar({ timing, serverNow, isMine, activeName, player, presenting, pending, normalRule, finished }: Props) {
-  const now = useServerNow(serverNow);
+  const now = useServerNow(serverNow, timing);
   const lastWindow = useRef<number | null>(null);
   const [resetPulse, setResetPulse] = useState(false);
 
@@ -68,7 +114,7 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
     return undefined;
   }, [timing]);
 
-  const { open, remaining, frac, secs, band } = clockOf(timing, now);
+  const { open, remaining, secs, band } = clockOf(timing, now);
   const status = turnStatus({ finished, presenting, open, pending, isMine, activeName });
 
   const a = player?.actions;
@@ -100,7 +146,7 @@ export function TurnBar({ timing, serverNow, isMine, activeName, player, present
         </span>
       </div>
       <div className="timebar" aria-hidden="true">
-        <div className="timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : frac})` }} />
+        <TimeBarFill className="timebar-fill" timing={timing} serverNow={serverNow} running={!presenting && !finished} />
       </div>
       {open && !presenting && !finished && !timing?.unlimited && (band === 'red' || band === 'amber') ? <div className={`board-alarm ${band}${isMine ? ' mine' : ''}`} aria-hidden="true" /> : null}
     </div>

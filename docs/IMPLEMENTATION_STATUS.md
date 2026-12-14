@@ -46,6 +46,12 @@ Comandos efetivamente rodados nesta data, com o resultado:
 
 Não verificado: proxy final no domínio `https://ttapps.pages.dev/match-monsters/` (depende da rota em `pages-proxy/_worker.js` no portal TTApps), dispositivos móveis reais (só emulação), CI do GitHub Actions (workflow escrito, não executado).
 
+## Desempenho da batalha (2026-12-14)
+Auditoria de "travadas" com trace do Chrome (Playwright, celular 412×915, CPU 4x mais lenta, 3 partidas de 45 s antes/depois):
+- Causas: (1) o relógio re-renderizava a 10 Hz e a barra de tempo usava transição reiniciada a cada 100 ms, o que repintava e rasterizava a camada da tela inteira (com o cenário pintado) ~50x/s; (2) as gemas só viravam camada durante cada animação (criar/destruir camada + rasterizar de novo a cada jogada); (3) o alerta de prazo animava box-shadow/borda do tabuleiro (repintura a cada quadro nos últimos 10 s); (4) `animation: drop` fixa nas 64 gemas deixava cada recálculo de estilo do tabuleiro ~10x mais caro (2,8 ms → 0,25 ms medido); (5) cada passo da apresentação re-renderizava tabuleiro e monstros inteiros.
+- Correções: barra de tempo em Web Animations (compositor) e relógio que só re-renderiza quando o número/faixa muda (`useServerNow`, `TimeBarFill` em TurnBar.tsx); `.tile`, cenário e relógio em camadas próprias; alerta com cor fixa e pulso só em opacidade; queda de gema nova via Web Animations no mount (Board.tsx); `Board`/`Figure` memo com callbacks estáveis; `--speed` não é mais removido/recolocado a cada jogada.
+- Resultado (média de 3): rasterização 6,7 s → 1,6 s (−77%); tempo bloqueado em tarefas >50 ms 646 → 297 ms (−54%); quadros perdidos que afetam a fluidez 25 → 13 (−48%). Parado no próprio turno: rasterização de 705 ms → 2 ms em 5 s.
+
 ## Efeitos sonoros (2026-12-11)
 - Todos sintetizados na hora com Web Audio (`audio/sfx.ts`): osciladores, ruído filtrado e compressor; nenhum arquivo de som, nada de terceiros.
 - `audio/sfxMap.ts` traduz cada `GameEvent` num som; `net/room.ts` toca no mesmo passo da fila de apresentação (som junto com a animação). Fila acelerada (atraso) toca só os sons principais.

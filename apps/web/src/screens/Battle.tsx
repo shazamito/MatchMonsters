@@ -3,7 +3,7 @@ import { CATALOG } from '@mm/content';
 import { BIOME_NAME, MODES, activeSceneRules, checkSwap, legalSummary, listValidMoves, type Coord, type MatchState } from '@mm/engine';
 import { REJECT_TEXT } from '@mm/protocol';
 import { displayedTurnSeat, type RoomClient, type RoomState } from '../net/room.ts';
-import { setPrefs, usePrefs } from '../prefs.ts';
+import { setPrefs, speedFactor, usePrefs } from '../prefs.ts';
 import { navigate } from '../router.ts';
 import { Board } from '../ui/Board.tsx';
 import { MonsterSheet } from '../ui/MonsterSheet.tsx';
@@ -105,6 +105,40 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     return () => clearInterval(id);
   }, [ended, won, battleTrack, prefs.sound, prefs.musicVolume]);
 
+  // Histórico memorizado: a lista (até 120 itens) não é reconciliada a cada passo da animação.
+  const historyItems = useMemo(() => {
+    const list = detailed ? st.history : st.history.filter((h) => h.major);
+    return list
+      .slice(-120)
+      .reverse()
+      .map((h) => (
+        <li key={h.key} className={`h-${h.kind}`} style={h.seat !== null ? { ['--seat' as string]: SEAT_COLORS[h.seat] } : undefined}>
+          {h.text}
+          {detailed && h.detail ? <small>{h.detail}</small> : null}
+        </li>
+      ));
+  }, [st.history, detailed]);
+
+  // Callbacks estáveis: o tabuleiro e os monstros são memo e não re-renderizam a cada passo da animação.
+  const swapCtx = useRef({ shown, client });
+  swapCtx.current = { shown, client };
+  const onSwap = useCallback((a: Coord, b: Coord) => {
+    setHint(null);
+    const { shown: cur, client: c } = swapCtx.current;
+    if (!cur) return false;
+    const why = checkSwap(cur.board, a, b);
+    if (why !== 'OK') {
+      c.toast(REJECT_TEXT[why] ?? 'Troca inválida.', 'warn');
+      c.shakeBoard();
+      return false;
+    }
+    c.intent({ kind: 'swap', a, b });
+    return true;
+  }, []);
+  const onEvolve = useCallback((slot: number) => client.intent({ kind: 'evolve', slot }), [client]);
+  const onBoost = useCallback((slot: number) => client.intent({ kind: 'boost', slot }), [client]);
+  const animSpeed = st.animScale ?? speedFactor(prefs);
+
   if (!shown || !match) return <main className="center">Carregando partida…</main>;
 
   const info = MODES[match.config.mode];
@@ -120,26 +154,12 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   // pressurePct = eficácia de curas/novos escudos (100 = sem redução).
   const pressure = 100 - ((shown as { pressurePct?: number }).pressurePct ?? 100);
 
-  const onSwap = (a: Coord, b: Coord) => {
-    setHint(null);
-    const why = checkSwap(shown.board, a, b);
-    if (why !== 'OK') {
-      client.toast(REJECT_TEXT[why] ?? 'Troca inválida.', 'warn');
-      client.shakeBoard();
-      return false;
-    }
-    client.intent({ kind: 'swap', a, b });
-    return true;
-  };
-  const onEvolve = (slot: number) => client.intent({ kind: 'evolve', slot });
-  const onBoost = (slot: number) => client.intent({ kind: 'boost', slot });
   const onTarget = (seat: number) => client.intent({ kind: 'set_target', seat });
 
   const duel = match.config.mode === 'duel';
-  const history = detailed ? st.history : st.history.filter((h) => h.major);
 
   const boardNode = (
-    <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat], ...(st.animScale !== null ? { ['--speed' as string]: st.animScale } : {}) }}>
+    <div className={`board-wrap${opponentTurn ? ' waiting' : ''}`} style={{ ['--active' as string]: SEAT_COLORS[shown.turn.seat], ['--speed' as string]: animSpeed }}>
       <Board
         board={shown.board}
         interactive={interactive}
@@ -149,6 +169,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         hint={hint}
         shake={st.shake}
         seatColor={seatColorOf}
+        speed={animSpeed}
         onSwap={onSwap}
       />
       {opponentTurn && !st.presenting ? (
@@ -327,17 +348,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
               ✕
             </button>
           </header>
-          <ol>
-            {history
-              .slice(-120)
-              .reverse()
-              .map((h) => (
-                <li key={h.key} className={`h-${h.kind}`} style={h.seat !== null ? { ['--seat' as string]: SEAT_COLORS[h.seat] } : undefined}>
-                  {h.text}
-                  {detailed && h.detail ? <small>{h.detail}</small> : null}
-                </li>
-              ))}
-          </ol>
+          <ol>{historyItems}</ol>
         </aside>
       </div>
 
