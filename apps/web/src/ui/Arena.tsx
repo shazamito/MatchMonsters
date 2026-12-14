@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CATALOG } from '@mm/content';
 import { DEFAULT_CONFIG, describePrimary, describeTriggered, primaryDamageProfile, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
@@ -342,10 +342,49 @@ function BoardClock({
   );
 }
 
+/**
+ * Encaixa o tabuleiro no espaço que sobrou de verdade (tablets, barras do navegador, teclado):
+ * mede a área do tabuleiro e desconta relógio + barra de tempo, em vez de chutar uma reserva fixa por largura.
+ * Publica --board-fit no stack; o CSS usa min(--board-max, --board-fit).
+ */
+function useBoardFit(slotRef: RefObject<HTMLDivElement | null>, stackRef: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const stack = stackRef.current;
+    if (!slot || !stack || typeof ResizeObserver === 'undefined') return;
+    let raf = 0;
+    const fit = () => {
+      raf = 0;
+      const board = stack.querySelector<HTMLElement>('.board');
+      if (!board) return;
+      const avail = slot.getBoundingClientRect();
+      // Relógio + barra ficam acima do tabuleiro; medir a distância evita o max-height do stack mascarar o excesso.
+      const extras = board.getBoundingClientRect().top - stack.getBoundingClientRect().top;
+      // Só a altura: a largura já é limitada no CSS (100% / 100vw), e no PC a coluna do tabuleiro é 'auto' (medir a largura realimentaria).
+      const side = Math.floor(Math.max(200, avail.height - extras - 2));
+      const next = `${side}px`;
+      if (stack.style.getPropertyValue('--board-fit') !== next) stack.style.setProperty('--board-fit', next);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(fit);
+    };
+    const ro = new ResizeObserver(schedule);
+    ro.observe(slot);
+    for (const child of Array.from(stack.children)) if (!child.querySelector('.board') && !child.classList.contains('board-wrap')) ro.observe(child);
+    fit();
+    return () => {
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [slotRef, stackRef]);
+}
+
 export function Arena(props: Props) {
   const { match, viewSeat, rivalSeat, names, connected, legal, floats, timing, serverNow, isMine, presenting, pending, finished, onInfo, onEvolve, onBoost, local } = props;
   const [activeTip, setActiveTip] = useState<SkillTipInfo | null>(null);
   const stackRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  useBoardFit(slotRef, stackRef);
   const turnSeat = match.turn.seat;
 
   useEffect(() => {
@@ -399,7 +438,7 @@ export function Arena(props: Props) {
       </div>
       {team(viewSeat, 'mine')}
       {team(rivalSeat, 'rival')}
-      <div className="arena-board">
+      <div ref={slotRef} className="arena-board">
         <div ref={stackRef} className="arena-board-stack" data-urgency="calm">
           <BoardClock
             timing={timing}

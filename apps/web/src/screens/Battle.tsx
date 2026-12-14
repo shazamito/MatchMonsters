@@ -18,6 +18,8 @@ import { MusicOptions, MusicToggleButton, SfxToggleButton } from '../ui/MusicCon
 import { Result } from './Result.tsx';
 
 const RULE_LABEL = { normal: 'Normal', match_bonus: 'Match Bonus' } as const;
+/** Estável entre renders: o TileView é memo e não deve redesenhar as 64 gemas a cada tique do relógio. */
+const seatColorOf = (s: number) => SEAT_COLORS[s] ?? '#fff';
 
 export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
   const room = st.room!;
@@ -124,9 +126,10 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
     if (why !== 'OK') {
       client.toast(REJECT_TEXT[why] ?? 'Troca inválida.', 'warn');
       client.shakeBoard();
-      return;
+      return false;
     }
     client.intent({ kind: 'swap', a, b });
+    return true;
   };
   const onEvolve = (slot: number) => client.intent({ kind: 'evolve', slot });
   const onBoost = (slot: number) => client.intent({ kind: 'boost', slot });
@@ -145,7 +148,7 @@ export function Battle({ client, st }: { client: RoomClient; st: RoomState }) {
         removing={st.removing}
         hint={hint}
         shake={st.shake}
-        seatColor={(s) => SEAT_COLORS[s] ?? '#fff'}
+        seatColor={seatColorOf}
         onSwap={onSwap}
       />
       {opponentTurn && !st.presenting ? (

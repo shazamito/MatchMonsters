@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ELEMENT_LABEL, type Board as BoardT, type Coord, type Tile } from '@mm/engine';
 import { Gem } from './Gem.tsx';
 
@@ -11,7 +11,25 @@ interface Props {
   hint: [Coord, Coord] | null;
   shake: number;
   seatColor: (seat: number) => string;
-  onSwap: (a: Coord, b: Coord) => void;
+  /** Devolve false quando a troca foi recusada localmente (as gemas voltam ao lugar). */
+  onSwap: (a: Coord, b: Coord) => boolean | void;
+}
+
+interface Drag {
+  r: number;
+  c: number;
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  moved: boolean;
+  cell: number;
+  el: HTMLElement | null;
+  nb: Coord | null;
+  nbEl: HTMLElement | null;
+  off: number;
+  raf: number;
 }
 
 const TileView = memo(function TileView({
@@ -50,18 +68,60 @@ const TileView = memo(function TileView({
 /**
  * Tabuleiro com IDs persistentes: cada gema é um elemento chaveado pelo id e posicionado por transform,
  * então trocas, remoções e gravidade animam sem desmontar o tabuleiro.
- * Entrada: toque-toque, arrastar (limiar) ou teclado (setas + Enter/Espaço).
+ * Entrada: toque-toque, arrastar (a gema acompanha o dedo; a troca só vale ao soltar) ou teclado (setas + Enter/Espaço).
  */
 export function Board({ board, interactive, waiting = false, highlight, removing, hint, shake, seatColor, onSwap }: Props) {
   const [sel, setSel] = useState<Coord | null>(null);
   const [focus, setFocus] = useState<Coord>({ r: 0, c: 0 });
   const [kbd, setKbd] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ r: number; c: number; x: number; y: number; done: boolean } | null>(null);
+  const drag = useRef<Drag | null>(null);
+  /** Gemas seguradas na posição trocada depois de soltar, até o servidor devolver o tabuleiro novo. */
+  const held = useRef<{ els: HTMLElement[]; timer: number } | null>(null);
+  const boardRef = useRef(board);
+  boardRef.current = board;
+
+  const tileEl = (p: Coord): HTMLElement | null => {
+    const t = boardRef.current.cells[p.r * boardRef.current.cols + p.c];
+    return t ? (ref.current?.querySelector<HTMLElement>(`.tile[data-id="${t.id}"]`) ?? null) : null;
+  };
+  const clearStyle = (el: HTMLElement | null | undefined) => {
+    if (!el) return;
+    el.style.transform = '';
+    el.style.transition = '';
+    el.style.zIndex = '';
+    el.classList.remove('dragging');
+  };
+  const releaseHeld = () => {
+    const h = held.current;
+    if (!h) return;
+    held.current = null;
+    window.clearTimeout(h.timer);
+    h.els.forEach(clearStyle);
+  };
+
+  // Tabuleiro novo chegou (a troca foi aplicada ou a vez mudou): as gemas seguem as posições reais.
+  useLayoutEffect(() => {
+    releaseHeld();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board]);
 
   useEffect(() => {
-    if (!interactive) setSel(null);
+    if (!interactive) {
+      setSel(null);
+      cancelDrag();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interactive]);
+
+  useEffect(
+    () => () => {
+      if (drag.current?.raf) cancelAnimationFrame(drag.current.raf);
+      releaseHeld();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   useEffect(() => {
     if (!shake || !ref.current) return;
@@ -74,8 +134,8 @@ export function Board({ board, interactive, waiting = false, highlight, removing
     const el = ref.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const c = Math.floor(((x - rect.left) / rect.width) * board.cols);
-    const r = Math.floor(((y - rect.top) / rect.height) * board.rows);
+    const c = Math.floor(((x - rect.left - el.clientLeft) / el.clientWidth) * board.cols);
+    const r = Math.floor(((y - rect.top - el.clientTop) / el.clientHeight) * board.rows);
     if (r < 0 || c < 0 || r >= board.rows || c >= board.cols) return null;
     return { r, c };
   };
@@ -83,8 +143,7 @@ export function Board({ board, interactive, waiting = false, highlight, removing
   const tryPair = (a: Coord, b: Coord) => {
     setSel(null);
     if (Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) return false;
-    onSwap(a, b);
-    return true;
+    return onSwap(a, b) !== false;
   };
 
   const tap = (p: Coord) => {
@@ -98,33 +157,128 @@ export function Board({ board, interactive, waiting = false, highlight, removing
     setSel(sel && sel.r === p.r && sel.c === p.c ? null : p);
   };
 
+  /** Desenha a gema arrastada (e a vizinha, no sentido oposto) direto no DOM, sem renderizar o React. */
+  const paint = () => {
+    const d = drag.current;
+    if (!d) return;
+    d.raf = 0;
+    const cell = d.cell;
+    let ox = 0;
+    let oy = 0;
+    let nb: Coord | null = null;
+    if (d.moved) {
+      const horiz = Math.abs(d.dx) >= Math.abs(d.dy);
+      const raw = horiz ? d.dx : d.dy;
+      const dir = Math.sign(raw);
+      const cand = horiz ? { r: d.r, c: d.c + dir } : { r: d.r + dir, c: d.c };
+      const inside = dir !== 0 && cand.r >= 0 && cand.c >= 0 && cand.r < boardRef.current.rows && cand.c < boardRef.current.cols;
+      const amt = inside ? Math.max(-cell, Math.min(cell, raw)) : 0;
+      if (horiz) ox = amt;
+      else oy = amt;
+      nb = inside ? cand : null;
+    }
+    const nbEl = nb ? tileEl(nb) : null;
+    if (d.nbEl && d.nbEl !== nbEl) clearStyle(d.nbEl);
+    d.nbEl = nbEl;
+    d.nb = nb;
+    d.off = Math.abs(ox || oy);
+    if (d.el) {
+      d.el.style.transition = 'none';
+      d.el.style.zIndex = '2';
+      d.el.classList.add('dragging');
+      d.el.style.transform = `translate(${d.c * cell + ox}px, ${d.r * cell + oy}px)`;
+    }
+    if (nbEl && nb) {
+      nbEl.style.transition = 'none';
+      nbEl.style.transform = `translate(${nb.c * cell - ox}px, ${nb.r * cell - oy}px)`;
+    }
+  };
+
+  /** Solta sem trocar: as gemas voltam deslizando para o lugar. */
+  const cancelDrag = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (d.raf) cancelAnimationFrame(d.raf);
+    clearStyle(d.el);
+    clearStyle(d.nbEl);
+  };
+
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     setKbd(false);
+    if (drag.current) return; // segundo dedo: ignora
     const p = cellAt(e.clientX, e.clientY);
-    if (!p) return;
-    drag.current = { ...p, x: e.clientX, y: e.clientY, done: false };
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    if (!p || !ref.current) return;
+    releaseHeld();
+    const t = board.cells[p.r * board.cols + p.c];
+    drag.current = {
+      ...p,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      dx: 0,
+      dy: 0,
+      moved: false,
+      cell: ref.current.clientWidth / board.cols,
+      el: interactive && t && !t.frozen ? tileEl(p) : null,
+      nb: null,
+      nbEl: null,
+      off: 0,
+      raf: 0,
+    };
+    ref.current.setPointerCapture?.(e.pointerId);
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d || d.done || !interactive || !ref.current) return;
-    const cell = ref.current.getBoundingClientRect().width / board.cols;
-    const dx = e.clientX - d.x;
-    const dy = e.clientY - d.y;
-    const threshold = cell * 0.35;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
-    d.done = true;
-    const b = Math.abs(dx) > Math.abs(dy) ? { r: d.r, c: d.c + Math.sign(dx) } : { r: d.r + Math.sign(dy), c: d.c };
-    if (b.r >= 0 && b.c >= 0 && b.r < board.rows && b.c < board.cols) tryPair({ r: d.r, c: d.c }, b);
+    if (!d || e.pointerId !== d.id || !interactive || !d.el) return;
+    d.dx = e.clientX - d.x;
+    d.dy = e.clientY - d.y;
+    if (!d.moved && Math.max(Math.abs(d.dx), Math.abs(d.dy)) >= Math.max(6, d.cell * 0.12)) {
+      d.moved = true;
+      setSel(null);
+    }
+    if (d.moved && !d.raf) d.raf = requestAnimationFrame(paint);
   };
 
-  const onUp = () => {
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    drag.current = null;
-    if (d && !d.done) tap({ r: d.r, c: d.c });
+    if (!d || e.pointerId !== d.id) return;
+    if (d.raf) {
+      cancelAnimationFrame(d.raf);
+      paint();
+    }
+    if (!d.moved) {
+      drag.current = null;
+      tap({ r: d.r, c: d.c });
+      return;
+    }
+    // A jogada só vale ao soltar, e só se a gema passou de ~40% da casa vizinha.
+    if (interactive && d.nb && d.off >= d.cell * 0.4) {
+      const a = { r: d.r, c: d.c };
+      const b = d.nb;
+      const el = d.el;
+      const nbEl = d.nbEl;
+      drag.current = null;
+      if (tryPair(a, b) && el && nbEl) {
+        const cell = d.cell;
+        for (const [x, p] of [
+          [el, b],
+          [nbEl, a],
+        ] as const) {
+          x.style.transition = '';
+          x.style.transform = `translate(${p.c * cell}px, ${p.r * cell}px)`;
+        }
+        el.classList.remove('dragging');
+        held.current = { els: [el, nbEl], timer: window.setTimeout(releaseHeld, 2500) };
+        return;
+      }
+      clearStyle(el);
+      clearStyle(nbEl);
+      return;
+    }
+    cancelDrag();
   };
-
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     const mv = moves[e.key];
@@ -161,7 +315,10 @@ export function Board({ board, interactive, waiting = false, highlight, removing
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={() => (drag.current = null)}
+      onPointerCancel={cancelDrag}
+      onLostPointerCapture={(e) => {
+        if (drag.current && e.pointerId === drag.current.id) onUp(e);
+      }}
       onFocus={() => setKbd(true)}
       onBlur={() => setKbd(false)}
     >
