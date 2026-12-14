@@ -3116,7 +3116,7 @@ h4 {
 .arena-board-stack {
   display: flex;
   flex-direction: column;
-  width: min(100%, var(--board-max), calc(100dvh - var(--board-reserve)));
+  width: min(100%, var(--board-max), var(--board-fit, calc(100dvh - var(--board-reserve))));
   max-height: 100%;
 }
 .arena-board-stack > .board-wrap {
@@ -3397,7 +3397,7 @@ h4 {
 }
 
 /* PC: monstros nas laterais do tabuleiro, de pé na cena. */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
   .arena {
     --fig: clamp(64px, 10.5dvh, 98px);
     --board-max: 580px;
@@ -3428,7 +3428,7 @@ h4 {
     font-size: 0.78rem;
   }
   .arena-board-stack {
-    width: min(var(--board-max), calc(100dvh - var(--board-reserve)), calc(100vw - 540px));
+    width: min(var(--board-max), var(--board-fit, calc(100dvh - var(--board-reserve))), calc(100vw - 540px));
   }
   .team {
     padding: 0.45rem 0.6rem;
@@ -3686,7 +3686,7 @@ h4 {
     top: 34px;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
   .arena {
     --board-reserve: 296px;
   }
@@ -4205,4 +4205,21 @@ picture,
 }
 .board img {
   pointer-events: none;
+}
+
+/* Tablet em pé (2026-12-14): palco acima do tabuleiro, como no celular, com tabuleiro maior.
+   A largura real é ajustada por --board-fit (Arena.tsx) para a última linha nunca ficar cortada. */
+@media (min-width: 641px) and (max-aspect-ratio: 1/1) {
+  .arena {
+    --board-max: 900px;
+    --fig: clamp(60px, 7dvh, 96px);
+  }
+}
+/* Arraste (2026-12-14): a gema segue o dedo; leve destaque enquanto segura. */
+.tile.dragging {
+  will-change: transform;
+}
+.tile.dragging .tile-inner {
+  transform: scale(1.1);
+  filter: brightness(1.15) drop-shadow(0 4px 8px #000a);
 }
