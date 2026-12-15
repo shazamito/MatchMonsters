@@ -572,6 +572,9 @@ function startTurn(ctx: Ctx, seat: number): void {
     ctx.inTurnStart = true;
     for (const m of p.monsters) enqueueTriggers(ctx, seat, m, (t) => t.on === 'turn_start', null, null);
     // Mana guardada (teto de primárias da ação anterior) dispara agora, no começo do turno do dono.
+    // O início de turno conta como nova ação raiz para o teto (#10): nas equipes, o teto pode ter sido
+    // batido na jogada do parceiro, que roda no mesmo contexto, e a mana ficaria presa o turno todo.
+    ctx.primaryCount.clear();
     enqueueReadyPrimaries(ctx, seat);
     processQueue(ctx);
     ctx.inTurnStart = false;
@@ -948,6 +951,10 @@ function processQueue(ctx: Ctx): void {
     if (item.kind === 'primary') runPrimary(ctx, item.seat, item.slot);
     else runTriggered(ctx, item.seat, item.slot, item.key, item.targetSeat, item.attackerSeat);
     checkEliminations(ctx);
+    // Mana dada por secundária/passiva (ex.: Gota Rápida do Droplet) também completa a primária na hora,
+    // e não só a de combinações: sem isto a barra ficava cheia até a próxima cascata ou o próximo turno.
+    // Só o lado que está agindo dispara [D #31].
+    enqueueReadyPrimaries(ctx, ctx.s.turn.seat);
   }
 }
 
