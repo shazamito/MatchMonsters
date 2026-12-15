@@ -47,3 +47,6 @@ Jogo web match-3 tático **exclusivamente multiplayer online, 2 a 6 humanos** (T
 
 ## Fluxo
 Trabalhe em incrementos verticais testáveis; rode `npm run ci` antes de commitar. Atualize `docs/IMPLEMENTATION_STATUS.md` e `docs/KNOWN_ISSUES.md` ao concluir etapas. Não faça force-push nem publique produção sem autorização.
+
+## Convite da sala (padrão TTApps)
+`apps/web/src/ui/ConviteSala.tsx` é cópia do padrão da suíte (`shazamito/TTApps`, `padroes/convite-sala/`): QR, código, copiar link, compartilhar, WhatsApp/Telegram/e-mail/SMS e baixar QR. Não edite a cópia; mude a fonte no TTApps e sincronize todos os jogos.
