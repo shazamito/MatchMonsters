@@ -1,30 +1,19 @@
-import { useState } from 'react';
 import { MODES, isTeamMode } from '@mm/engine';
 import { ConfigForm } from '../ui/ConfigForm.tsx';
 import type { RoomClient, RoomState } from '../net/room.ts';
 import { appPath, navigate } from '../router.ts';
 import { MusicToggleButton } from '../ui/MusicControl.tsx';
 import { SEAT_COLORS } from '../ui/PlayerPanel.tsx';
+import { ConviteSala } from '../ui/ConviteSala.tsx';
 
 export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
   const room = st.room!;
   const you = st.you!;
-  const [copied, setCopied] = useState(false);
   const link = `${location.origin}${appPath(`/sala/${room.code}`)}`;
   const info = MODES[room.config.mode];
   const mySeat = you.seat;
   const me = mySeat !== null ? room.seats[mySeat]?.occupant : null;
   const allReady = room.seats.every((s) => s.occupant?.ready && s.occupant.connected);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      client.toast('Copie o link manualmente.', 'warn');
-    }
-  };
 
   return (
     <main className="lobby">
@@ -37,14 +26,18 @@ export function Lobby({ client, st }: { client: RoomClient; st: RoomState }) {
         </h1>
         <span className="topbar-tools">
           <MusicToggleButton />
-          <button onClick={copy}>{copied ? 'Link copiado!' : 'Copiar convite'}</button>
         </span>
       </header>
       <p className="muted center-text">
         {room.config.practice && room.config.mode === 'duel'
           ? 'Modo Treino: você contra a IA, com as mesmas regras. Marque “Estou pronto” e inicie a seleção.'
-          : `Convide pelo código ou link. ${info.label} · ${info.players} jogadores · máximo de 6 por partida.`}
+          : `${info.label} · ${info.players} jogadores · máximo de 6 por partida.`}
       </p>
+      {room.config.practice ? null : (
+        <section className="lobby-convite">
+          <ConviteSala url={link} codigo={room.code} jogo="Match Monsters" />
+        </section>
+      )}
       <section className="seats">
         {room.seats.map((s) => {
           const mine = s.seat === mySeat;

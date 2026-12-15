@@ -4265,3 +4265,17 @@ picture,
     opacity: 0.6;
   }
 }
+
+/* Convite padrão TTApps (ConviteSala) */
+:root {
+  --tt-convite-acento: var(--accent);
+  --tt-convite-acento-texto: #2a1f00;
+}
+.lobby-convite {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
