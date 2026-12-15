@@ -11,6 +11,8 @@ interface Props {
   hint: [Coord, Coord] | null;
   shake: number;
   seatColor: (seat: number) => string;
+  /** Fator de velocidade das animações (o mesmo --speed do CSS), usado na queda das gemas novas. */
+  speed?: number;
   /** Devolve false quando a troca foi recusada localmente (as gemas voltam ao lugar). */
   onSwap: (a: Coord, b: Coord) => boolean | void;
 }
@@ -42,6 +44,7 @@ const TileView = memo(function TileView({
   rm,
   hinted,
   seatColor,
+  speedRef,
 }: {
   tile: Tile;
   r: number;
@@ -52,10 +55,27 @@ const TileView = memo(function TileView({
   rm: boolean;
   hinted: boolean;
   seatColor: (seat: number) => string;
+  speedRef: { current: number };
 }) {
   const cls = ['tile', selected && 'selected', focused && 'focused', hl && 'hl', rm && 'rm', hinted && 'hinted', tile.frozen && 'frozen'].filter(Boolean).join(' ');
+  const ref = useRef<HTMLDivElement>(null);
+  // Gema nova cai de cima. Via Web Animations só ao montar: uma `animation` CSS fixa em todas as gemas
+  // deixava cada recálculo de estilo do tabuleiro ~10x mais caro (medido), e ele acontece a cada passo.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.animate !== 'function') return;
+    const speed = speedRef.current;
+    el.animate(
+      [
+        { transform: `translate(${c * 100}%, ${(r - 3) * 100}%)`, opacity: 0 },
+        { transform: `translate(${c * 100}%, ${r * 100}%)`, opacity: 1 },
+      ],
+      { duration: 260 * speed, easing: 'ease-out' },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na entrada da gema
+  }, []);
   return (
-    <div className={cls} style={{ ['--r' as string]: r, ['--c' as string]: c }} data-id={tile.id}>
+    <div ref={ref} className={cls} style={{ ['--r' as string]: r, ['--c' as string]: c }} data-id={tile.id}>
       <div className="tile-inner">
         <Gem cat={tile.cat} />
         {tile.frozen ? <div className="mod-ice" title="Congelada: não pode ser trocada" /> : null}
@@ -70,7 +90,9 @@ const TileView = memo(function TileView({
  * então trocas, remoções e gravidade animam sem desmontar o tabuleiro.
  * Entrada: toque-toque, arrastar (a gema acompanha o dedo; a troca só vale ao soltar) ou teclado (setas + Enter/Espaço).
  */
-export function Board({ board, interactive, waiting = false, highlight, removing, hint, shake, seatColor, onSwap }: Props) {
+export const Board = memo(function Board({ board, interactive, waiting = false, highlight, removing, hint, shake, seatColor, speed = 1, onSwap }: Props) {
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
   const [sel, setSel] = useState<Coord | null>(null);
   const [focus, setFocus] = useState<Coord>({ r: 0, c: 0 });
   const [kbd, setKbd] = useState(false);
@@ -334,6 +356,7 @@ export function Board({ board, interactive, waiting = false, highlight, removing
           rm={removing.has(t.id)}
           hinted={isHint(r, c)}
           seatColor={seatColor}
+          speedRef={speedRef}
         />
       ))}
       <div className="sr-only" aria-live="polite">
@@ -341,4 +364,4 @@ export function Board({ board, interactive, waiting = false, highlight, removing
       </div>
     </div>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CATALOG } from '@mm/content';
 import { DEFAULT_CONFIG, describePrimary, describeTriggered, primaryDamageProfile, type BonusRule, type LegalSummary, type MonsterState, type PlayerState, type PublicMatchView } from '@mm/engine';
 import type { Timing } from '@mm/protocol';
@@ -6,7 +6,7 @@ import type { Float } from '../net/room.ts';
 import { GEM_COLORS, Gem } from './Gem.tsx';
 import { MonsterArt } from './MonsterArt.tsx';
 import { Floats, SEAT_COLORS, StatusChips } from './PlayerPanel.tsx';
-import { clockOf, turnStatus, useServerNow } from './TurnBar.tsx';
+import { TimeBarFill, clockOf, turnStatus, useServerNow } from './TurnBar.tsx';
 
 /**
  * Tela de duelo em "palco": cena em tela cheia, monstros de pé no cenário, placar grande
@@ -163,7 +163,11 @@ function SkillPips({
   );
 }
 
-function Figure({
+/**
+ * Memo: só re-renderiza quando muda algo do monstro. A apresentação altera mana/cargas no lugar (mesmo
+ * objeto), por isso os valores primitivos também vêm como props, para a comparação rasa enxergar a mudança.
+ */
+const Figure = memo(function Figure({
   m,
   fruits,
   mine,
@@ -183,6 +187,10 @@ function Figure({
   onInfo: (id: string) => void;
   onEvolve?: ((slot: number) => void) | undefined;
   onBoost?: ((slot: number) => void) | undefined;
+  mana: number;
+  charges: number;
+  stage: number;
+  formId: string;
 }) {
   const f = CATALOG.forms[m.formId]!;
   const cost = f.primary.manaCost;
@@ -254,7 +262,7 @@ function Figure({
       </div>
     </div>
   );
-}
+});
 
 /**
  * Relógio da Arena acoplado ao tabuleiro: tempo, joias de jogadas e status logo acima da barra regressiva,
@@ -284,7 +292,7 @@ function BoardClock({
   bonusRule: BonusRule;
   stackRef: RefObject<HTMLDivElement | null>;
 }) {
-  const now = useServerNow(serverNow);
+  const now = useServerNow(serverNow, timing);
   const clock = clockOf(timing, now);
   const status = turnStatus({ finished, presenting, open: clock.open, pending, isMine, activeName });
   const a = actor?.actions;
@@ -335,7 +343,7 @@ function BoardClock({
         <span className={`hud-status${isMine && clock.open && !presenting ? ' go' : ''}`}>{status}</span>
       </div>
       <div className={`board-timebar band-${clock.band}${isMine ? ' mine' : ' theirs'}`} aria-hidden="true">
-        <div className="board-timebar-fill" style={{ transform: `scaleX(${timing?.unlimited ? 1 : clock.frac})` }} />
+        <TimeBarFill className="board-timebar-fill" timing={timing} serverNow={serverNow} running={!presenting && !finished} />
       </div>
       {alarm ? <div className={`board-alarm ${alarm}`} aria-hidden="true" /> : null}
     </>
@@ -396,9 +404,9 @@ export function Arena(props: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeTip]);
 
-  const toggleTip = (tip: SkillTipInfo) => {
+  const toggleTip = useCallback((tip: SkillTipInfo) => {
     setActiveTip((cur) => (cur?.key === tip.key ? null : tip));
-  };
+  }, []);
 
   const team = (seat: number, side: 'mine' | 'rival') => {
     const p = match.players[seat]!;
@@ -415,6 +423,10 @@ export function Arena(props: Props) {
             <Figure
               key={m.slot}
               m={m}
+              mana={m.mana}
+              charges={m.charges}
+              stage={m.stage}
+              formId={m.formId}
               fruits={p.fruits}
               mine={side === 'mine' && local}
               legal={side === 'mine' && local ? legal : null}

@@ -845,7 +845,7 @@ h4 {
   height: 100%;
   transform-origin: left;
   background: linear-gradient(90deg, #2fd6a6, #5cf0c0);
-  transition: transform 0.12s linear;
+  will-change: transform;
 }
 .band-amber .timebar-fill {
   background: linear-gradient(90deg, #f08c00, #ffbf3c);
@@ -949,13 +949,7 @@ h4 {
   height: calc(100% / var(--rows));
   transform: translate(calc(var(--c) * 100%), calc(var(--r) * 100%));
   transition: transform calc(220ms * var(--speed)) cubic-bezier(0.3, 0.7, 0.4, 1.1);
-  animation: drop calc(260ms * var(--speed)) ease-out;
-}
-@keyframes drop {
-  from {
-    transform: translate(calc(var(--c) * 100%), calc((var(--r) - 3) * 100%));
-    opacity: 0;
-  }
+  /* A queda de gema nova é feita em Board.tsx (Web Animations só na entrada); ver bloco Desempenho. */
 }
 .tile-inner {
   position: absolute;
@@ -3138,7 +3132,7 @@ h4 {
   height: 100%;
   transform-origin: left;
   background: linear-gradient(90deg, #2fd6a6, #5cf0c0);
-  transition: transform 0.1s linear;
+  will-change: transform;
 }
 .board-timebar.band-amber .board-timebar-fill {
   background: linear-gradient(90deg, #f08c00, #ffbf3c);
@@ -3164,40 +3158,22 @@ h4 {
   border-color: var(--active, #6f5fc0);
 }
 
+/* Alerta do prazo: cor fixa por faixa (box-shadow/borda animados repintavam o tabuleiro inteiro a cada quadro);
+   quem pulsa é a moldura .board-alarm, só em opacidade (compositor). */
 .arena-board-stack[data-urgency='amber'] .board-clock,
 .arena-board-stack[data-urgency='amber'] .board,
 .arena-board-stack[data-urgency='amber'] .board-timebar {
-  animation: boardUrgencyAmber 0.85s ease-in-out infinite;
+  border-color: #ffb020;
+  box-shadow: 0 0 18px rgba(255, 166, 32, 0.55);
 }
 .arena-board-stack[data-urgency='red'] .board-clock,
 .arena-board-stack[data-urgency='red'] .board,
 .arena-board-stack[data-urgency='red'] .board-timebar {
-  animation: boardUrgencyRed 0.45s ease-in-out infinite;
+  border-color: #ff4d60;
+  box-shadow: 0 0 22px rgba(255, 59, 82, 0.7);
 }
 .arena-board-stack[data-urgency='red'] .board {
-  animation: boardUrgencyRed 0.45s ease-in-out infinite, boardUrgentVibe 0.32s linear infinite;
-}
-@keyframes boardUrgencyAmber {
-  0%,
-  100% {
-    border-color: #ff9800;
-    box-shadow: 0 0 12px rgba(255, 152, 0, 0.35);
-  }
-  50% {
-    border-color: #ffd166;
-    box-shadow: 0 0 24px rgba(255, 176, 32, 0.72);
-  }
-}
-@keyframes boardUrgencyRed {
-  0%,
-  100% {
-    border-color: #e62139;
-    box-shadow: 0 0 14px rgba(230, 33, 57, 0.45);
-  }
-  50% {
-    border-color: #ff8a93;
-    box-shadow: 0 0 28px rgba(255, 59, 82, 0.85);
-  }
+  animation: boardUrgentVibe 0.32s linear infinite;
 }
 @keyframes boardUrgentVibe {
   0%,
@@ -4222,4 +4198,70 @@ picture,
 .tile.dragging .tile-inner {
   transform: scale(1.1);
   filter: brightness(1.15) drop-shadow(0 4px 8px #000a);
+}
+
+/* ---------- Desempenho (2026-12-14): camadas estáveis, nada repinta a tela a cada quadro ----------
+   Medido no Chrome (trace): o relógio a 10 Hz e as gemas entrando/saindo de camada a cada animação
+   repintavam e rasterizavam a tela inteira (cenário pintado incluso) dezenas de vezes por segundo. */
+/* Cada gema fica na própria camada o tempo todo: trocar/cair/sumir só move camadas prontas no compositor. */
+.board .tile {
+  will-change: transform;
+}
+/* Tabuleiro, cenário e relógio isolados: mudar um não obriga a repintar os outros. */
+.board {
+  contain: layout paint;
+}
+.scene,
+.menu-backdrop {
+  will-change: transform;
+  contain: strict;
+}
+/* O relógio muda de número 1x por segundo: na própria camada, só ele repinta. */
+.board-clock {
+  will-change: transform;
+}
+/* Brilho pulsante via opacidade de uma camada própria (box-shadow animado repinta a cada quadro). */
+.monster.charged .monster-art-btn,
+.ctx-actions button.mini.ready {
+  animation: none;
+  position: relative;
+}
+.monster.charged .monster-art-btn::after,
+.ctx-actions button.mini.ready::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: glowPulse 1.2s ease-in-out infinite;
+  will-change: opacity;
+}
+.monster.charged .monster-art-btn::after {
+  box-shadow: 0 0 0 2px var(--el), 0 0 6px var(--el);
+}
+.ctx-actions button.mini.ready::after {
+  box-shadow: 0 0 12px #ffcf5a;
+  animation-duration: 1.6s;
+}
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Logo da capa: a sombra fica fixa; animar drop-shadow repintava a imagem a cada quadro. */
+@keyframes logo-breathe {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monster.charged .monster-art-btn::after,
+  .ctx-actions button.mini.ready::after {
+    animation: none;
+    opacity: 0.6;
+  }
 }
