@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findMatches, publicView, type MatchState } from '@mm/engine';
+import { CATALOG } from '@mm/content';
+import { Rng, STRATEGIES, findMatches, legalSummary, publicView, resolveAction, resolveSystem, rngFromSeed, seedFromString, type Intent, type MatchState } from '@mm/engine';
 import { act, makeMatch, manaDeltas, mustAct, ofType, timeout, withBoard } from './helpers.ts';
 
 /** Preenchimento diagonal de 3 categorias: mover uma peça um passo nunca cria combinação acidental. */
@@ -315,5 +316,42 @@ describe('[D #30] mana guardada só dispara na vez do dono', () => {
     const primAt = r.events.findIndex((e) => e.type === 'PRIMARY' && e.seat === 0);
     expect(turnAt).toBeGreaterThanOrEqual(0);
     expect(primAt).toBeGreaterThan(turnAt);
+  });
+});
+
+describe('[D #33] mana dada por secundária/passiva completa a primária na mesma ação', () => {
+  it('Emberpaw: a Faísca Rápida devolve mana e a primária dispara de novo (não fica cheia parada)', () => {
+    const s = withBoard(makeMatch({ teams: [['emberpaw', 'bubblin'], ['coilit', 'cindrake']] }), lineSetup('E', 3, 'PLW'));
+    const cost = 4;
+    s.players[0]!.monsters[0]!.mana = 2 * cost - 1; // 1ª primária deixa cost-1; a secundária (+1) completa a 2ª
+    const r = mustAct(s, 0, SWAP);
+    const prims = ofType(r.events, 'PRIMARY').filter((e) => e.seat === 0 && e.slot === 0);
+    const after = r.state.players[0]!.monsters[0]!.mana;
+    expect(ofType(r.events, 'ABILITY').some((e) => e.key === 'emberpaw.sec')).toBe(true);
+    expect(prims.length).toBe(2);
+    // Só pode sobrar mana cheia se o teto de 2 primárias por ação foi atingido.
+    expect(after < cost || prims.length >= 2).toBe(true);
+  });
+
+  it('invariante em partidas inteiras: janela do dono nunca abre com mana cheia sem o teto atingido', () => {
+    let stuck = 0;
+    for (let i = 0; i < 30; i++) {
+      let state = makeMatch({ teams: [['droplet', 'emberpaw'], ['sproutle', 'coilit']], seed: `mana-${i}`, firstSeat: i % 2 });
+      const rng = new Rng(rngFromSeed(seedFromString(`st-${i}`)));
+      for (let step = 0; step < 400 && state.phase !== 'finished'; step++) {
+        const seat = state.turn.seat;
+        const d = STRATEGIES[i % 2 ? 'mana' : 'combo']!.decide({ view: publicView(state), seat, legal: legalSummary(state, seat, CATALOG), rng, catalog: CATALOG, targetedThisTurn: false });
+        let r = d.kind === 'wait' ? resolveSystem(state, { kind: 'timeout', windowId: state.window.id }, CATALOG, `w${step}`) : resolveAction(state, seat, d as Intent, CATALOG, `a${step}`);
+        if (!r.ok) r = resolveSystem(state, { kind: 'timeout', windowId: state.window.id }, CATALOG, `f${step}`);
+        if (!r.ok || r.state.phase === 'finished') break;
+        const owner = r.state.players[r.state.turn.seat]!;
+        for (const m of owner.monsters) {
+          const prims = ofType(r.events, 'PRIMARY').filter((e) => e.seat === owner.seat && e.slot === m.slot).length;
+          if (m.mana >= CATALOG.forms[m.formId]!.primary.manaCost && prims < 2 && d.kind !== 'set_target' && d.kind !== 'wait') stuck++;
+        }
+        state = r.state;
+      }
+    }
+    expect(stuck).toBe(0);
   });
 });
